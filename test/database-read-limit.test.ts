@@ -110,7 +110,6 @@ for (const sql of [
     exceeds(() => withDatabaseReadQuery(db, query, () => db.prepare(sql).all()), query);
   });
 }
-// Local SQLite reports a conservative proxy, not hidden indexed engine visits.
 test('indexed aggregate exposes proxy components without claiming hidden visits', t => {
   const db = guardDatabase(database(t));
   const { result, reads } = tracked(() => withDatabaseReadQuery(db, query,

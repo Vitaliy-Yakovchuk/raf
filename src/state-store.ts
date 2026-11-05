@@ -825,8 +825,17 @@ export function openStateStore(path: string, options?: import('./state-migration
       if (session?.launchContext) resultNotices.stageReportRejection(runId, { reportPath: session.launchContext.reportPath, bytes: null, reason });
     },
     list: () => operation("listResultNotices", () => transaction(() => {
-      db.prepare("DELETE FROM result_notices WHERE run_id NOT IN (SELECT run_id FROM sessions) AND json_extract(payload, '$.state') = 'delivered'").run();
-      return readDatabaseTable(db, 'result_notices').map(row => JSON.parse(row.payload as string) as ResultNotice);
+      const notices: ResultNotice[] = [];
+      const session = db.prepare('SELECT 1 FROM sessions WHERE run_id = ?');
+      const remove = db.prepare('DELETE FROM result_notices WHERE id = ?');
+      try {
+        for (const row of readDatabaseTable(db, 'result_notices')) {
+          const notice = JSON.parse(row.payload as string) as ResultNotice;
+          if (notice.state === 'delivered' && !session.get(row.run_id)) remove.run(row.id);
+          else notices.push(notice);
+        }
+        return notices;
+      } finally { session.close(); remove.close(); }
     })),
     claim: (id, owner, claimedAt, isOwnerAlive) => operation("claimResultNotice", () => transaction(() => {
       const notice = readResultNotice(id);

@@ -1,3 +1,4 @@
+import { guardDatabase, readDatabaseTable, iterateDatabaseTable } from './database-read-limit.ts';
 import { mkdirSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -506,7 +507,7 @@ export function openBugStore(path: string): BugRepository {
     throw new BugStoreError('unsafe-path', 'An absolute bug database path is required', { path });
   }
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-  const db = new DatabaseSync(path, { timeout: 250 });
+  const db = guardDatabase(new DatabaseSync(path, { timeout: 250 }));
 
   function transaction<T>(action: () => T): T {
     db.exec('BEGIN IMMEDIATE');
@@ -783,7 +784,7 @@ export function openBugStore(path: string): BugRepository {
       });
     },
     sections() {
-      return all('SELECT * FROM sections ORDER BY section_id').map(row => ({
+      return readDatabaseTable(db, 'sections').sort((a, b) => a.section_id < b.section_id ? -1 : a.section_id > b.section_id ? 1 : 0).map(row => ({
         sectionId: String(row.section_id), project: String(row.project), env: String(row.env), stand: String(row.stand),
         canonicalProject: String(row.canonical_project), origin: String(row.origin), actor: String(row.actor), claimsFingerprint: String(row.claims_fingerprint),
       }));
@@ -828,7 +829,7 @@ export function openBugStore(path: string): BugRepository {
     },
     presentBugKeys(sectionId) {
       sectionRow(sectionId);
-      return all(`SELECT * FROM bugs WHERE section_id = ? AND presence = 'present' ORDER BY bug_pk`, sectionId).map(serverKey);
+      return readDatabaseTable(db, 'bugs').filter(row => row.section_id === sectionId && row.presence === 'present').map(serverKey);
     },
     findBug(canonicalKey) {
       return bugView(findBugRow(canonicalKey));
@@ -841,11 +842,13 @@ export function openBugStore(path: string): BugRepository {
         if (!/^[1-9][0-9]*$/.test(filter.cursor)) throw new BugStoreError('invalid-cursor', 'Invalid bug list cursor', { cursor: filter.cursor });
         after = Number(filter.cursor);
       }
-      const where = ['b.bug_pk > ?'];
-      const params: unknown[] = [after];
-      if (filter.canonicalProject !== undefined) { where.push('b.canonical_project = ?'); params.push(filter.canonicalProject); }
-      if (filter.status !== undefined) { where.push('b.status = ?'); params.push(filter.status); }
-      const rows = all(`SELECT b.* FROM bugs b WHERE ${where.join(' AND ')} ORDER BY b.bug_pk LIMIT ?`, ...params, limit + 1);
+      const rows: Row[] = [];
+      for (const row of iterateDatabaseTable(db, 'bugs', after)) {
+        if (filter.canonicalProject !== undefined && row.canonical_project !== filter.canonicalProject ||
+            filter.status !== undefined && row.status !== filter.status) continue;
+        rows.push(row);
+        if (rows.length > limit) break;
+      }
       const page = rows.slice(0, limit);
       const sync = filter.canonicalProject === undefined
         ? all('SELECT * FROM sync_state ORDER BY section_id')

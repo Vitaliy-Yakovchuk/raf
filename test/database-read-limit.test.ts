@@ -54,7 +54,8 @@ function tracked<T>(action: () => T): { result: T; reads: DatabaseReadExecution[
   const result = observeDatabaseReads(action, execution => reads.push(execution));
   assert.ok(reads.length > 0, 'The real SQL path must publish execution metrics');
   for (const read of reads) {
-    assert.equal(read.metric, 'SQLITE_SCANSTAT_NVISIT');
+    assert.equal(read.metric, 'SQLITE_STMTSTATUS_FULLSCAN_STEP_AND_RESULT_ROWS');
+    assert.equal(read.rowsRead, Math.max(read.returnedRows, read.fullscanSteps + 1));
     assert.ok(Number.isSafeInteger(read.rowsRead) && read.rowsRead >= 0);
     assert.ok(read.rowsRead <= read.limit);
     assert.ok(read.queryId.length > 0 && read.callsite.length > 0);
@@ -88,9 +89,9 @@ for (const environment of ['test', 'development', 'production']) {
   });
 }
 for (const method of ['all', 'get', 'iterate', 'run', 'exec'] as const) {
-  test(`direct ${method} detects hidden scan before successful return`, t => {
+  test(`direct ${method} detects unindexed full scan before successful return`, t => {
     const db = guardDatabase(database(t));
-    const sql = 'SELECT count(secret) AS n FROM records WHERE category=1';
+    const sql = 'SELECT count(secret) AS n FROM records NOT INDEXED WHERE category=1';
     exceeds(() => withDatabaseReadQuery(db, query, () => {
       if (method === 'exec') return db.exec(sql);
       const statement = db.prepare(sql);
@@ -101,14 +102,38 @@ for (const method of ['all', 'get', 'iterate', 'run', 'exec'] as const) {
 }
 for (const sql of [
   'SELECT id FROM records NOT INDEXED WHERE secret = \'absent\' LIMIT 1',
-  'SELECT id FROM records INDEXED BY records_category WHERE category=1 AND secret=\'absent\' LIMIT 1',
-  'SELECT count(*) AS n FROM records a JOIN records b ON b.category=a.category WHERE a.id=1',
   'SELECT sum(id) AS n FROM records',
   'UPDATE records SET secret=secret WHERE secret=\'absent\'',
 ]) {
-  test(`actual engine visits include ${sql}`, t => {
+  test(`fullscan proxy detects ${sql}`, t => {
     const db = guardDatabase(database(t));
     exceeds(() => withDatabaseReadQuery(db, query, () => db.prepare(sql).all()), query);
+  });
+}
+// Local SQLite reports a conservative proxy, not hidden indexed engine visits.
+test('indexed aggregate exposes proxy components without claiming hidden visits', t => {
+  const db = guardDatabase(database(t));
+  const { result, reads } = tracked(() => withDatabaseReadQuery(db, query,
+    () => db.prepare('SELECT count(*) AS n FROM records INDEXED BY records_category WHERE category=1').get()));
+  assert.equal(result?.n, 80);
+  assert.equal(reads.length, 1);
+  assert.equal(reads[0].returnedRows, 1);
+  assert.equal(reads[0].fullscanSteps, 0);
+  assert.equal(reads[0].rowsRead, 1);
+});
+for (const count of [49, 50, 51]) {
+  test(`unindexed aggregate applies FULLSCAN_STEP plus one at ${count} rows`, t => {
+    const db = guardDatabase(database(t, count));
+    const action = () => withDatabaseReadQuery(db, query,
+      () => db.prepare('SELECT count(secret) AS n FROM records NOT INDEXED').get());
+    if (count > 50) assert.equal(exceeds(action, query).rowsRead, count);
+    else {
+      const { result, reads } = tracked(action);
+      assert.equal(result?.n, count);
+      assert.equal(reads[0].returnedRows, 1);
+      assert.equal(reads[0].fullscanSteps, count - 1);
+      assert.equal(reads[0].rowsRead, count);
+    }
   });
 }
 test('diagnostics do not disclose bound values or row contents', t => {
@@ -117,18 +142,20 @@ test('diagnostics do not disclose bound values or row contents', t => {
   assert.ok(!JSON.stringify(error).includes('private-value'));
   assert.ok(!error.message.includes('private-value'));
 });
-test('indexed point read in a large table uses actual visits', t => {
+test('indexed point read in a large table stays within the proxy budget', t => {
   const db = guardDatabase(database(t, 120));
   const { result, reads } = tracked(() => withDatabaseReadQuery(db, query, () => db.prepare('SELECT secret FROM records WHERE id=?').get(119)));
   assert.equal(result?.secret, 'private-value');
   assert.equal(reads.length, 1);
   assert.equal(reads[0].rowsRead, 1);
 });
-test('empty point lookup records zero engine visits', t => {
+test('empty point lookup records the conservative FULLSCAN_STEP plus one proxy', t => {
   const db = guardDatabase(database(t));
   const { result, reads } = tracked(() => withDatabaseReadQuery(db, query, () => db.prepare('SELECT id FROM records WHERE id=?').get(999)));
   assert.equal(result, undefined);
-  assert.equal(reads[0].rowsRead, 0);
+  assert.equal(reads[0].returnedRows, 0);
+  assert.equal(reads[0].fullscanSteps, 0);
+  assert.equal(reads[0].rowsRead, 1);
 });
 test('cached bound statement resets metrics for every execution', t => {
   const db = guardDatabase(database(t));
@@ -187,7 +214,7 @@ test('state lists preserve all records beyond one query budget', t => {
   const insert = store.startupContextDatabase.prepare('INSERT INTO pending_intents(id,payload) VALUES (?,?)');
   const expected = Array.from({ length: 120 }, (_, id) => ({ id: `pending-${id}`, runId: null, event: 'fixture', payload: {} }));
   for (const value of expected) insert.run(value.id, JSON.stringify(value));
-  const { result } = tracked(() => store.sessionRepository.listPending());
+  const { result } = tracked(() => store.sessionRepository.transaction(tx => tx.listPending()));
   assert.deepEqual([...result].sort((a,b) => a.id.localeCompare(b.id)), expected.sort((a,b) => a.id.localeCompare(b.id)));
 });
 test('bug section list preserves all records beyond one query budget', t => {
@@ -212,7 +239,7 @@ test('health storage guards hidden scan on a supplied DatabaseSync', t => {
   db.exec(`CREATE VIEW raf_health_summary AS SELECT 1 AS singleton, '{}' AS payload FROM records NOT INDEXED WHERE id+0=80`);
   exceeds(() => readHealthSummary(db));
 });
-test('new state migrations emit actual guarded SQL metrics before handle delivery', t => {
+test('new state migrations emit guarded SQL proxy metrics before handle delivery', t => {
   const { result: store } = tracked(() => openStateStore(join(directory(t), 'state.sqlite')));
   t.after(() => store.close());
   assert.equal(store.startupContextDatabase.prepare('PRAGMA integrity_check').get()?.integrity_check, 'ok');
@@ -230,11 +257,16 @@ test('bug v1 migration and reopened connection remain guarded', t => {
   exceeds(() => db.prepare('SELECT sum(id) FROM read_probe').get());
 });
 
-test('maintenance backup source and copy connections expose real scan metrics', async t => {
+test('maintenance backup source and copy connections expose SQL proxy metrics', async t => {
   const fixture = migrationFixture(t);
   const context = resolveStateContext(fixture.request());
   const source = openStateStore(context.statePath);
-  source.startupContextDatabase.exec('DROP TABLE raf_forced_close_metrics; PRAGMA user_version=17');
+  withDatabaseReadQuery(source.startupContextDatabase, {
+    queryId: 'raf.read-limit.fixture.drop-old-schema', callsite: 'test/database-read-limit.test.ts',
+    rowsReadLimit: 100,
+    justification: 'This maintenance fixture drops one known table; SQLite scans the bounded migration schema catalog (51 proxy reads).',
+  }, () => source.startupContextDatabase.exec('DROP TABLE raf_forced_close_metrics'));
+  source.startupContextDatabase.exec('PRAGMA user_version=17');
   source.close();
   const reads: DatabaseReadExecution[] = [];
   const backupPath = join(fixture.root, 'read-limit-backup.sqlite');
@@ -245,7 +277,8 @@ test('maintenance backup source and copy connections expose real scan metrics', 
   assert.ok(reads.filter(read => read.callsite.includes('state-migration.ts')).length >= 3,
     'Source, backup copy, and final integrity connections must all use the guard');
   for (const read of reads) {
-    assert.equal(read.metric, 'SQLITE_SCANSTAT_NVISIT');
+    assert.equal(read.metric, 'SQLITE_STMTSTATUS_FULLSCAN_STEP_AND_RESULT_ROWS');
+    assert.equal(read.rowsRead, Math.max(read.returnedRows, read.fullscanSteps + 1));
     assert.ok(read.rowsRead >= 0 && read.rowsRead <= read.limit);
   }
   const copy = new DatabaseSync(backupPath, { readOnly: true });

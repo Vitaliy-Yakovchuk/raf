@@ -425,26 +425,32 @@ const NOTICES_DDL = `
 
 const SCHEMA_V2 = `${SECTIONS_DDL}${bugsTable('bugs')}${BUG_INDEXES}${commentsTable('comments')}${ATTACHMENTS_DDL}${NOTICES_DDL}`;
 
-const MIGRATION_V1_TO_V2 = `
-  DROP TABLE conflicts;
-  DROP TABLE outbox;
-  DELETE FROM attachments WHERE bug_pk IN (SELECT bug_pk FROM bugs WHERE presence = 'deleted');
-  DELETE FROM comments WHERE bug_pk IN (SELECT bug_pk FROM bugs WHERE presence = 'deleted');
-  DELETE FROM bugs WHERE presence = 'deleted';
-  ${bugsTable('bugs_v2')}
-  INSERT INTO bugs_v2 SELECT bug_pk, section_id, project, env, source, owner, raw_id, problem_id, canonical_project, revision, status, state, claimed_by,
+function migrateV1ToV2(db: DatabaseSync): void {
+  db.exec(`DROP TABLE conflicts; DROP TABLE outbox; ${bugsTable('bugs_v2')}${commentsTable('comments_v2')}`);
+  const copyBug = db.prepare(`INSERT INTO bugs_v2 SELECT bug_pk, section_id, project, env, source, owner, raw_id, problem_id, canonical_project, revision, status, state, claimed_by,
     CASE WHEN payload IS NOT NULL AND json_valid(payload) AND json_type(payload) = 'object' THEN json_remove(payload, '$.claim_token') ELSE payload END,
-    server_created_at, detail_revision, detail_complete, detail_error_code, presence, presence_at, synced_at FROM bugs;
-  ${commentsTable('comments_v2')}
-  INSERT INTO comments_v2 SELECT comment_pk, bug_pk, server_id, author_id, author_kind, text, reply_to, created_at,
-    CASE WHEN payload IS NOT NULL AND json_valid(payload) AND json_type(payload) = 'object' THEN json_remove(payload, '$.claim_token') ELSE payload END FROM comments;
-  DROP TABLE comments;
-  DROP TABLE bugs;
-  ALTER TABLE bugs_v2 RENAME TO bugs;
-  ALTER TABLE comments_v2 RENAME TO comments;
-  ${BUG_INDEXES}
-  ${NOTICES_DDL}
-`;
+    server_created_at, detail_revision, detail_complete, detail_error_code, presence, presence_at, synced_at FROM bugs WHERE bug_pk = ?`);
+  const copyComment = db.prepare(`INSERT INTO comments_v2 SELECT comment_pk, bug_pk, server_id, author_id, author_kind, text, reply_to, created_at,
+    CASE WHEN payload IS NOT NULL AND json_valid(payload) AND json_type(payload) = 'object' THEN json_remove(payload, '$.claim_token') ELSE payload END FROM comments WHERE comment_pk = ?`);
+  const retainedBug = db.prepare('SELECT 1 FROM bugs_v2 WHERE bug_pk = ?');
+  const deleteAttachment = db.prepare('DELETE FROM attachments WHERE attachment_pk = ?');
+  try {
+    for (const bug of iterateDatabaseTable(db, 'bugs')) {
+      if (bug.presence !== 'deleted') copyBug.run(bug.bug_pk);
+    }
+    for (const comment of iterateDatabaseTable(db, 'comments')) {
+      if (retainedBug.get(comment.bug_pk)) copyComment.run(comment.comment_pk);
+    }
+    for (const attachment of iterateDatabaseTable(db, 'attachments')) {
+      if (!retainedBug.get(attachment.bug_pk)) deleteAttachment.run(attachment.attachment_pk);
+    }
+  } finally {
+    copyBug.close(); copyComment.close(); retainedBug.close(); deleteAttachment.close();
+  }
+  db.exec(`DROP TABLE comments; DROP TABLE bugs;
+    ALTER TABLE bugs_v2 RENAME TO bugs; ALTER TABLE comments_v2 RENAME TO comments;
+    ${BUG_INDEXES}${NOTICES_DDL}`);
+}
 
 function json(value: unknown): string | null {
   return value === undefined ? null : JSON.stringify(value);
@@ -556,7 +562,7 @@ export function openBugStore(path: string): BugRepository {
         } else {
           const pending = undeliveredComments(db);
           if (pending.length) throw refuseUndelivered(pending);
-          db.exec(MIGRATION_V1_TO_V2);
+          migrateV1ToV2(db);
           const broken = db.prepare('PRAGMA foreign_key_check').all();
           if (broken.length) throw new Error(`Bug database migration left ${broken.length} dangling reference(s)`);
         }

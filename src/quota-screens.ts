@@ -362,7 +362,7 @@ function parseClaude(block: string, snapshot: ScreenQuotaSnapshot, reset: ResetP
   snapshot.pools = [...pools.values()];
   const all = pools.get('all_models');
   const names = new Set(all?.windows.filter(window => window.state === 'measured').map(window => window.name));
-  snapshot.completeness = !snapshot.pools.length ? 'unknown' : all && all.windows.length === 2 && names.has('session') && names.has('weekly') ? 'complete' : 'partial';
+  snapshot.completeness = !snapshot.pools.length ? 'unknown' : names.has('weekly') && snapshot.pools.every(pool => pool.windows.every(window => window.state === 'measured')) ? 'complete' : 'partial';
 }
 
 function parseGrok(block: string, text: string, snapshot: ScreenQuotaSnapshot, reset: ResetParser) {
@@ -410,9 +410,11 @@ function parseAgy(block: string, snapshot: ScreenQuotaSnapshot, reset: ResetPars
 }
 
 export function poolQuotaStatus(pool: ScreenQuotaPool | null, view: Pick<ScreenQuotaView, 'current' | 'reason'>, now: string): PoolQuotaStatus {
-  if (!pool || !view.current || view.reason !== 'fresh') return 'unknown';
+  if (!pool) return 'unknown';
   const at = Date.parse(now);
   const measured = pool.windows.filter(window => window.state === 'measured' && window.remaining !== null);
+  if (view.reason === 'stale' && measured.some(window => window.remaining === 0 && window.resetAt !== null && Date.parse(window.resetAt) > at)) return 'exhausted';
+  if (!view.current || view.reason !== 'fresh') return 'unknown';
   if (measured.some(window => window.remaining === 0 && (window.resetAt === null || Date.parse(window.resetAt) > at))) return 'exhausted';
   if (measured.some(window => window.resetAt !== null && Date.parse(window.resetAt) <= at)) return 'unknown';
   if (pool.windows.some(window => window.state === 'unknown')) return 'unknown';

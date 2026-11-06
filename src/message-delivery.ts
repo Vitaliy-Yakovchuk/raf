@@ -52,11 +52,16 @@ async function deliverInComposer(
   const refuse = (reason: string) => ({ accepted: false, reason });
   const settings = ports.settings;
   if (!settings.native) return refuse('Recipient has no supported native delivery protocol');
+  const hinted = (screen: string) => {
+    const hints = settings.native?.modeHints ?? [];
+    return hints.length > 0 && screen.split('\n').some(line => hints.includes(line.trim()));
+  };
   const recognized = (screen: string) => {
     const state = observeRunnerScreen(settings, { text: screen, version: settings.version, requestedCommand: null }).state;
-    return state === 'ready' || state === 'unknown_screen' && (isNativeWorking(settings, screen) || isNativeFinished(settings, screen));
+    return state === 'ready' || state === 'unknown_screen' && (isNativeWorking(settings, screen) || isNativeFinished(settings, screen) || hinted(screen));
   };
-  const empty = (input: string | undefined) => input === '' || input !== undefined && (settings.markers.ready ?? []).includes(input);
+  const queued = (input: string | undefined) => settings.runner === 'claude' && input === 'Press up to edit queued messages';
+  const empty = (input: string | undefined) => !queued(input) && (input === '' || input !== undefined && (settings.markers.ready ?? []).includes(input));
   const dismissLimit = async (keys: readonly string[]): Promise<string | null> => {
     if (!ports.keys) return 'Recipient limit modal has no key transport';
     if (!await ports.verify()) return 'Recipient identity changed before limit modal dismissal';
@@ -105,13 +110,14 @@ async function deliverInComposer(
     }
     const composer = readNativeComposer(settings, screen);
     if (!composer) return refuse('Recipient screen cannot confirm agent acceptance');
-    const pending = matchPendingBrief(settings, composer.input, message) === 'pending' || pendingWrappedMessage(settings, before, screen, message);
+    const inQueue = queued(composer.input);
+    const pending = inQueue || matchPendingBrief(settings, composer.input, message) === 'pending' || pendingWrappedMessage(settings, before, screen, message);
     const observation = observeRunnerScreen(settings, { text: screen, version: settings.version, requestedCommand: null });
     const pendingHint = observation.state === 'unknown_screen' && pending && settings.native.modeHints?.some(hint => screen.split('\n').some(line => line.trim() === hint));
     if (!recognized(screen) && !pendingHint) return refuse('Recipient screen cannot confirm agent acceptance');
-    if (empty(composer.input) && screen !== before) return await ports.verify() ? { accepted: true } : refuse('Recipient identity changed before receipt');
+    if ((empty(composer.input) || inQueue) && screen !== before) return await ports.verify() ? { accepted: true } : refuse('Recipient identity changed before receipt');
     if (!empty(composer.input) && !pending) return refuse('Recipient composer contains unrelated input');
-    if (pending && !retried && pendingFrame === screen) {
+    if (pending && !inQueue && !retried && pendingFrame === screen) {
       if (!await ports.verify()) return refuse('Recipient identity changed before Enter retry');
       if (await ports.capture() !== screen) return refuse('Recipient composer changed before Enter retry');
       await ports.enter();
@@ -125,9 +131,11 @@ async function deliverInComposer(
 function pendingWrappedMessage(settings: ProtocolSettings, before: string, screen: string, message: string): boolean {
   const baseline = readNativeComposer(settings, before)!;
   const composer = readNativeComposer(settings, screen)!;
+  const hints = settings.native?.modeHints ?? [];
+  const mode = (line: string) => hints.includes(line) || (settings.markers.ready ?? []).some(marker => line.includes(marker)) ? '\u0000mode' : line;
   const footer = before.split('\n').slice(baseline.line + 1).map(line => line.trim()).filter(Boolean);
   const following = screen.split('\n').slice(composer.line + 1).map(line => line.trim()).filter(Boolean);
-  if (footer.length > following.length || !footer.every((line, index) => line === following[following.length - footer.length + index])) return false;
+  if (footer.length > following.length || !footer.every((line, index) => mode(line) === mode(following[following.length - footer.length + index]))) return false;
   const body = following.slice(0, following.length - footer.length);
   const compact = (text: string) => text.replace(/\s+/gu, '');
   return compact([composer.input, ...body].join('\n')) === compact(message);

@@ -1565,7 +1565,7 @@ export async function runProductionWorker(
     const tools = sessionTools(store, execute, manifest.configuration, context, async () => settings, options.execute);
     const session = tools.current(request.runId);
     if (session?.state !== 'reserved' || session.addressId !== request.address || session.activity?.cwd !== request.cwd || !session.launchContext || !isDeepStrictEqual(session.launchContext.assignment, request.assignment) || session.launchContext.reportPath !== join(request.tmpRoot, request.runId, `${request.address}.json`) || !isDeepStrictEqual({ runner: session.launchContext.selection.runner, model: session.launchContext.selection.model, effort: session.launchContext.selection.effort }, request.selection) || await fs.readFile(session.launchContext.briefPath, 'utf8') !== request.brief) fail('INVALID_CONTEXT', 'Worker launch does not match durable reserved context');
-    const settleWorkerHealth = () => settleCommandState({ store, orchestratorRoot: context.orchestratorRoot, now: Date.now, nextReminderId: randomUUID,
+    const settleWorkerHealth = () => settleCommandState({ store, orchestratorRoot: context.orchestratorRoot, homeDirectory: stateContext.homeDirectory, now: Date.now, nextReminderId: randomUUID,
       catalog: loadEventCatalog(context.orchestratorRoot, manifest.configuration.catalog), deliver: message => tools.control.message(message, rafSystemCaller) });
     try { await settleWorkerHealth(); } catch (error) { process.emitWarning(String(error)); }
     stopHealthSummary = scheduleWorkerHealthSummary(store, context.orchestratorRoot, settleWorkerHealth);
@@ -1885,7 +1885,7 @@ export async function runProductionWorker(
       const expectedIdentity = owned.identity;
       const verifyOwner = async () => {
         const current = await ownership();
-        if (current.state !== 'owned' || !sameIdentity(current.identity, expectedIdentity) || !deferred && nativeId !== expectedIdentity.runnerSessionId) fail('PROCESS_IDENTITY_UNAVAILABLE', 'Native runner identity changed during initial brief delivery');
+        if (current.state !== 'owned' || !sameIdentity(current.identity, expectedIdentity) || !deferred && nativeId !== expectedIdentity.runnerSessionId) fail('PROCESS_IDENTITY_UNAVAILABLE', `Native runner identity changed during initial brief delivery: ${current.state === 'owned' ? 'owned runner identity or native session differs from the delivered one' : `${current.state}: ${current.reason}`}`);
       };
       const initial = await adapter.inspect(adapterSession);
       if (initial.status !== 'ready' || !deferred && initial.cliSessionId !== expectedIdentity.runnerSessionId) fail('RUNNER_DELIVERY_UNAVAILABLE', 'Runner is not on its known native input before initial brief delivery');

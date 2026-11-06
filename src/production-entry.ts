@@ -20,7 +20,7 @@ import { runCli } from './bootstrap.ts';
 import { createAppRuntime, runnerLimitsHandler, type AppRuntime } from './app-runtime.ts';
 import { openStateStore } from './state-store.ts';
 import { type ModelCatalog } from './model-routing.ts';
-import { commandFailure, failureContext } from './cli-contract.ts';
+import { commandFailure, failureContext, redactDiagnostic } from './cli-contract.ts';
 import { loadEventCatalog } from './event-catalog.ts';
 import { settleCommandState, type CommandStatePorts } from './reminder-cli.ts';
 import type { BugCommand } from './bug-cli.ts';
@@ -116,9 +116,9 @@ function runnerLimits(options: ProductionEntryOptions, orchestratorRoot: string,
   };
 }
 
-function commandState(orchestratorRoot: string, catalog: CompiledCatalog): (store: StateStore, services: () => Promise<RuntimeServices>) => CommandStatePorts {
+function commandState(orchestratorRoot: string, catalog: CompiledCatalog, homeDirectory?: string): (store: StateStore, services: () => Promise<RuntimeServices>) => CommandStatePorts {
   return (store, services) => ({
-    store, orchestratorRoot, now: Date.now, nextReminderId: randomUUID, catalog: loadEventCatalog(orchestratorRoot, catalog),
+    store, orchestratorRoot, ...(homeDirectory ? { homeDirectory } : {}), now: Date.now, nextReminderId: randomUUID, catalog: loadEventCatalog(orchestratorRoot, catalog),
     validateResourceQueueId: async id => validateStoredQueueId(store, storedLaunchQueueIdentity(store, (await readMachineBootIdentity()).machineId), id),
     deliver: async (request, sender) => {
       if (sender.kind !== 'system') return { accepted: false, reason: 'Command state delivers only system messages' };
@@ -137,7 +137,7 @@ function openProductionRuntime(options: ProductionEntryOptions, orchestratorRoot
     additionalHandlers,
     now, loadConfiguration: async () => ({ catalog, models: loaded.models, commandTiming: loaded.commandTiming }),
     openStore: async path => sharedState ? { ...sharedState.store, close() {} } : openStateStore(path, { context: context.stateContext }), nextRunIdentity: () => options.runIdentity ?? ({ runId: randomUUID(), tmuxSession: randomUUID() }),
-    createServices: createProductionServices, commandState: commandState(orchestratorRoot, catalog),
+    createServices: createProductionServices, commandState: commandState(orchestratorRoot, catalog, options.homeDirectory),
   });
 }
 
@@ -186,11 +186,15 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
             let services: Promise<RuntimeServices> | undefined;
             testExecution = await runConfiguredTestRun(argv.slice(2), { ...options, costStartedAt, commandTimingOwner: 'production', settle: async store => {
               const context = productionContext(options, orchestratorRoot, loaded!.fileName, commandStartedAtMs, async () => rafSystemCaller);
-              await settleCommandState(commandState(orchestratorRoot, catalog)(store, () => services ??= createProductionServices(store, {
+              await settleCommandState(commandState(orchestratorRoot, catalog, options.homeDirectory)(store, () => services ??= createProductionServices(store, {
                 catalog, models: loaded!.models, commandTiming: loaded!.commandTiming,
               }, context)));
             } });
             return null;
+          }
+          if (name === 'secret set' || name === 'secret list') {
+            const { createSecretHandlers } = await import('./secret-cli.ts');
+            return await createSecretHandlers({ home: profileContext.homeDirectory, configPath: join(orchestratorRoot, 'conf', 'raf.json') })[name](params);
           }
           if (name.startsWith('bug ')) {
             const [{ createBugHandlers }, { createProductionBugPorts }] = await Promise.all([import('./bug-cli.ts'), import('./bug-production.ts')]);
@@ -212,7 +216,7 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
         } catch (error) {
           original = failureContext(error) ? error : failure('PRODUCTION_ENTRY_FAILED', error instanceof Error ? error.message : String(error));
           const diagnostic = failureContext(original);
-          if (profileStore && diagnostic) { try { profileStore.recordHealthRefusal(diagnostic.code, diagnostic.stage); } catch (healthError) { process.emitWarning(name === 'agent ps' ? 'Agent list health recording unavailable' : String(healthError)); } }
+          if (profileStore && diagnostic) { try { profileStore.recordHealthRefusal(diagnostic.code, diagnostic.stage, { command: name, source: diagnostic.source, sourceCode: diagnostic.sourceCode, reason: redactDiagnostic(diagnostic.reason, diagnostic.secrets) as string | null }); } catch (healthError) { process.emitWarning(name === 'agent ps' ? 'Agent list health recording unavailable' : String(healthError)); } }
           try { await runtime?.close(); } catch {}
           throw original;
         } finally {
@@ -225,7 +229,7 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
               const context = productionContext(options, options.orchestratorRoot, loaded.fileName, startedAtMs, async () => rafSystemCaller);
               let services: Promise<RuntimeServices> | undefined;
               const catalog = executionCatalog;
-              await settleCommandState(commandState(options.orchestratorRoot, catalog)(profileStore, () => services ??= createProductionServices(profileStore!, {
+              await settleCommandState(commandState(options.orchestratorRoot, catalog, options.homeDirectory)(profileStore, () => services ??= createProductionServices(profileStore!, {
                 catalog, models: loaded!.models, commandTiming: loaded!.commandTiming,
               }, context)));
             } catch (error) { process.emitWarning(name === 'agent ps' ? 'Agent list settlement unavailable' : String(error)); }

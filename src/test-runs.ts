@@ -1,3 +1,5 @@
+import { unavailableQualityEvidence } from './test-run-quality.ts';
+import type { QualityEvidence, QualityRequest } from './test-run-quality.ts';
 import { normalizeRunnerEvents, RunnerProtocol, type CanonicalRunnerEvent } from './test-run-protocol.ts';
 import type { StateAccessFailure, RecoveryDelivery } from './test-run-state-recovery.ts';
 import { profileFiles, profileTestKind, prepareTestRunProfile, testRunTimeoutPolicy, validateProfileInventories } from './test-run-integration-profiles.ts';
@@ -9,8 +11,8 @@ import { parseCommandArguments } from './cli-arguments.ts';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { existsSync } from 'node:fs';
 
-export type TestRunOutcome = 'passed' | 'assertions-failed' | 'setup-failed' | 'timed-out' | 'interrupted' | 'refused' | 'unverified-remainder';
-export type TestRunFailureKind = 'refusal' | 'setup' | 'assertions' | 'timeout' | 'interruption';
+export type TestRunOutcome = 'passed' | 'assertions-failed' | 'compile-failed' | 'setup-failed' | 'timed-out' | 'interrupted' | 'refused' | 'unverified-remainder';
+export type TestRunFailureKind = 'refusal' | 'setup' | 'compile' | 'assertions' | 'timeout' | 'interruption';
 export type TestRunNextAction = 'complete' | 'fix-setup' | 'implement' | 'fix-implementation' | 'optimize' | 'confirm-known-red' | 'review-remainder' | 'retry' | 'reconcile' | 'complete-integration';
 
 export interface TestId {
@@ -24,6 +26,7 @@ export interface TestRunRequest {
   group: string;
   files?: string[];
   only?: TestId[];
+  qualityRequest?: string;
 }
 
 export interface ParsedTestRunArgs {
@@ -32,6 +35,7 @@ export interface ParsedTestRunArgs {
   group: string;
   files?: string[];
   only?: string[];
+  qualityRequest?: string;
 }
 
 export interface UnitTestPolicy {
@@ -41,6 +45,7 @@ export interface UnitTestPolicy {
 }
 
 export interface TestRunProfile {
+  quality?: { sourceAdapter: { id: string; version: string }; siteSelector: { id: string; version: string }; coverage: { producer: string; version: string; adapter: string; format: string; argv: string[] } };
   resourceEstimate?: ResourceEstimateValues;
   cwd: string;
   executable: string;
@@ -112,7 +117,7 @@ export interface TestRunCommand {
   argv: string[];
   cwd: string;
   shell: false;
-  environment: { HOME: string; statePath: string; tmpPath: string; testIds?: TestId[]; TMPDIR?: string; timeoutPolicy?: TimeoutPolicy; vitestBatches?: TestRunCommand[] };
+  environment: { qualitySettings?: string; qualityCoverage?: string; HOME: string; statePath: string; tmpPath: string; testIds?: TestId[]; TMPDIR?: string; timeoutPolicy?: TimeoutPolicy; vitestBatches?: TestRunCommand[] };
 }
 
 export interface TestRunPlan {
@@ -126,6 +131,7 @@ export interface TestRunPlan {
 }
 
 export type RunnerEvent =
+  | { kind: 'compile-failed'; path: string; inputSha256: string; diagnostic?: string }
   | { kind: 'diagnostic'; diagnostics: InlineDiagnostic[]; diagnosticSummary?: DiagnosticAttachment['diagnosticSummary']; evidence: string[] }
   | { kind: 'discovered'; test: TestId; parent?: TestId }
   | { kind: 'container-complete'; test: TestId }
@@ -158,6 +164,7 @@ export interface TestRunCleanup {
 }
 
 export interface TestRunResult extends RunnerClassification {
+  quality?: QualityEvidence;
   testKind: TestKind | null;
   timeoutPolicy: TimeoutPolicy | null;
   callerPhase: string | null;
@@ -201,6 +208,7 @@ export interface TestRunGroupKey {
 export interface TestRunGroup {
   testKind?: TestKind;
   profileId?: string;
+  qualityObservations?: { runId: string; phase: string; agentId: string; evidence: QualityEvidence; knownRed: TestId[]; unexecuted: TestId[]; unknown: TestId[] }[];
   key: TestRunGroupKey;
   timeoutCount: number;
   state: NonNullable<TestRunResult['groupState']>;
@@ -231,6 +239,7 @@ export interface ManagedTestProcess {
 }
 
 export interface TestRunPorts {
+  prepareQuality?: (path: string, plan: TestRunPlan, context: TestRunContext, runId: string) => Promise<{ request: QualityRequest; command: TestRunCommand; finish(result: TestRunResult, events: readonly RunnerEvent[]): Promise<void>; cleanup(terminated: boolean): Promise<void> }>;
   reservedPlan?: () => { configuration: TestRunConfig; plan: TestRunPlan };
   deferDelivery?: boolean;
   recoverGroup?: (key: TestRunGroupKey) => Promise<TestRunResult | null>;
@@ -259,8 +268,8 @@ const kinds: TestRunFailureKind[] = ['refusal', 'setup', 'assertions', 'timeout'
 export function parseTestRunArgs(argv: readonly string[]): ParsedTestRunArgs {
   const parsed = parseCommandArguments(argv, {
     path: ['test', 'run'], handlerName: 'test run',
-    parameters: ['project', 'phase', 'group', 'files', 'only'].map(name => ({
-      name, option: `--${name}`, multiple: name === 'files' || name === 'only',
+    parameters: ['project', 'phase', 'group', 'files', 'only', 'qualityRequest'].map(name => ({
+      name, option: name === 'qualityRequest' ? '--quality-request' : `--${name}`, multiple: name === 'files' || name === 'only',
       required: ['project', 'group'].includes(name),
     })),
   });
@@ -356,12 +365,13 @@ export function planTestRun(request: TestRunRequest, config: TestRunConfig, cont
 export function classifyRunnerResult(events: readonly RunnerEvent[], exit: ChildExit): RunnerClassification {
   let passed: TestId[] = [], knownRed: TestId[] = [], unknown: TestId[] = [], expected: TestId[] = [];
   const completedContainers: TestId[] = [];
-  let complete = false, setup = false, vitest = false;
+  let complete = false, setup = false, compile = false, vitest = false;
   for (const event of normalizeRunnerEvents(events)) {
     if (event.kind === 'discovered') {
       expected = uniqueIds([...expected, event.test]);
     } else if (event.kind === 'container-complete') completedContainers.push(event.test);
     else if (event.kind === 'complete') { complete = true; vitest ||= event.adapter === 'vitest-events'; expected = uniqueIds([...expected, ...event.expected]); }
+    else if (event.kind === 'compile-failed') compile = true;
     else if (event.kind === 'protocol-error' || event.kind === 'file-setup-failed') setup = true;
     else if (event.kind === 'passed') passed.push(event.test);
     else if (event.kind === 'assertion-failed') knownRed.push(event.test);
@@ -371,23 +381,23 @@ export function classifyRunnerResult(events: readonly RunnerEvent[], exit: Child
   passed = uniqueIds(passed).filter(id => !containsId(knownRed, id) && !containsId(unknown, id));
   unknown = uniqueIds(unknown);
   const unexecuted = expected.filter(id => !containsId([...passed, ...knownRed, ...unknown, ...completedContainers], id));
-  if (!complete || !expected.length || unexecuted.length && !vitest || exit.exitCode !== 0 && !knownRed.length || exit.signal) setup = true;
-  const failureKinds: TestRunFailureKind[] = [...(setup ? ['setup' as const] : []), ...(knownRed.length ? ['assertions' as const] : [])];
-  return { outcome: setup ? 'setup-failed' : knownRed.length ? 'assertions-failed' : unexecuted.length ? 'unverified-remainder' : 'passed', failureKinds, passed, knownRed, unexecuted, unknown };
+  if (!complete || !expected.length || unexecuted.length && !vitest || exit.exitCode !== 0 && !knownRed.length && !compile || exit.signal) setup = true;
+  const failureKinds: TestRunFailureKind[] = [...(setup ? ['setup' as const] : []), ...(compile ? ['compile' as const] : []), ...(knownRed.length ? ['assertions' as const] : [])];
+  return { outcome: setup ? 'setup-failed' : compile ? 'compile-failed' : knownRed.length ? 'assertions-failed' : unexecuted.length ? 'unverified-remainder' : 'passed', failureKinds, passed, knownRed, unexecuted, unknown };
 }
 
 function unavailableEnvironment(context: TestRunContext): DiagnosticEnvironmentSummary {
   return { executable: process.execPath, runtimeVersion: process.version, adapter: 'unavailable', isolation: 'unavailable', configurationFingerprints: { flow: '', testRuns: '', projects: '' }, tmpPathBytes: Buffer.byteLength(context.tmpPath), privateRunTmp: false };
 }
 function emptyResult(request: TestRunRequest, context: TestRunContext, runId: string, now: number): TestRunResult {
-  return { testKind: null, timeoutPolicy: null, callerPhase: context.callerPhase ?? null, diagnostics: [], diagnosticSummary: { totalEntries: 0, retainedEntries: 0, omittedEntries: 0, truncated: false, redacted: false }, environmentSummary: unavailableEnvironment(context), runId, project: request.project, workspace: context.workspace, phase: request.phase, group: request.group, profileId: null,
+  return { ...(request.qualityRequest ? { quality: unavailableQualityEvidence('Quality execution has not been prepared') } : {}), testKind: null, timeoutPolicy: null, callerPhase: context.callerPhase ?? null, diagnostics: [], diagnosticSummary: { totalEntries: 0, retainedEntries: 0, omittedEntries: 0, truncated: false, redacted: false }, environmentSummary: unavailableEnvironment(context), runId, project: request.project, workspace: context.workspace, phase: request.phase, group: request.group, profileId: null,
     selection: { files: request.files ?? [], testIds: request.only ?? [] }, command: null, startedAt: new Date(now).toISOString(), durationMs: 0,
     exitCode: null, signal: null, timedOut: false, cleanup: { complete: true, remainingPids: [] }, outcome: 'refused', failureKinds: ['refusal'],
     passed: [], knownRed: [], unexecuted: [], unknown: [], removed: [], stateAccess: null, groupSnapshot: 'unavailable', groupState: null, timeoutCount: null, nextAction: 'fix-setup', hintIds: [], hints: [], evidence: [] };
 }
 function attachHints(result: TestRunResult, config: TestRunConfig | null): TestRunResult {
   const phase = config?.phases[result.phase];
-  result.hintIds = [...new Set(result.failureKinds.map(kind => phase?.hints?.[kind]).filter((v): v is string => typeof v === 'string' && typeof config?.hints[v] === 'string'))];
+  result.hintIds = [...new Set(result.failureKinds.map(kind => phase?.hints?.[kind === 'compile' ? 'setup' : kind]).filter((v): v is string => typeof v === 'string' && typeof config?.hints[v] === 'string'))];
   result.hints = result.hintIds.map(id => config!.hints[id]);
   return result;
 }
@@ -447,6 +457,7 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
         result.inFlight = { runId, deadlineMs, processIdentity };
         failure('GROUP_IN_FLIGHT', `Group ${key.group} retains inFlight runId ${runId}, deadlineMs ${deadlineMs}; reconcile the original tree before retrying.`);
       }
+      if (request.qualityRequest && group && result.testKind === 'unit' && group.timeoutCount >= policy.maxGroupTimeouts && (!request.only?.length || request.only.some(id => !containsId(group!.knownRed, id)))) failure('UNIT_REMAINDER_REQUIRES_KNOWN_RED', 'Quality transport preserves the reached stable group remainder; confirm only canonical knownRed');
       const previousProfile = group?.profileId ?? group?.lastResult?.profileId;
       const previousKind = group?.testKind;
       const kindDrift = !!(group && !executed && previousKind && previousKind !== result.testKind);
@@ -491,6 +502,7 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
   const events: CanonicalRunnerEvent[] = [];
   const protocol = new RunnerProtocol();
   let temporary: RunTemporaryReservation | undefined;
+  let quality: Awaited<ReturnType<NonNullable<TestRunPorts['prepareQuality']>>> | undefined;
   const recordEvent = (event: CanonicalRunnerEvent) => {
     if (event.kind === 'diagnostic') {
       for (const entry of event.diagnostics) diagnostics?.inline(entry);
@@ -518,6 +530,8 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
     }
     catch { recordEvent({ kind: 'protocol-error', diagnostic: 'Invalid JSON runner protocol' }); }
   };
+  let preparingQuality = false;
+  let qualityPreparationError: unknown;
   let child: ManagedTestProcess | null = null, interruption: string | null = null;
   let cancelDeadline = () => {}, unsubscribe = () => {};
   let exit: ChildExit = { exitCode: null, signal: null, stderr: '' };
@@ -541,6 +555,13 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
         diagnostics?.inline({ kind: 'preflight', test: null, errorCode: 'TEMPORARY_DIRECTORY_INVALID', message: `Warning: ${unusable.message}; the run uses the system tmp`, location: null, stack: [], redacted: false, truncated: false });
       }
     }
+    if (request.qualityRequest) {
+      if (!ports.prepareQuality) failure('QUALITY_UNSUPPORTED', 'Trusted quality transport unavailable');
+      preparingQuality = true;
+      quality = await ports.prepareQuality!(request.qualityRequest, plan, context, result.runId);
+      preparingQuality = false;
+      plan.command = quality.command; result.command = plan.command;
+    }
     if (result.testKind !== 'integration' && ports.clock.now() >= deadline) { reason = 'timeout'; }
     else if (interruption) { reason = 'interruption'; }
     else child = await ports.spawn(plan.command, onEvent);
@@ -558,6 +579,7 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
     if (reason !== 'exit' && result.cleanup.complete) exit = await child.wait();
     }
   } catch (error) {
+    if (preparingQuality) { qualityPreparationError = error; result.quality = unavailableQualityEvidence(error instanceof Error ? error.message : 'Quality preparation failed'); }
     diagnostics?.failure({ test: null, origin: 'fixture-setup', error });
     result.errorCode = (error as any)?.code ?? 'RUNNER_SETUP_FAILED';
     events.push({ kind: 'protocol-error', diagnostic: '' });
@@ -568,17 +590,6 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
       } catch { result.cleanup = { complete: false, remainingPids: [] }; }
     }
   } finally { cancelDeadline(); unsubscribe(); }
-  if (temporary && ports.cleanupTemporary) {
-    const treeTerminated = result.cleanup.complete && !result.cleanup.remainingPids.length;
-    try {
-      const cleaned = await ports.cleanupTemporary(temporary, treeTerminated);
-      if (cleaned.diagnostic) diagnostics?.inline(cleaned.diagnostic);
-      if (!treeTerminated && cleaned.cleanup !== 'complete') result.cleanup.complete = false;
-    } catch (error) {
-      if (treeTerminated) diagnostics?.inline({ kind: 'preflight', test: null, errorCode: 'TEMPORARY_DIRECTORY_INVALID', message: 'Warning: Temporary directory ownership could not be verified; leaving directory untouched', location: null, stack: [], redacted: false, truncated: false });
-      else { diagnostics?.failure({ test: null, origin: 'fixture-setup', error }); result.cleanup.complete = false; }
-    }
-  }
   try { protocol.finish(); } catch { recordEvent({ kind: 'protocol-error', diagnostic: 'Incomplete runner expected inventory' }); }
   diagnostics?.stderrChunk(Buffer.from(exit.stderr));
   if (exit.stderrTruncated) diagnostics?.markStderrTruncated();
@@ -595,9 +606,28 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
     result.outcome = 'setup-failed'; result.failureKinds = [...new Set<TestRunFailureKind>([...result.failureKinds, 'setup'])];
     result.errorCode = 'CLEANUP_INCOMPLETE';
   }
+  if (qualityPreparationError && result.errorCode === 'QUALITY_REQUEST_INVALID') { result.outcome = 'refused'; result.failureKinds = ['refusal']; if (result.quality) result.quality.mutationDisposition = 'refused'; }
+  if (quality) {
+    try { await quality.finish(result, events); } catch (error) { result.outcome = 'setup-failed'; result.failureKinds = [...new Set<TestRunFailureKind>([...result.failureKinds, 'setup'])]; diagnostics?.preflight(error); }
+    try { await quality.cleanup(result.cleanup.complete && !result.cleanup.remainingPids.length); } catch (error) { result.cleanup.complete = false; result.outcome = 'setup-failed'; result.failureKinds = [...new Set<TestRunFailureKind>([...result.failureKinds, 'setup'])]; diagnostics?.preflight(error); }
+  }
+  if (temporary && ports.cleanupTemporary) {
+    const treeTerminated = result.cleanup.complete && !result.cleanup.remainingPids.length;
+    try {
+      const cleaned = await ports.cleanupTemporary(temporary, treeTerminated);
+      if (cleaned.diagnostic) diagnostics?.inline(cleaned.diagnostic);
+      if (!treeTerminated && cleaned.cleanup !== 'complete') result.cleanup.complete = false;
+    } catch (error) {
+      if (treeTerminated) diagnostics?.inline({ kind: 'preflight', test: null, errorCode: 'TEMPORARY_DIRECTORY_INVALID', message: 'Warning: Temporary directory ownership could not be verified; leaving directory untouched', location: null, stack: [], redacted: false, truncated: false });
+      else { diagnostics?.failure({ test: null, origin: 'fixture-setup', error }); result.cleanup.complete = false; }
+    }
+  }
   try { await ports.state.transaction(tx => {
     const group = tx.get(key);
     if (!group || group.inFlight?.runId !== result.runId) return;
+    const canonicalKnownRed = structuredClone(group.knownRed);
+    const canonicalUnexecuted = structuredClone(group.unexecuted);
+    const canonicalUnknown = structuredClone(group.unknown ?? []);
     const collected = uniqueIds(events.flatMap(event => event.kind === 'complete' ? event.expected : event.kind === 'discovered' || event.kind === 'container-complete' ? [event.test] : []));
     const confirmed = reason === 'exit' && result.cleanup.complete && !classified.failureKinds.includes('setup') && events.some(event => event.kind === 'complete');
     const completeCollection = !request.only && confirmed;
@@ -619,7 +649,14 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
       result.unknown = uniqueIds([...(previous.unknown ?? previous.lastResult?.unknown ?? []).filter(id => !containsId(confirmedPassed, id)), ...classified.unknown]);
       group.unknown = result.unknown;
     }
-    group.unexecuted = result.unexecuted;
+    if (result.quality) {
+      group.qualityObservations ??= [];
+      if (!group.qualityObservations.some(item => item.runId === result.runId)) group.qualityObservations.push({ runId: result.runId, phase: result.phase, agentId: context.agentId, evidence: result.quality, knownRed: classified.knownRed, unexecuted: classified.unexecuted, unknown: classified.unknown });
+    }
+    if (quality?.request.mode === 'mutant') {
+      group.knownRed = canonicalKnownRed; group.unexecuted = canonicalUnexecuted; group.unknown = canonicalUnknown;
+      result.knownRed = classified.knownRed; result.unexecuted = classified.unexecuted;
+    } else group.unexecuted = result.unexecuted;
     if (result.timedOut) group.timeoutCount++;
     result.timeoutCount = group.timeoutCount;
     result.groupState = !result.cleanup.complete ? 'reconcile' : groupState(group, policy);
@@ -633,7 +670,7 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
     const residualKnownRed = result.testKind === 'unit' && confirmed && result.outcome === 'assertions-failed' && !classified.knownRed.length && result.knownRed.length > 0;
     if (residualKnownRed) diagnostics?.inline({ kind: 'runner', test: null, message: `Group ${request.group} retains knownRed: ${result.knownRed.map(id => `${id.file}::${id.name}`).join(', ')}. Verify authorization for exact confirmation with --only.`, location: null, stack: [], redacted: false, truncated: false });
     if (!result.cleanup.complete) result.nextAction = 'reconcile';
-    else if (result.failureKinds.includes('setup')) result.nextAction = 'fix-setup';
+    else if (result.failureKinds.includes('refusal') || result.failureKinds.includes('setup') || result.failureKinds.includes('compile')) result.nextAction = 'fix-setup';
     else if (result.outcome === 'interrupted') result.nextAction = 'retry';
     else if (result.groupState === 'confirm-known-red') result.nextAction = 'confirm-known-red';
     else if (result.groupState === 'unverified-remainder') result.nextAction = 'review-remainder';

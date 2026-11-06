@@ -51,7 +51,7 @@ test('T02 host snapshot patches only selected bytes in a private copy', async ()
   assert.notEqual(plan.executionSnapshotDigest, plan.sourceSnapshotDigest);
   assert.equal(Buffer.from(plan.inputs.find(input => input.path === targetPath)!.bytes).toString(), mutated);
   assert.deepEqual(plan.selection, context().selection);
-  assert.deepEqual(f.snapshot, before);
+  assert.deepEqual(structuredClone(f.snapshot), before);
   assert.deepEqual(plan.selectedSites, [mutation]);
   assert.deepEqual(f.calls.selected, [selected.id]);
 });

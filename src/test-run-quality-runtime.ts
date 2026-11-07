@@ -4,6 +4,7 @@ import { constants, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, clo
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { mapVitestFunctionCoverage, supportsVitestQuality, verifiedVitestLoads } from './test-run-quality-vitest.ts';
 import { classifyQualityRun, parseQualityRequest, prepareQualityExecution, qualitySnapshotDigest, verifyQualityCoverage } from './test-run-quality.ts';
 import type { QualityBaseline, QualityContext, QualityCoverage, QualityFunction, QualityInput, QualityLoadedSource, QualityMutation, QualityRequest, QualitySnapshot } from './test-run-quality.ts';
 import type { TestRunConfig, TestRunPorts } from './test-runs.ts';
@@ -87,7 +88,12 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
     const request = parseQualityRequest(JSON.parse(readFileSync(path, 'utf8')));
     const profile = config.projects[plan.request.project].profiles[plan.profileId];
     const quality = profile.quality;
-    if (!quality || quality.siteSelector.id !== 'typescript-function' || quality.siteSelector.version !== '1' || quality.sourceAdapter.id !== 'node-source' || quality.sourceAdapter.version !== process.version || quality.coverage.producer !== 'node-v8' || quality.coverage.adapter !== 'v8' || quality.coverage.version !== process.version || quality.coverage.format !== 'v8' || profile.resultAdapter !== 'node-test-events') fail('Profile has no compatible pinned quality source/selector/coverage adapters');
+    const vitest = supportsVitestQuality(profile);
+    const node = quality?.sourceAdapter.id === 'node-source' && quality.sourceAdapter.version === process.version
+      && quality.coverage.producer === 'node-v8' && quality.coverage.adapter === 'v8'
+      && quality.coverage.version === process.version && quality.coverage.format === 'v8'
+      && profile.resultAdapter === 'node-test-events';
+    if (!quality || quality.siteSelector.id !== 'typescript-function' || quality.siteSelector.version !== '1' || !node && !vitest) fail('Profile has no compatible pinned quality source/selector/coverage adapters');
     if (!plan.command.environment.TMPDIR) fail('Quality execution requires a reserved private run tmp');
     const temporary = plan.command.environment.TMPDIR;
     const baselineDirectory = join(context.tmpPath, 'quality-baselines', hash(JSON.stringify([plan.request.project, context.workspace, plan.request.group])));
@@ -99,7 +105,9 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
     let original: QualitySnapshot | undefined;
     const rootOwner = JSON.stringify({ owner: qcontext.owner, runId });
     const remove = async (root: string, owner: string) => {
-      if (owner !== qcontext.owner || dirname(root) !== temporary || readFileSync(join(root, '.raf-quality-owner'), 'utf8') !== rootOwner) fail('Quality execution copy ownership mismatch');
+      if (owner !== qcontext.owner || dirname(root) !== temporary) fail('Quality execution copy ownership mismatch');
+      if (!existsSync(root)) return;
+      if (readFileSync(join(root, '.raf-quality-owner'), 'utf8') !== rootOwner) fail('Quality execution copy ownership mismatch');
       rmSync(root, { recursive: true });
     };
     const execution = await prepareQualityExecution(request, qcontext, {
@@ -135,13 +143,15 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
     const hook = fileURLToPath(new URL('./test-run-quality-loader.ts', import.meta.url));
     const command = structuredClone(plan.command);
     command.cwd = execution.cwd;
-    if (command.argv[0] && !command.argv[0].startsWith('-')) command.argv[0] = resolve(plan.command.cwd, command.argv[0]);
-    command.argv.unshift('--import', hook);
+    if (node) {
+      if (command.argv[0] && !command.argv[0].startsWith('-')) command.argv[0] = resolve(plan.command.cwd, command.argv[0]);
+      command.argv.unshift('--import', hook);
+    }
     Object.assign(command.environment, { qualitySettings: settingsPath, qualityCoverage: coverageRoot });
     return {
       request, command,
       finish: async (result, events) => {
-        const loadedSources: QualityLoadedSource[] = [];
+        let loadedSources: QualityLoadedSource[] = [];
         const origins: Parameters<typeof classifyQualityRun>[0]['events'] = [];
         for (const line of readFileSync(evidencePath, 'utf8').split('\n').filter(Boolean)) {
           const event = JSON.parse(line);
@@ -150,6 +160,7 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
           else if (event.kind === 'failure') origins.push(event.failure);
           else fail('Unknown runtime quality observation');
         }
+        if (vitest) loadedSources = verifiedVitestLoads(loadedSources, execution.inputs, runId);
         const compileObserved = origins.some(event => event.origin === 'transform');
         for (const event of events) {
           if (event.kind === 'assertion-failed') origins.push({ origin: 'test-body', test: event.test, message: '' });
@@ -166,12 +177,14 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
         const manifestBytes = JSON.stringify(original!.inputs.map(input => ({ path: input.path, sha256: hash(input.bytes), role: input.role, mode: input.mode ?? null })));
         writeFileSync(manifestPath, manifestBytes, { mode: 0o600, flag: 'wx' });
         if (request.mode === 'baseline') {
-          const reports = readdirSync(coverageRoot).filter(file => file.endsWith('.json')).map(file => JSON.parse(readFileSync(join(coverageRoot, file), 'utf8')));
-          const artifact = join(baselineDirectory, runId + '.coverage.json');
-          const artifactBytes = JSON.stringify(reports); writeFileSync(artifact, artifactBytes, { mode: 0o600, flag: 'wx' });
+          const reports = node ? readdirSync(coverageRoot).filter(file => file.endsWith('.json')).map(file => JSON.parse(readFileSync(join(coverageRoot, file), 'utf8'))) : [];
+          const lcovPath = join(coverageRoot, 'lcov.info');
+          const lcov = vitest && existsSync(lcovPath) ? readFileSync(lcovPath, 'utf8') : '';
+          const artifact = join(baselineDirectory, runId + (vitest ? '.coverage.lcov' : '.coverage.json'));
+          const artifactBytes = vitest ? lcov : JSON.stringify(reports); writeFileSync(artifact, artifactBytes, { mode: 0o600, flag: 'wx' });
           const functions: QualityCoverage['functions'] = [];
           const omissions: string[] = [];
-          for (const fn of request.changedFunctions) {
+          for (const fn of node ? request.changedFunctions : []) {
             const input = execution.inputs.find(input => input.path === fn.path)!;
             const source = Buffer.from(input.bytes).toString('utf8');
             const byte = (offset: number) => Buffer.byteLength(source.slice(0, offset));
@@ -181,11 +194,16 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
             for (const record of records) for (const range of record.ranges) { const key = `${range.startOffset}:${range.endOffset}`; ranges.set(key, (ranges.get(key) ?? false) || range.count > 0); }
             functions.push({ id: fn.id, unit: 'function', hits: [...ranges.values()].filter(Boolean).length, denominator: ranges.size, sourceSha256: hash(input.bytes), mapped: true });
           }
-          coverage = { runId, sourceSnapshotDigest: execution.sourceSnapshotDigest, selectionDigest: qcontext.selectionDigest, configDigest: qcontext.configDigest, dependencyDigest: qcontext.dependencyDigest, producer: { ...baseline.producer, complete: reports.length > 0, exitCode: result.exitCode }, artifact: { path: artifact, sha256: hash(artifactBytes), actualSha256: hash(readFileSync(artifact)), format: 'v8-json', createdByRunId: runId }, functions, omissions };
+          if (vitest) {
+            const mapped = mapVitestFunctionCoverage(lcov, execution.cwd, request.changedFunctions, execution.inputs, loadedSources);
+            functions.push(...mapped.functions);
+            omissions.push(...mapped.omissions);
+          }
+          coverage = { runId, sourceSnapshotDigest: execution.sourceSnapshotDigest, selectionDigest: qcontext.selectionDigest, configDigest: qcontext.configDigest, dependencyDigest: qcontext.dependencyDigest, producer: { ...baseline.producer, complete: vitest ? Boolean(lcov) : reports.length > 0, exitCode: result.exitCode }, artifact: { path: artifact, sha256: hash(artifactBytes), actualSha256: hash(readFileSync(artifact)), format: vitest ? 'lcov' : 'v8-json', createdByRunId: runId }, functions, omissions };
           const decision = verifyQualityCoverage(coverage, baseline, request.changedFunctions, Object.fromEntries(request.source.files.map(file => [file.path, file.sha256])));
           if (decision.accepted) {
             writeFileSync(join(baselineDirectory, runId + '.json'), JSON.stringify(baseline), { mode: 0o600, flag: 'wx' });
-            for (const file of readdirSync(baselineDirectory)) if (!file.startsWith(runId + '.') && /^[a-zA-Z0-9_-]+(?:\.coverage|\.manifest)?\.json$/.test(file)) rmSync(join(baselineDirectory, file));
+            for (const file of readdirSync(baselineDirectory)) if (!file.startsWith(runId + '.') && /^[a-zA-Z0-9_-]+(?:(?:\.coverage|\.manifest)?\.json|\.coverage\.lcov)$/.test(file)) rmSync(join(baselineDirectory, file));
           } else classification.reason = decision.reason;
         }
         loadedSources.sort((a, b) => Number(b.loaded) - Number(a.loaded));

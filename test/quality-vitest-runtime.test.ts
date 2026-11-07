@@ -10,8 +10,6 @@ import type { QualityRequest } from '../src/test-run-quality.ts';
 import { fixtureConfig, fixtureContext } from './helpers/test-run-fixture.ts';
 import { hash } from './helpers/quality-fixture.ts';
 
-// Component tests: the trusted Vitest producer is simulated at its evidence boundary.
-// No fixture event is claimed to prove that a real Vite worker loaded source.
 const group = 'adopt-ub-mode-quality-gates/quality-vitest-runtime';
 const file = 'worker/src/answer.ts';
 const id = { file: 'worker/test/answer.test.ts', name: 'required answer' };
@@ -72,7 +70,6 @@ function fixture(t: TestContext) {
     return result;
   }
   function lcov(run: Awaited<ReturnType<typeof prepare>>, hits = 1) {
-    // The V8 provider's LCOV is in original-source coordinates, not generated JS offsets.
     const bytes = `TN:\nSF:${join(run.settings.executionRoot, file)}\nFN:1,1,answer\nFNDA:${hits},answer\nFNF:1\nFNH:${hits ? 1 : 0}\nDA:1,${hits}\nLF:1\nLH:${hits ? 1 : 0}\nend_of_record\n`;
     writeFileSync(join(run.settings.coverageRoot, 'lcov.info'), bytes);
     return bytes;

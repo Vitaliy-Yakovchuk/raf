@@ -390,7 +390,9 @@ export async function deriveTaskContext(request: TaskContextRequest, dependencie
   const changes = [...new Set(selected.map(row => row.change))];
   const documentBoundaries = parameters.type === 'spec'
     ? [join(root, 'openspec'), join(root, 'conf', 'briefs')]
-    : await (dependencies.archiveWriteBoundaries ?? archiveWriteBoundaries)(root, selected);
+    : parameters.type === 'coordinator'
+      ? [join(root, 'openspec', 'changes') + sep]
+      : await (dependencies.archiveWriteBoundaries ?? archiveWriteBoundaries)(root, selected);
   const route = configuredWorkspaceRoute({ root, project: parameters.project, branch }, configuration.projects);
   if (!route.ok) return contextFailure(route.error.code, route.error.message, parameters.project);
   const questionsDirectory = join(root, 'questions', 'projects', parameters.project);

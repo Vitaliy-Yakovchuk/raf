@@ -1,0 +1,29 @@
+Mon Nov  9 02:55:35 PM UTC 2026
+    PID ELAPSED     TIME %CPU   RSS STAT
+4124685    1383 00:22:00 95.4 529196 Rl
+rchar: 913788124
+wchar: 10816468022
+syscr: 52222
+syscw: 736046
+read_bytes: 649699328
+write_bytes: 11078930432
+cancelled_write_bytes: 8192
+--- +10s
+rchar: 913788124
+wchar: 10816468022
+syscr: 52222
+syscw: 736046
+read_bytes: 649699328
+write_bytes: 11078930432
+cancelled_write_bytes: 8192
+    TIME %CPU
+00:22:10 95.4
+--- open fds (non-socket)
+      2 /home/dev/.raf/state.sqlite-wal
+      2 /home/dev/.raf/state.sqlite
+      2 /dev/null
+      1 0
+      1 /tmp/raf-unit-1000/74dd05a68558df9432b9d6f5ffe9b0eab3a54d4a33676c061d73d0d7791c60f6/.raf/state.sqlite-wal
+      1 /tmp/raf-unit-1000/74dd05a68558df9432b9d6f5ffe9b0eab3a54d4a33676c061d73d0d7791c60f6/.raf/state.sqlite-shm
+      1 /tmp/raf-unit-1000/74dd05a68558df9432b9d6f5ffe9b0eab3a54d4a33676c061d73d0d7791c60f6/.raf/state.sqlite
+      1 /home/dev/.raf/state.sqlite-shm

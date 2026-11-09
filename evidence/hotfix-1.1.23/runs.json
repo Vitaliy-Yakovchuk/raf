@@ -1,0 +1,88 @@
+{
+  "workspaceHead": "91a5599e708778c9de7683ae432c860ebb6b178e",
+  "workspaceChanges": "src/launch-state.ts, src/test-run-reservations.ts, src/test-run-resource-process.ts, src/test-run-resource-runtime.ts, src/test-run-disk.ts; test/test-run-disk-admission.test.ts; conf/test-runs.json group/inventory; see committed diff",
+  "group": "fix-raf-cli-live-latency/test-disk-admission",
+  "runs": [
+    {
+      "evidence": "red.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/test-disk-admission --files test/test-run-disk-admission.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "runId": "c2928e93-97ee-4af5-97f7-e3adfc14efa5",
+      "outcome": "assertions-failed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/test-run-disk-admission.test.ts",
+          "name": "disk admission subtracts only unused test disk and remeasures removed output"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "stderr": "Tool output truncated; full unchanged TestRunResult retained; full stderr unavailable"
+    },
+    {
+      "evidence": "green-setup-refused.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/test-disk-admission",
+      "cliExitCode": 1,
+      "childExitCode": null,
+      "runId": "720302c8-c956-438c-9084-08fd59e80bde",
+      "outcome": "refused",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": null,
+      "nextAction": "fix-setup",
+      "stderr": "Tool output truncated; full unchanged TestRunResult retained; full stderr unavailable"
+    },
+    {
+      "evidence": "green-initial.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/test-disk-admission",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "caa3e55e-a9ac-4835-92d3-21de35a150a9",
+      "outcome": "passed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "stderr": "Tool output truncated; full unchanged TestRunResult retained; full stderr unavailable"
+    },
+    {
+      "evidence": "green.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/test-disk-admission",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "4b75f502-bf22-468d-aad3-a18388d522ec",
+      "outcome": "passed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "stderr": "green-stderr.txt"
+    }
+  ]
+}

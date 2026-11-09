@@ -1,0 +1,50 @@
+Mon Nov  9 02:49:06 PM UTC 2026
+4124685 4124648     994 -                              /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project etchly --phase implement --group adopt-ub-mode-quality-gates/library-boot-contract --quality-request /home/dev/.ra
+4127196 4127171     931 ep_poll                        /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project dash --phase integration --group endpoint-row-budgets/dash-native
+4127695 4127682     915 ep_poll                        /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project etchly --phase hotfix --group fix-etchly-dev1-chats-and-slow-reload/material-first-screen-1-1-53 --files app/src/p
+4127890 4127877     906 ep_poll                        /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project etchly --phase integration --group endpoint-row-budgets/etchly-communications-native --files worker/src/endpoint-r
+4128156 4128115     891 ep_poll                        /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project etchly --phase red --group fix-etchly-dev1-chats-and-slow-reload/main-develop-merge
+4128859 4128717     832 ep_poll                        /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project etchly --phase implement --group endpoint-row-budgets/etchly-communications --files worker/src/endpoint-row-budget
+4129367 4129345     764 ep_poll                        /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project etchly --phase implement --group endpoint-row-budgets/etchly-background --files worker/src/endpoint-row-budgets/bo
+4129794 4129779     741 ep_poll                        /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project etchly --phase integration --group endpoint-row-budgets/etchly-background-native --files worker/src/endpoint-row-b
+4129921 4129907     727 ep_poll                        /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project etchly --phase implement --group endpoint-row-budgets/etchly-admin-commands --files worker/src/endpoint-row-budget
+4130416 4130402     652 ep_poll                        /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project dash --phase implement --group endpoint-row-budgets/dash
+4130760 4130725     636 ep_poll                        /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project dash --phase implement --group guard-bug-flood-and-speed-up-dash-bugs/dash-intake
+4140900 4140858     191 ep_poll                        /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project dash --phase implement --group endpoint-r2-budgets/dash
+4142992 4142909     127 ep_poll                        /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project etchly --phase red --group endpoint-row-budgets/etchly-learning-commands --files worker/src/endpoint-row-budgets/l
+4143274 4143256     116 ep_poll                        /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project etchly --phase implement --group endpoint-r2-budgets/etchly
+4143615 4143593     106 ep_poll                        /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project etchly --phase red --group fix-etchly-dev1-chats-and-slow-reload/review-read-cardinality --files worker/src/review
+== pid 4127196 fds
+
+-> /dev/null
+-> socket:[528812024]
+ -> anon_inode:[eventpoll]
+ -> anon_inode:[io_uring]
+ -> pipe:[528816313]
+ -> pipe:[528816313]
+ -> anon_inode:[eventfd]
+ -> anon_inode:[eventpoll]
+ -> anon_inode:[io_uring]
+ -> pipe:[528812770]
+ -> pipe:[528812770]
+ -> anon_inode:[eventfd]
+-> socket:[528812026]
+ -> /dev/null
+ -> anon_inode:inotify
+ -> /home/dev/.raf/state.sqlite
+ -> /home/dev/.raf/state.sqlite-wal
+ -> /home/dev/.raf/state.sqlite-shm
+ -> /home/dev/.raf/state.sqlite
+ -> /home/dev/.raf/state.sqlite-wal
+ -> /tmp/raf-unit-1000/9113c1366a935d3c3a722426efe5bd61e8efb39c6224659bd7040ca6c2a86829/.raf/state.sqlite
+ -> /tmp/raf-unit-1000/9113c1366a935d3c3a722426efe5bd61e8efb39c6224659bd7040ca6c2a86829/.raf/state.sqlite-wal
+ -> /tmp/raf-unit-1000/9113c1366a935d3c3a722426efe5bd61e8efb39c6224659bd7040ca6c2a86829/.raf/state.sqlite-shm
+-> anon_inode:[eventpoll]
+ -> socket:[528874091]
+ -> socket:[528874093]
+-> anon_inode:[io_uring]
+-> pipe:[528812767]
+-> pipe:[528812767]
+-> pipe:[528812768]
+-> pipe:[528812768]
+-> anon_inode:[eventfd]

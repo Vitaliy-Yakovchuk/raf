@@ -16,6 +16,7 @@ export interface TestRunResourceClaim {
   groupKey: TestRunGroupKey;
   deadlineMs: number;
   processIdentity: string | null;
+  diskScope?: import('./test-run-disk.ts').TestRunDiskScope;
 }
 
 export interface TestRunResourceRequest {

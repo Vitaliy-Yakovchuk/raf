@@ -1,8 +1,9 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { darwinTestBoot, darwinTestRows, darwinTestStart, sameDarwinTestBoot } from './test-run-darwin-process.ts';
 import type { TestRunTreeObservation } from './test-run-reservations.ts';
+import { observeTestRunDisk, type TestRunDiskScope } from './test-run-disk.ts';
 
-export function observeReservedTestTree(identity: string | null): TestRunTreeObservation {
+export function observeReservedTestTree(identity: string | null, diskScope?: TestRunDiskScope): TestRunTreeObservation {
   const unknown: TestRunTreeObservation = { state: 'unknown', processIdentity: identity, consumed: null };
   if (!identity) return unknown;
   try {
@@ -17,7 +18,7 @@ export function observeReservedTestTree(identity: string | null): TestRunTreeObs
       if (actual) owned.add(root.pid);
       for (let size = -1; size !== owned.size;) { size = owned.size; for (const row of rows) if (owned.has(row.parent)) owned.add(row.pid); }
       return { state: owned.size ? 'alive' : 'dead', processIdentity: identity,
-        consumed: owned.size ? { ramBytes: rows.filter(row => owned.has(row.pid)).reduce((sum, row) => sum + row.ramBytes, 0), diskBytes: {} } : null };
+        consumed: owned.size ? { ramBytes: rows.filter(row => owned.has(row.pid)).reduce((sum, row) => sum + row.ramBytes, 0), diskBytes: observeTestRunDisk(diskScope) } : null };
     }
     if (root.boot !== readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()) return { state: 'dead', processIdentity: identity, consumed: null };
     const rows = readdirSync('/proc').filter(name => /^\d+$/.test(name)).flatMap(name => {
@@ -52,7 +53,7 @@ export function observeReservedTestTree(identity: string | null): TestRunTreeObs
       }
     }
     if (!aliveCount) return { state: 'dead', processIdentity: identity, consumed: null };
-    return { state: 'alive', processIdentity: identity, consumed: { ramBytes, diskBytes: {} } };
+    return { state: 'alive', processIdentity: identity, consumed: { ramBytes, diskBytes: observeTestRunDisk(diskScope) } };
   } catch { return unknown; }
 }
 

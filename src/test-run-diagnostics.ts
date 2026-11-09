@@ -292,8 +292,15 @@ export class TestRunDiagnostics {
     this.state.stderrTruncated ||= bytes(decoded) > remaining; this.state.stderrBufferedBytes = bytes(this.stderr);
   }
   childExit(input: { exitCode: number | null; signal: string | null; validProtocol: boolean }): void {
-    if (!input.validProtocol) { if (!this.state.protocolRejected) this.add({ ...this.diagnostic('protocol', { test: null, origin: 'unknown', error: new Error('Runner exited without valid protocol') }), unavailableReason: 'Valid runner protocol unavailable' }); this.add({ ...this.diagnostic('runner', { test: null, origin: 'unknown', error: this.stderr ? new Error(this.stderr) : null }), truncated: this.state.stderrTruncated }); }
-    else if (this.stderr) this.add({ ...this.diagnostic('runner', { test: null, origin: 'unknown', error: this.stderr }), truncated: this.state.stderrTruncated });
+    const failureStderr = this.stderr.split(/(?<=\n)/).filter(line =>
+      !/^shared worker: startup=\d+ ms; leases=\d+; setup max=\d+ ms; teardown max=\d+ ms(?:\r?\n)?$/.test(line),
+    ).join('');
+    if (!input.validProtocol) {
+      if (!this.state.protocolRejected) this.add({ ...this.diagnostic('protocol', { test: null, origin: 'unknown', error: new Error('Runner exited without valid protocol') }), unavailableReason: 'Valid runner protocol unavailable' });
+      this.add({ ...this.diagnostic('runner', { test: null, origin: 'unknown', error: failureStderr ? new Error(failureStderr) : null }), truncated: this.state.stderrTruncated });
+    } else if (failureStderr) {
+      this.add({ ...this.diagnostic('runner', { test: null, origin: 'unknown', error: failureStderr }), truncated: this.state.stderrTruncated });
+    }
   }
   recoveredDetailsUnavailable(reason: string): void { this.add({ ...this.diagnostic('runner', { test: null, origin: 'unknown', error: null }), unavailableReason: this.clean(reason).text }); }
   readState(): DiagnosticReadState { return { ...this.state }; }

@@ -1,0 +1,158 @@
+{
+  "workspaceHead": "ee35029fa3c35c359b9f54a76eac1ca3dbbba312",
+  "workspaceChanges": [
+    "src/test-run-diagnostics.ts",
+    "test/test-run-shared-worker-statistics.test.ts"
+  ],
+  "qaHomePreserved": true,
+  "runs": [
+    {
+      "name": "red-fixture-correction",
+      "source": "/home/dev/.raf/tmp/0d46ca79-1362-41bc-a5a5-38509d82a0bc/test-run-5d028da4-fcfb-49b1-a600-98810ae06f30.json",
+      "runId": "8b4d3907-845d-4a9b-892c-3b924f0e4f47",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/shared-worker-statistics --files test/test-run-shared-worker-statistics.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "outcome": "assertions-failed",
+      "passed": 3,
+      "knownRed": [
+        {
+          "file": "test/test-run-shared-worker-statistics.test.ts",
+          "name": "shared worker statistics leave a successful lifecycle passed without failure diagnostics"
+        },
+        {
+          "file": "test/test-run-shared-worker-statistics.test.ts",
+          "name": "shared worker statistics do not hide other stderr diagnostics"
+        },
+        {
+          "file": "test/test-run-shared-worker-statistics.test.ts",
+          "name": "shared worker statistics preserve assertion failure classification"
+        },
+        {
+          "file": "test/test-run-shared-worker-statistics.test.ts",
+          "name": "statistics filtering preserves raw stderr for evidence and unknown worker messages"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "idle",
+      "nextAction": "implement",
+      "selection": {
+        "files": [
+          "test/test-run-shared-worker-statistics.test.ts"
+        ],
+        "testIds": []
+      }
+    },
+    {
+      "name": "red",
+      "source": "/home/dev/.raf/tmp/0d46ca79-1362-41bc-a5a5-38509d82a0bc/test-run-b5517e10-d7ef-4f4a-b0f9-5848b965af9b.json",
+      "runId": "d4e2a83e-c562-4698-8639-9a3937744707",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/shared-worker-statistics --files test/test-run-shared-worker-statistics.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "outcome": "assertions-failed",
+      "passed": 4,
+      "knownRed": [
+        {
+          "file": "test/test-run-shared-worker-statistics.test.ts",
+          "name": "shared worker statistics leave a successful lifecycle passed without failure diagnostics"
+        },
+        {
+          "file": "test/test-run-shared-worker-statistics.test.ts",
+          "name": "shared worker statistics do not hide other stderr diagnostics"
+        },
+        {
+          "file": "test/test-run-shared-worker-statistics.test.ts",
+          "name": "statistics filtering preserves raw stderr for evidence and unknown worker messages"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "idle",
+      "nextAction": "implement",
+      "selection": {
+        "files": [
+          "test/test-run-shared-worker-statistics.test.ts"
+        ],
+        "testIds": []
+      }
+    },
+    {
+      "name": "green",
+      "source": "/home/dev/.raf/tmp/0d46ca79-1362-41bc-a5a5-38509d82a0bc/test-run-46c24c5b-c91c-4a75-8952-6135334946bf.json",
+      "runId": "b6217f4b-a53c-4e8e-89e0-0f9b28ccd35f",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/shared-worker-statistics",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "outcome": "passed",
+      "passed": 237,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "complete",
+      "nextAction": "complete",
+      "selection": {
+        "files": [
+          "test/test-run-shared-worker-statistics.test.ts",
+          "test/test-run-etchly-profiles.test.ts",
+          "test/test-run-diagnostics.test.ts"
+        ],
+        "testIds": []
+      }
+    },
+    {
+      "name": "green-final",
+      "source": "/home/dev/.raf/tmp/0d46ca79-1362-41bc-a5a5-38509d82a0bc/test-run-39c7115b-07e7-44e3-9b91-0a0beac5ab79.json",
+      "runId": "cc35d646-8ef3-4da3-8f72-4493df08257b",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/shared-worker-statistics",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "outcome": "passed",
+      "passed": 237,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "complete",
+      "nextAction": "complete",
+      "selection": {
+        "files": [
+          "test/test-run-shared-worker-statistics.test.ts",
+          "test/test-run-etchly-profiles.test.ts",
+          "test/test-run-diagnostics.test.ts"
+        ],
+        "testIds": []
+      }
+    }
+  ],
+  "outputLimitation": "CLI tool merges stdout/stderr and truncates output. CLI captures marked truncated; full unchanged TestRunResult files retained.",
+  "fixtureCorrection": "First run used profileCwd=dot causing path outside workspace. Corrected fixture to app before production edit; authoritative RED then failed exactly on statistics diagnostics.",
+  "readability": {
+    "scope": [
+      "src/test-run-diagnostics.ts:childExit",
+      "test/test-run-shared-worker-statistics.test.ts"
+    ],
+    "result": "Reviewed whole changed method and tests: failureStderr filters exact complete metrics lines, raw stderr remains unchanged; explicit protocol and ordinary diagnostic branches retain prior behavior. Test failure variants use explicit branches; no new state, limits, flow or abstraction."
+  },
+  "initialEvidenceFinding": "Original etchly result also has one unexecuted test outside selection.testIds. Existing outcome classification is preserved; reported to main separately."
+}

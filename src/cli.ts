@@ -127,7 +127,7 @@ export async function execute(
     }
     if (error instanceof UnavailableCommandError) return fail('COMMAND_UNAVAILABLE', 'Команда ще не реалізована в цьому інкременті raf.', { ...context, stage: 'dispatch', sideEffects: [] });
     const sourceCode = error && typeof error === 'object' && 'code' in error && (typeof error.code === 'string' || typeof error.code === 'number') ? error.code : null;
-    return fail('HANDLER_FAILED', catalog.errorCodes?.find(entry => entry.id === 'HANDLER_FAILED')?.description ?? 'Обробник завершився помилкою; причина невідома.', { ...context, stage: 'handler', source: null, sourceCode, reason: null, found: error instanceof Error ? error.message : null, completed: null, pending: null, retrySafe: null });
+    return fail('HANDLER_FAILED', catalog.errorCodes?.find(entry => entry.id === 'HANDLER_FAILED')?.description ?? 'Обробник завершився помилкою; причина невідома.', { ...context, stage: 'handler', source: null, sourceCode, reason: null, found: null, completed: null, pending: null, retrySafe: null });
   }
 }
 

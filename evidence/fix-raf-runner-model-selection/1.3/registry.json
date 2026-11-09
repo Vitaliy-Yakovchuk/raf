@@ -1,0 +1,13 @@
+{
+  "project": "raf",
+  "unitFilesAdditions": [],
+  "groups": {
+    "fix-raf-runner-model-selection/cli-secrets": {
+      "profileId": "node",
+      "files": [
+        "test/cli-qa.test.ts"
+      ]
+    }
+  },
+  "state": "written in-place; main commits registry"
+}

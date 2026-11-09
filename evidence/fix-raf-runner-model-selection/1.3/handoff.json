@@ -1,0 +1,20 @@
+{
+  "rootDocumentCommit": {
+    "exitCode": 128,
+    "error": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+    "path": "openspec/changes/fix-raf-runner-model-selection/tasks.md",
+    "patch": "tasks.patch",
+    "remediation": "main must commit in-place document and shared registry"
+  },
+  "messageDelivery": {
+    "accepted": true,
+    "receiptId": "6be188e9-c30b-4473-92a6-26d498e0c546",
+    "cliExitCode": 0
+  },
+  "checkboxes": "Untouched; raf owns checkbox commits",
+  "initialCodeCommitAttempt": {
+    "exitCode": 1,
+    "stderr": "Explicit hotfix file paths required",
+    "remediation": "Retry with each evidence file explicitly named instead of its directory"
+  }
+}

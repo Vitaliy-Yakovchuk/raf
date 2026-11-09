@@ -1,0 +1,123 @@
+{
+  "baseRevision": "9e571042ba44059e8d6d9b7120d7d28140d7d49f",
+  "testedRevision": "8acbf2667a09efabfcb159b30e3a37679c22d09c",
+  "historicalRevision": "ca5852dc40f65e8c3f1d66851320c3917250ea38",
+  "productionChanges": false,
+  "historicalSnapshot": {
+    "file": "evidence/fix-raf-runner-model-selection/1.1/model-routing-ca5852d.ts",
+    "sha256": "4d8c64e18950fbf827d81082f78bb676251d3b44575987c400ad51ce3fe8a3c9",
+    "identicalToCurrent": true
+  },
+  "runs": [
+    {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/role-model-selection",
+      "result": "evidence/fix-raf-runner-model-selection/1.1/initial-TestRunResult.json",
+      "stderr": "evidence/fix-raf-runner-model-selection/1.1/initial.stderr",
+      "cli": "evidence/fix-raf-runner-model-selection/1.1/initial-cli.json",
+      "testWorkspaceChanges": [
+        "test/role-model-selection-regression.test.ts",
+        "evidence/fix-raf-runner-model-selection/1.1/role-model-selection-ca5852d.test.ts",
+        "evidence/fix-raf-runner-model-selection/1.1/model-routing-ca5852d.ts"
+      ],
+      "toolOutputTruncated": true,
+      "runId": "a37e50b3-9f9e-455c-a32a-32a293027bfd",
+      "selection": {
+        "files": [
+          "test/role-model-selection-regression.test.ts",
+          "evidence/fix-raf-runner-model-selection/1.1/role-model-selection-ca5852d.test.ts",
+          "test/model-routing.test.ts",
+          "test/app-runtime.test.ts",
+          "test/runner-protocols.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "childExitCode": 0,
+      "cliExitCode": 0,
+      "passedCount": 102,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "isolatedHome": "/tmp/raf-unit-1000/1ee10007bf6d5e71b39d6a2873064a767eeb928e7910599b166a0d60270ff685"
+    },
+    {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/role-model-selection",
+      "result": "evidence/fix-raf-runner-model-selection/1.1/hotfix-TestRunResult.json",
+      "stderr": "evidence/fix-raf-runner-model-selection/1.1/hotfix.stderr",
+      "cli": "evidence/fix-raf-runner-model-selection/1.1/hotfix-cli.json",
+      "testWorkspaceChanges": [
+        "test/role-model-selection-regression.test.ts",
+        "evidence/fix-raf-runner-model-selection/1.1/role-model-selection-ca5852d.test.ts",
+        "evidence/fix-raf-runner-model-selection/1.1/model-routing-ca5852d.ts",
+        "test/app-runtime.test.ts"
+      ],
+      "toolOutputTruncated": true,
+      "runId": "c3a9a76e-0938-48a0-a16d-5286a4af8a29",
+      "selection": {
+        "files": [
+          "test/role-model-selection-regression.test.ts",
+          "evidence/fix-raf-runner-model-selection/1.1/role-model-selection-ca5852d.test.ts",
+          "test/model-routing.test.ts",
+          "test/app-runtime.test.ts",
+          "test/runner-protocols.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "childExitCode": 0,
+      "cliExitCode": 0,
+      "passedCount": 111,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "isolatedHome": "/tmp/raf-unit-1000/1ee10007bf6d5e71b39d6a2873064a767eeb928e7910599b166a0d60270ff685"
+    }
+  ],
+  "audit": {
+    "requirement": "openspec/specs/projects/raf/model-routing/spec.md: Каталог моделей і складність; Операційні перемикачі поза flow; Вибір за актуальною доступністю",
+    "finding": "Ні поточний код, ні ca5852d не відтворюють описаний вибір: обидва відбирають лише available моделі та враховують roleModelBindings. Прогін phase=red пройшов; це не RED. У поточному agent run справжній selectModel передає дозволений runner/model/effort адаптеру або відмовляє до reserve/start. Потрібні фактичний Mac launchContext.selection, invocation і конфіг моменту запуску. Production-зміна без відтворення не обґрунтована."
+  },
+  "readability": {
+    "scope": [
+      "test/role-model-selection-regression.test.ts",
+      "test/app-runtime.test.ts: parameterized agent run role/capacity tests"
+    ],
+    "workingChanges": "Додано по 9 сценаріїв добору і запуску; історичний знімок/ті самі 9 сценаріїв лише для доказу. Production-функції не змінено.",
+    "review": "Вхідні конфігурація й доступність задані явно. Три ролі та три стани місткості мають прямі перевірки результату. Успішна гілка перевіряє точну модель/effort в адаптері; відмова перевіряє причину й відсутність reserve/start. Спільна fixture app-runtime повторно використана без нового шару абстракцій. Історичний знімок не редагувався.",
+    "preservedBehavior": "111 тестів пройшли: нові сценарії й чинні model-routing/app-runtime/runner-protocols. Змін production-коду немає."
+  },
+  "communication": [
+    {
+      "action": "agent message main",
+      "exitCode": 0,
+      "receiptId": "cfb4d7b4-d4e2-4888-9ffa-17241ada2f1b"
+    },
+    {
+      "action": "agent message main initial GREEN",
+      "exitCode": 1,
+      "code": "MESSAGE_NOT_ACCEPTED",
+      "reason": "Recipient composer contains unrelated input",
+      "delivered": false,
+      "remediation": "Перевірте фактичне прийняття повідомлення одержувачем перед повторним викликом; raf help agent message. Наступне доповнене повідомлення отримало підтверджений receipt."
+    },
+    {
+      "action": "agent message main updated GREEN",
+      "exitCode": 0,
+      "receiptId": "1f6ee64f-d5d2-4e0f-bb2a-c611da47d3d0"
+    }
+  ]
+}

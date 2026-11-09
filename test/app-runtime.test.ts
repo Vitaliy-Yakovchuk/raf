@@ -10,7 +10,7 @@ import { runCli } from '../src/bootstrap.ts';
 import { commandFailure, failureContext } from '../src/cli-contract.ts';
 import { rafCommandFor } from '../src/task-context.ts';
 import type { StateStore } from '../src/state-store.ts';
-import type { ModelCatalog, ModelSelection } from '../src/model-routing.ts';
+import { selectModel, type ModelCatalog, type ModelSelection } from '../src/model-routing.ts';
 import type { SessionRecord, ProcessIdentity } from '../src/session-state.ts';
 
 const constants = JSON.parse(readFileSync(new URL('../../conf/raf-constants.json', import.meta.url), 'utf8'));
@@ -173,6 +173,37 @@ test('waiting model is a failed launch with owner reason, never running', async 
   await assert.rejects(() => run(f), /quota exhausted/);
   noLaunch(f);
 });
+
+for (const role of ['implement', 'spec', 'test-scaffold']) {
+  for (const capacity of ['available', 'disabled', 'exhausted'] as const) {
+    test(`agent run ${role} respects ${capacity} bound models while Claude is enabled`, async () => {
+      const f = fixture();
+      const policy = structuredClone(models);
+      const allowed = policy.models.find(model => model.runner === 'codex')!;
+      const complexity = policy.routing.complexityOrder[0];
+      allowed.enabled = capacity !== 'disabled';
+      policy.routing.roleModelBindings[role] = [allowed.id];
+      policy.routing.runnerPreferences = [{ complexity, runners: ['claude', 'codex'] }];
+      policy.models.find(model => model.id === 'claude-fable')!.enabled = false;
+      f.config.models = policy;
+      f.switches.set('claude', true);
+      f.switches.set('codex', true);
+      f.services.selectModel = selectModel;
+      f.services.routingSnapshot = async () => ({
+        runnerEnabled: { claude: true, codex: true }, cliAvailable: { claude: true, codex: true },
+        quotas: [{ runner: 'codex', pool: allowed.quotaPool ?? allowed.id, status: capacity === 'exhausted' ? 'exhausted' : 'available' }],
+      });
+      if (capacity === 'available') {
+        await run(f, { type: role, phase: role, complexity });
+        const started = call(f, 'start')![0] as { selection: { runner: string; model: string; effort: string } };
+        assert.deepEqual(started.selection, { runner: 'codex', model: allowed.id, effort: allowed.effort });
+      } else {
+        await assert.rejects(() => run(f, { type: role, phase: role, complexity }), /No suitable capacity/);
+        noLaunch(f);
+      }
+    });
+  }
+}
 
 test('coordinator brief receives the exact raf command of this raf checkout; executor briefs receive it for message, ps and test run', async () => {
   const f = fixture();

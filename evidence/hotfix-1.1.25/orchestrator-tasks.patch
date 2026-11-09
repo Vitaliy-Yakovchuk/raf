@@ -1,0 +1,14 @@
+diff --git a/openspec/changes/fix-raf-cli-live-latency/tasks.md b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+index 51f38d9dd6..7b891879b6 100644
+--- a/openspec/changes/fix-raf-cli-live-latency/tasks.md
++++ b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+@@ -106,3 +106,9 @@ RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf
+ Стабільна unit-група `fix-raf-cli-live-latency/quality-selection`; RED — `test/quality-runtime-selection.test.ts`, GREEN — уся група разом із `test/quality-snapshot-storage.test.ts` та `test/quality-snapshot-symlinks.test.ts`. Команда RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/quality-selection --files test/quality-runtime-selection.test.ts`; GREEN — та сама група з `--phase hotfix` без `--files`.
+ 
+ RED `a911caf9-ef99-4ec7-b6d5-855f3a98525a`: 3000 повторних resolve одного JSON-значення; RED `b957b151-50d5-4a52-8be9-317cbd39d37a` — повний результат у `raf-hotfix/evidence/hotfix-1.1.24/red-membership.json`: 161200 prefix comparisons на 200 references. Фінальний GREEN `1bdc1d6a-2c27-4966-959c-3c0b1884d791`: 25 passed, CLI/child 0, cleanup complete, timeout=false, knownRed/unexecuted/unknown=[], complete/complete. Виправлено повтори літералів/черги й квадратичний evidence×references через пошук предків у Set та binary search відсортованих references. Живий read-only профіль Etchly: discovery+filter 16.65с, filter ~0.34с, 115462 paths; це не відтворення завершеного PID 4124685 на його історичному snapshot. Повні JSON, stderr/truncation, профілі, build і самоперевірка — `raf-hotfix/evidence/hotfix-1.1.24/README.md`, `runs.json`. Main виконує `bash /srv/dev/work/orchestrator/raf-hotfix/evidence/hotfix-1.1.24/activate.sh` зі своєї tmux pane: скрипт сам створює QA HOME, реєструє QA-адресу `main`, викликає verify-candidate.mjs та activate-hotfix.ts. Активацію виконавцем не виконано; галочки не змінено.
++
++## Перевірка 1.1.25
++
++Група `fix-raf-cli-live-latency/service-switch`: `test/hotfix-service-switch.test.ts`, `test/background-runtime.test.ts`, `test/resource-wait-service-stop-host.test.ts`. Первинний RED (перший файл): runId `41f167e1-e408-40bc-abf4-a4c655d8be58`, 5 відомих падінь (guard і відсутній restart); GREEN повної групи: `02cb7f7e-9239-4e8f-ae00-0a5b2b84852b`, 20 passed, cleanup complete, без timeout/knownRed/unexecuted/unknown, complete/complete. Докази: `raf-hotfix/evidence/hotfix-1.1.25/`.
++
++Main запускає `evidence/hotfix-1.1.24/activate.sh` у фоні зі своєї tmux pane, залишаючи composer вільним для agent-message gate. Після switch скрипт виконує штатні service stop/start і agent ps на початковому live HOME. Це погоджений main перезапуск служби, а не безперервний handover; live активацію виконавець не запускав.

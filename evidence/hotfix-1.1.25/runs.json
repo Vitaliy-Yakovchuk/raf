@@ -1,0 +1,193 @@
+[
+  {
+    "name": "red",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/service-switch --files test/hotfix-service-switch.test.ts",
+    "workspaceHead": "3439da7dee5cefd21f484ef41fc288755ecb7c69",
+    "workspaceChanges": [
+      "test/hotfix-service-switch.test.ts (new)"
+    ],
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "runId": "41f167e1-e408-40bc-abf4-a4c655d8be58",
+    "selection": {
+      "files": [
+        "test/hotfix-service-switch.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "assertions-failed",
+    "passedCount": 1,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [
+      {
+        "file": "test/hotfix-service-switch.test.ts",
+        "name": "publication retains a live old service reader until handover after switch"
+      },
+      {
+        "file": "test/hotfix-service-switch.test.ts",
+        "name": "main activation script switches then restarts service in live HOME (success)"
+      },
+      {
+        "file": "test/hotfix-service-switch.test.ts",
+        "name": "main activation script switches then restarts service in live HOME (stop)"
+      },
+      {
+        "file": "test/hotfix-service-switch.test.ts",
+        "name": "main activation script switches then restarts service in live HOME (start)"
+      },
+      {
+        "file": "test/hotfix-service-switch.test.ts",
+        "name": "main activation script switches then restarts service in live HOME (ps)"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "implement",
+    "result": "red.TestRunResult.json",
+    "stderr": "Tool merged stdout/stderr capture in red.stderr-tool-output.txt; truncated by exec output budget. Full immutable TestRunResult copied separately."
+  },
+  {
+    "name": "green",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/service-switch --files test/hotfix-service-switch.test.ts",
+    "workspaceHead": "3439da7dee5cefd21f484ef41fc288755ecb7c69",
+    "workspaceChanges": [
+      "src/main-symlink-storage.ts",
+      "evidence/hotfix-1.1.24/activate.sh",
+      "test/hotfix-service-switch.test.ts"
+    ],
+    "cliExitCode": 0,
+    "childExitCode": 0,
+    "runId": "54c0706b-4651-4af4-a8a5-cdfbdb75d78c",
+    "selection": {
+      "files": [
+        "test/hotfix-service-switch.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "passedCount": 6,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "result": "green.TestRunResult.json",
+    "stderr": "Tool merged stdout/stderr capture in green.stderr-tool-output.txt; truncated by exec output budget. Full immutable TestRunResult copied separately."
+  },
+  {
+    "name": "green-complete",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/service-switch",
+    "workspaceHead": "3439da7dee5cefd21f484ef41fc288755ecb7c69",
+    "workspaceChanges": [
+      "src/main-symlink-storage.ts",
+      "evidence/hotfix-1.1.24/activate.sh",
+      "test/hotfix-service-switch.test.ts",
+      "test/hotfix-service-activation.test.ts"
+    ],
+    "cliExitCode": 0,
+    "childExitCode": 0,
+    "runId": "02cb7f7e-9239-4e8f-ae00-0a5b2b84852b",
+    "selection": {
+      "files": [
+        "test/hotfix-service-switch.test.ts",
+        "test/background-runtime.test.ts",
+        "test/resource-wait-service-stop-host.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "passedCount": 20,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "result": "green-complete.TestRunResult.json",
+    "stderr": "Tool merged stdout/stderr capture in green-complete.stderr-tool-output.txt; truncated by exec output budget. Full immutable TestRunResult copied separately."
+  },
+  {
+    "name": "activation-slot",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/activation-slot",
+    "workspaceHead": "3439da7dee5cefd21f484ef41fc288755ecb7c69",
+    "workspaceChanges": [
+      "src/main-symlink-storage.ts",
+      "evidence/hotfix-1.1.24/activate.sh",
+      "test/hotfix-service-switch.test.ts"
+    ],
+    "cliExitCode": 0,
+    "childExitCode": 0,
+    "runId": "90ef2ef0-061c-423b-9a10-ad9aae09b79e",
+    "selection": {
+      "files": [
+        "test/main-slot-busy.test.ts",
+        "test/main-symlink-storage-z461.test.ts",
+        "test/main-symlink-release.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "passedCount": 62,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "result": "activation-slot.TestRunResult.json",
+    "stderr": "Tool merged stdout/stderr capture in activation-slot.stderr-tool-output.txt; truncated by exec output budget. Full immutable TestRunResult copied separately."
+  },
+  {
+    "name": "service-activation",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/service-activation",
+    "workspaceHead": "3439da7dee5cefd21f484ef41fc288755ecb7c69",
+    "workspaceChanges": [
+      "src/main-symlink-storage.ts",
+      "evidence/hotfix-1.1.24/activate.sh",
+      "test/hotfix-service-switch.test.ts",
+      "test/hotfix-service-activation.test.ts"
+    ],
+    "cliExitCode": 0,
+    "childExitCode": 0,
+    "runId": "d313a743-c05c-48ef-9a45-3d8044ec6478",
+    "selection": {
+      "files": [
+        "test/hotfix-service-activation.test.ts",
+        "test/main-symlink-storage-z461.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "passedCount": 7,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "result": "service-activation.TestRunResult.json",
+    "stderr": "Tool merged stdout/stderr capture in service-activation.stderr-tool-output.txt; truncated by exec output budget. Full immutable TestRunResult copied separately."
+  }
+]

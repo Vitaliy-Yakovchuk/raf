@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Main runs this script from its own tmux pane, after committing the candidate.
+# Main launches this in the background from its tmux pane after committing.
+# Keep the main composer free to acknowledge the agent-message gate.
 set -euo pipefail
 raf_root=/srv/dev/work/orchestrator
 raf_candidate="$raf_root/raf-hotfix"
 raf_qa_home=$(mktemp -d /tmp/raf-hotfix-1.1.24-qa.XXXXXX)
 raf_qa_main_address=main
+(
 export HOME="$raf_qa_home" RAF_QA_HOME="$raf_qa_home"
 export XDG_CONFIG_HOME="$raf_qa_home/.config"
 export CODEX_HOME="$raf_qa_home/.codex" CLAUDE_CONFIG_DIR="$raf_qa_home/.claude"
@@ -29,3 +31,11 @@ node "$raf_candidate/evidence/hotfix-1.1.23/verify-candidate.mjs" \
 raf_verified=$(tail -n 1 "$raf_qa_home/verification.stdout")
 node "$raf_candidate/scripts/activate-hotfix.ts" \
   "$raf_root" "$raf_qa_home" "$raf_verified" | tee "$raf_qa_home/activation.json"
+
+)
+# Main approved a service restart after switch, rather than continuous handover.
+# The old service stays pinned to A until this verified shutdown; agents stay alive.
+# Outside the QA subshell, these commands use main's original live HOME.
+node "$raf_root/raf-main/bin/raf.ts" service stop
+node "$raf_root/raf-main/bin/raf.ts" service start
+node "$raf_root/raf-main/bin/raf.ts" agent ps

@@ -1,0 +1,17 @@
+{
+  "project": "raf",
+  "status": "already written in-place; main must commit",
+  "unitFilesAdded": [
+    "test/hotfix-service-switch.test.ts"
+  ],
+  "groups": {
+    "fix-raf-cli-live-latency/service-switch": {
+      "profileId": "node",
+      "files": [
+        "test/hotfix-service-switch.test.ts",
+        "test/background-runtime.test.ts",
+        "test/resource-wait-service-stop-host.test.ts"
+      ]
+    }
+  }
+}

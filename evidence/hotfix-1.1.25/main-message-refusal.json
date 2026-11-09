@@ -1,0 +1,16 @@
+{
+  "command": "raf_command agent message --to main (GREEN, registry and root-commit blocker handoff)",
+  "exitCode": 1,
+  "code": "MESSAGE_NOT_ACCEPTED",
+  "reason": "Recipient composer contains unrelated input",
+  "completed": [],
+  "pending": [
+    "message-acceptance"
+  ],
+  "retrySafe": null,
+  "remediation": [
+    "Перевірте фактичне прийняття повідомлення одержувачем перед повторним викликом.",
+    "raf help agent message"
+  ],
+  "delivered": false
+}

@@ -44,17 +44,14 @@ async function fixture(t: test.TestContext, readerFile = 'bin/service.ts') {
   return { storage, previous, next, temporary, lease, child, activate, context };
 }
 
-test('activation refuses before switching while the previous slot owns the service', async t => {
+test('activation switches while the previous service stays pinned until handover', async t => {
   const f = await fixture(t);
-  await assert.rejects(f.activate(), /service.*handover/iu);
-  assert.equal(await fs.realpath(f.storage.logicalPath), f.previous);
-  await assert.rejects(fs.access(f.context.intent), { code: 'ENOENT' });
-  assert.equal(f.child.exitCode, null, 'activation must preserve the service and its current operation');
-  const closed = once(f.child, 'exit');
-  f.child.kill();
-  await closed;
+  const lease = await fs.readFile(f.lease, 'utf8');
   await f.activate();
-  assert.equal(await fs.realpath(f.storage.logicalPath), f.next, 'a dead service lease must not block activation');
+  assert.equal(await fs.realpath(f.storage.logicalPath), f.next);
+  assert.equal(f.child.exitCode, null, 'switch must preserve the service and its current operation');
+  assert.equal(await fs.readFile(f.lease, 'utf8'), lease, 'old slot remains leased until handover');
+  assert.equal(JSON.parse(await fs.readFile(f.context.intent, 'utf8')).destination, 'a');
 });
 
 test('activation retains ordinary CLI readers without blocking the switch', async t => {

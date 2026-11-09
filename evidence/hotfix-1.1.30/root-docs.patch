@@ -1,0 +1,14 @@
+diff --git a/openspec/changes/fix-raf-cli-live-latency/tasks.md b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+index 4608b97e29..9474d4092b 100644
+--- a/openspec/changes/fix-raf-cli-live-latency/tasks.md
++++ b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+@@ -143,3 +143,9 @@ GREEN: та сама група з `--phase hotfix` без `--files`; додат
+ ## Перевірка 1.1.29
+ 
+ Стабільна група `fix-raf-cli-live-latency/shared-worker-statistics`. RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/shared-worker-statistics --files test/test-run-shared-worker-statistics.test.ts`; runId `d4e2a83e-c562-4698-8639-9a3937744707`, assertions-failed (3 knownRed). GREEN: та сама група з `--phase hotfix` без `--files`, разом із `test/test-run-etchly-profiles.test.ts` і `test/test-run-diagnostics.test.ts`; фінальний runId `cc35d646-8ef3-4da3-8f72-4493df08257b`, 237 passed, cleanup complete, без timeout/knownRed/unexecuted/unknown. Повні незмінені TestRunResult, команди, CLI/child exitCode і самоперевірка читабельності: `raf-hotfix/evidence/frcl-1-1-29/summary.json` та сусідні докази. Вивід CLI інструмента обрізано; повні TestRunResult збережено. Статистика не породжує діагностику; raw stderr та інші класифікації збережено. Початковий etchly-доказ також має unexecuted іншого тесту поза selection.testIds; це окремо повідомлено main, класифікацію неповного прогону не змінено.
++
++### Перевірка 1.1.30
++
++- Unit-група: `fix-raf-cli-live-latency/activation-message`; profile `node`; files: `test/hotfix-activation-message.test.ts`, `test/hotfix-activation.test.ts`.
++- Первинний assertion RED: `raf-hotfix/evidence/hotfix-1.1.30/red.json`, runId `82044b4c-f352-4d52-b5b5-b85dcc09dc13`, MESSAGE_NOT_ACCEPTED на busy composer.
++- GREEN: `raf-hotfix/evidence/hotfix-1.1.30/green.json`, 12 passed; повний журнал відборів, timeout і cleanup — `runs.json`; читабельність — `review.txt`. Активація 1.1.26–1.1.30 залишається main.

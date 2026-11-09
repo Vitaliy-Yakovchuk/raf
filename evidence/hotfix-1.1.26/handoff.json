@@ -1,0 +1,16 @@
+{
+  "orchestratorCommit": {
+    "command": "git -C /srv/dev/work/orchestrator commit --only -m \"Document queued admission regression for 1.1.26\" -- openspec/changes/fix-raf-cli-live-latency/tasks.md",
+    "exitCode": 128,
+    "stderr": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+    "patch": "orchestrator-tasks.patch",
+    "needsMain": true
+  },
+  "messageFailure": {
+    "command": "agent message --to main (request live reservation SQL)",
+    "exitCode": 1,
+    "code": "MESSAGE_NOT_ACCEPTED",
+    "reason": "Recipient composer contains unrelated input",
+    "remediation": "Verify actual recipient acceptance before retry; later specific request accepted, receipt 6a790f21-96ab-4c20-aa93-e43eeb020569"
+  }
+}

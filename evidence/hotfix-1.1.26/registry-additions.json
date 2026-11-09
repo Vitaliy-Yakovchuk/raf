@@ -1,0 +1,17 @@
+{
+  "project": "raf",
+  "unitFiles": [
+    "test/queued-test-orphan-admission.test.ts"
+  ],
+  "groups": {
+    "fix-raf-cli-live-latency/queued-admission": {
+      "profileId": "node",
+      "files": [
+        "test/queued-test-orphan-admission.test.ts",
+        "test/test-run-disk-admission.test.ts",
+        "test/launch-queue-stall.test.ts"
+      ]
+    }
+  },
+  "state": "written in-place; subsequently present in Orchestrator HEAD (not an own commit)"
+}

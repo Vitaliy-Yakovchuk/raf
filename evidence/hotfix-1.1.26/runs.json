@@ -1,0 +1,78 @@
+[
+  {
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/queued-admission --files test/queued-test-orphan-admission.test.ts",
+    "workspaceSHA": "dd338efb3c41e4cb225ad018ba98c574ffa9c22a",
+    "workingChanges": [
+      "test/queued-test-orphan-admission.test.ts"
+    ],
+    "configurationChanges": "registry-additions.json",
+    "runId": "d71d219a-f858-4fea-995d-ba08fe278f92",
+    "resultFile": "red.TestRunResult.json",
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "outcome": "assertions-failed",
+    "selection": {
+      "files": [
+        "test/queued-test-orphan-admission.test.ts"
+      ],
+      "testIds": []
+    },
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [
+      {
+        "file": "test/queued-test-orphan-admission.test.ts",
+        "name": "queued admission handles dead owner before spawn without releasing unverified capacity"
+      },
+      {
+        "file": "test/queued-test-orphan-admission.test.ts",
+        "name": "queued admission handles verified dead child tree without releasing unverified capacity"
+      },
+      {
+        "file": "test/queued-test-orphan-admission.test.ts",
+        "name": "host tick admits a live queued request after an unspawned test owner dies"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "implement",
+    "stderrTruncatedByTool": true
+  },
+  {
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/queued-admission",
+    "workspaceSHA": "dd338efb3c41e4cb225ad018ba98c574ffa9c22a",
+    "workingChanges": [
+      "test/queued-test-orphan-admission.test.ts",
+      "src/launch-state.ts"
+    ],
+    "configurationChanges": "registry-additions.json",
+    "runId": "5509a80d-c882-4650-bfdd-7463164f77c1",
+    "resultFile": "green.TestRunResult.json",
+    "cliExitCode": 0,
+    "childExitCode": 0,
+    "outcome": "passed",
+    "selection": {
+      "files": [
+        "test/queued-test-orphan-admission.test.ts",
+        "test/test-run-disk-admission.test.ts",
+        "test/launch-queue-stall.test.ts"
+      ],
+      "testIds": []
+    },
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "stderrTruncatedByTool": false
+  }
+]

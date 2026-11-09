@@ -1,0 +1,3 @@
+TOOL-TRUNCATED STDERR: retained excerpt; full unchanged TestRunResult saved separately.
+Warning: conf/test-runs.json#/projects/stitchly/groups/improve-stitchly-ui-ux~1qa-row-budgets/files: group file must belong to profile inventory: worker/src/qa-thread-budget.test.ts; entry skipped
+RAF test run result: /home/dev/.raf/tmp/9d56944b-e217-4f9d-9179-d16debd46f8b/test-run-20c2c0f8-b9a9-47a6-ba50-79af56126a30.json

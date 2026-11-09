@@ -1,0 +1,1 @@
+Tool-combined CLI stdout/stderr was truncated; raw full stderr is unavailable. CLI exit 1. Full unchanged red.TestRunResult.json retained. Auto result path: /home/dev/.raf/tmp/182d286d-9022-44e7-a827-5441dbc5c0a6/test-run-ecceb503-8235-4a5d-9c91-61d801066bfe.json

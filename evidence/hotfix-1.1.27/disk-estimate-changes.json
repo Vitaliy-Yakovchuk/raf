@@ -1,0 +1,54 @@
+[
+  {
+    "project": "etchly",
+    "profile": "vitest-worker",
+    "before": {
+      "ramBytes": 2147483648,
+      "diskBytesPerFileSystem": 10737418240
+    },
+    "after": {
+      "ramBytes": 2147483648,
+      "diskBytesPerFileSystem": 2147483648
+    },
+    "basis": "estimate approved by main; peakDiskBytes is null, not measured"
+  },
+  {
+    "project": "etchly",
+    "profile": "vitest-endpoint-row-budgets-native",
+    "before": {
+      "ramBytes": 2147483648,
+      "diskBytesPerFileSystem": 10737418240
+    },
+    "after": {
+      "ramBytes": 2147483648,
+      "diskBytesPerFileSystem": 2147483648
+    },
+    "basis": "estimate approved by main; peakDiskBytes is null, not measured"
+  },
+  {
+    "project": "dash",
+    "profile": "vitest-worker",
+    "before": {
+      "ramBytes": 2147483648,
+      "diskBytesPerFileSystem": 10737418240
+    },
+    "after": {
+      "ramBytes": 2147483648,
+      "diskBytesPerFileSystem": 2147483648
+    },
+    "basis": "estimate approved by main; peakDiskBytes is null, not measured"
+  },
+  {
+    "project": "dash",
+    "profile": "vitest-endpoint-row-budgets-native",
+    "before": {
+      "ramBytes": 2147483648,
+      "diskBytesPerFileSystem": 10737418240
+    },
+    "after": {
+      "ramBytes": 2147483648,
+      "diskBytesPerFileSystem": 2147483648
+    },
+    "basis": "estimate approved by main; peakDiskBytes is null, not measured"
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "project": "raf",
+  "unitFiles": [
+    "test/hotfix-activation-wait.test.ts",
+    "test/queued-test-disk-estimates.test.ts"
+  ],
+  "groups": {
+    "fix-raf-cli-live-latency/runner-admission": {
+      "profileId": "node",
+      "files": [
+        "test/hotfix-activation-wait.test.ts",
+        "test/queued-test-disk-estimates.test.ts",
+        "test/main-slot-busy.test.ts",
+        "test/test-run-admission-z465.test.ts"
+      ]
+    }
+  }
+}

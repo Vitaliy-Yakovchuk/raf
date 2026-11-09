@@ -205,6 +205,27 @@ for (const role of ['implement', 'spec', 'test-scaffold']) {
   }
 }
 
+test('an existing runtime refreshes model policy before a new decision launch', async () => {
+  const f = fixture();
+  const stale = structuredClone(models);
+  stale.models.find(model => model.id === 'claude-fable')!.enabled = true;
+  stale.routing.roleModelBindings = {};
+  f.config.models = stale;
+  f.switches.set('claude', true);
+  f.switches.set('codex', true);
+  f.services.selectModel = selectModel;
+  f.services.routingSnapshot = async () => ({
+    runnerEnabled: { claude: true, codex: true }, cliAvailable: { claude: true, codex: true }, quotas: [],
+  });
+  const runtime = f.runtime();
+  await runtime.handlers['runner list']({});
+  f.deps.loadConfiguration = async () => ({ ...f.config, models: structuredClone(models) });
+  await runtime.handlers['agent run']({ ...params, complexity: 'decision' });
+  const started = call(f, 'start')![0] as { selection: { runner: string; model: string } };
+  assert.equal(started.selection.runner, 'codex');
+  assert.ok(models.routing.roleModelBindings.implement.includes(started.selection.model));
+});
+
 test('coordinator brief receives the exact raf command of this raf checkout; executor briefs receive it for message, ps and test run', async () => {
   const f = fixture();
   await run(f);

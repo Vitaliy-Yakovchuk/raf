@@ -129,7 +129,8 @@ export async function createProductionAgentQueue(input: RuntimeReservationInput,
             return { ok: false, failure: failure('WORKSPACE_UNAVAILABLE', 'Hotfix workspace ownership changed while waiting') };
           }
         }
-        const catalog = dependencies.configuration.models;
+        const { readConfiguration } = await import('./production-entry.ts');
+        const catalog = readConfiguration(context.orchestratorRoot, dependencies.configuration.catalog).models;
         const policy = input.handoff ? { ...catalog, models: catalog.models.filter(model => model.id !== input.handoff!.causeModel) } : catalog;
         const selection = api.selectModel(policy, await api.routingSnapshot(), {
           role: input.activity.type, complexity: input.taskContext!.parameters.complexity, ...(input.handoff ? { previousModel: input.handoff.causeModel } : {}) });

@@ -1,0 +1,13 @@
+diff --git a/openspec/changes/fix-raf-runner-model-selection/tasks.md b/openspec/changes/fix-raf-runner-model-selection/tasks.md
+index 4547be1627..7cd6d1a348 100644
+--- a/openspec/changes/fix-raf-runner-model-selection/tasks.md
++++ b/openspec/changes/fix-raf-runner-model-selection/tasks.md
+@@ -13,6 +13,8 @@ Unit-група `fix-raf-runner-model-selection/cli-secrets`, профіль `no
+ 
+ Unit-група `fix-raf-runner-model-selection/role-model-selection`, профіль `node`. Первинний прогін: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/role-model-selection`. Той самий відбір із `--phase hotfix` — підтвердження. Група включає регресію implement/spec/test-scaffold на поточному коді та знімку `ca5852d`, регресії model-routing, app-runtime й runner-protocols. Докази — `raf-hotfix/evidence/fix-raf-runner-model-selection/1.1/`. Політика: core/process/unit-test-runs.
+ 
++Результат 1.1: справжній RED після зміни конфігурації у вже створеному runtime — `4ee5f65f-09f3-4e8a-b9eb-2ca66b9d7a78`, дві assertion-регресії. GREEN — `c9b9a337-5b02-40a6-9565-16c7e0179969`, 171 passed, cleanup complete, timeout=false, knownRed/unexecuted/unknown порожні, groupState=complete. До тієї самої групи додано `test/agent-run-queue.test.ts`. Чистий selectModel на ca5852d і hotfix спочатку GREEN; причина — застарілі catalog.models/runtime models. Виправлення читає актуальний conf/models.json перед вибором і перед запуском із черги. Розширений прогін: 199 passed і два сторонні падіння production-entry.test.ts; обидва підтверджено на production-коді без виправлення (baseline run `55778e19-5d7e-4878-b976-7c68cbf8bb2c`), файл вилучено з адресного відбору зі збереженням групи й QA HOME. Повні докази: `raf-hotfix/evidence/fix-raf-runner-model-selection/1.1/audit.json`, `red-TestRunResult.json`, `green-TestRunResult.json`, `baseline-TestRunResult.json`.
++
+ ## Перевірка 1.2
+ 
+ Unit-група `fix-raf-runner-model-selection/service-activation`, профіль `node`, відбір `test/hotfix-service-activation.test.ts`. RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/service-activation --files test/hotfix-service-activation.test.ts`; GREEN — та сама команда з `--phase hotfix`. Політика: core/process/unit-test-runs.

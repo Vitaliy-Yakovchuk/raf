@@ -48,7 +48,7 @@ function failure(code: string, reason: string, source = 'production-entry'): Err
     remediation: ['Перевірте конфігурацію та доступність потрібного компонента.'] });
 }
 
-export function readConfiguration(root: string, catalog: CompiledCatalog): { models: ModelCatalog; commandTiming: { emaAlpha: number; sqliteOnlyMeanBudgetMs: number }; fileName: string } {
+export function readConfiguration(root: string, _catalog: CompiledCatalog): { models: ModelCatalog; commandTiming: { emaAlpha: number; sqliteOnlyMeanBudgetMs: number }; fileName: string } {
   const object = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object' && !Array.isArray(value);
   const text = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
   const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(text);
@@ -64,7 +64,7 @@ export function readConfiguration(root: string, catalog: CompiledCatalog): { mod
     throw failure('CONFIGURATION_INVALID', 'Invalid raf.json version or state.fileName', 'raf.json');
   }
   validateCommandTiming(settings.commandTiming);
-  const models = catalog.models;
+  const models = read('models.json');
   if (!object(models) || models.version !== 1 || !Array.isArray(models.runners) || !models.runners.length ||
       models.runners.some((runner: unknown) => !object(runner) || !text(runner.id) || !/^[A-Za-z0-9_-]+$/.test(runner.id) || typeof runner.initialEnabled !== 'boolean') ||
       new Set(models.runners.map((runner: any) => runner.id)).size !== models.runners.length ||
@@ -139,7 +139,7 @@ function openProductionRuntime(options: ProductionEntryOptions, orchestratorRoot
   const context = { ...productionContext(options, orchestratorRoot, loaded.fileName, commandStartedAtMs, resolveCaller, sharedState?.context), commandTimingOwner };
   return createAppRuntime(context, {
     additionalHandlers,
-    now, loadConfiguration: async () => ({ catalog, models: loaded.models, commandTiming: loaded.commandTiming }),
+    now, loadConfiguration: async () => ({ catalog, ...readConfiguration(orchestratorRoot, catalog) }),
     openStore: async path => sharedState ? { ...sharedState.store, close() {} } : openStateStore(path, { context: context.stateContext }), nextRunIdentity: () => options.runIdentity ?? ({ runId: randomUUID(), tmuxSession: randomUUID() }),
     createServices: createProductionServices, commandState: commandState(orchestratorRoot, catalog, options.homeDirectory),
   });

@@ -219,7 +219,7 @@ export function createAppRuntime(context: RuntimeContext, dependencies: AppRunti
       const preparationStages: { stage: string; atMs: number }[] = [];
       const preparedStage = (stage: string) => preparationStages.push({ stage, atMs: Date.now() });
       const params = raw as unknown as RuntimeRunParameters;
-      const loaded = await config();
+      const loaded = await dependencies.loadConfiguration(context);
       preparedStage('configuration-end');
       const command = loaded.catalog.commands.find(command => command.handlerName === 'agent run');
       const type = command?.parameters.find(parameter => parameter.name === 'type')?.values?.find(value => value.id === params.type);

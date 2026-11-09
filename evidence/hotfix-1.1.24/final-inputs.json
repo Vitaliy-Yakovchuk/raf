@@ -1,0 +1,9 @@
+{
+  "rafBaseCommit": "bc01a3edae23e5ad62aa09e57ef9ec91b4328c5e",
+  "etchlyProfileHead": "46b98e4155aaa3aeb11a9e7d0c04a2fd4c9c804e",
+  "finalSourceHashes": {
+    "src/test-run-quality-files.ts": "791d0f197b9e116f8930477b0ff94f90f002496daafa363f61731b4a42c37b8c",
+    "test/quality-runtime-selection.test.ts": "026ccc6bbb01f06f0b997094907974cdb120fb9163c334a30b43d6e6a9f59569"
+  },
+  "profileNote": "Read-only profile of a live changing Etchly tree; not the terminated historical PID or its sealed source commit."
+}

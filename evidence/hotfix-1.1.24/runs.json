@@ -1,0 +1,218 @@
+[
+  {
+    "evidence": "red.json",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/quality-selection --files test/quality-runtime-selection.test.ts",
+    "baseCommit": "bc01a3edae23e5ad62aa09e57ef9ec91b4328c5e",
+    "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+    "dirty": true,
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "runId": "a911caf9-ef99-4ec7-b6d5-855f3a98525a",
+    "selection": {
+      "files": [
+        "test/quality-runtime-selection.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "assertions-failed",
+    "passed": 0,
+    "durationMs": 1067,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [
+      {
+        "file": "test/quality-runtime-selection.test.ts",
+        "name": "runtime evidence discovery does not repeat path work for repeated JSON values"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "implement",
+    "stderr": {
+      "path": "stderr-truncation.txt",
+      "toolTruncated": true
+    }
+  },
+  {
+    "evidence": "green.json",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/quality-selection",
+    "baseCommit": "bc01a3edae23e5ad62aa09e57ef9ec91b4328c5e",
+    "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+    "dirty": true,
+    "cliExitCode": 0,
+    "childExitCode": 0,
+    "runId": "0639f7b9-3632-4b87-9848-97b4f81c0f7a",
+    "selection": {
+      "files": [
+        "test/quality-runtime-selection.test.ts",
+        "test/quality-snapshot-storage.test.ts",
+        "test/quality-snapshot-symlinks.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "passed": 24,
+    "durationMs": 5353,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "stderr": {
+      "path": "stderr-truncation.txt",
+      "toolTruncated": true
+    }
+  },
+  {
+    "evidence": "red-membership.json",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/quality-selection --files test/quality-runtime-selection.test.ts",
+    "baseCommit": "bc01a3edae23e5ad62aa09e57ef9ec91b4328c5e",
+    "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+    "dirty": true,
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "runId": "b957b151-50d5-4a52-8be9-317cbd39d37a",
+    "selection": {
+      "files": [
+        "test/quality-runtime-selection.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "assertions-failed",
+    "passed": 1,
+    "durationMs": 941,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [
+      {
+        "file": "test/quality-runtime-selection.test.ts",
+        "name": "evidence membership checks grow with path depth rather than the evidence cross product"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "implement",
+    "stderr": {
+      "path": "stderr-truncation.txt",
+      "toolTruncated": true
+    }
+  },
+  {
+    "evidence": "green-parent-index.json",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/quality-selection",
+    "baseCommit": "bc01a3edae23e5ad62aa09e57ef9ec91b4328c5e",
+    "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+    "dirty": true,
+    "cliExitCode": 0,
+    "childExitCode": 0,
+    "runId": "ce1453d6-6e6e-487f-83f1-46caa45ae44a",
+    "selection": {
+      "files": [
+        "test/quality-runtime-selection.test.ts",
+        "test/quality-snapshot-storage.test.ts",
+        "test/quality-snapshot-symlinks.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "passed": 25,
+    "durationMs": 5978,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "stderr": {
+      "path": "stderr-truncation.txt",
+      "toolTruncated": true
+    }
+  },
+  {
+    "evidence": "green-parent-bases.json",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/quality-selection",
+    "baseCommit": "bc01a3edae23e5ad62aa09e57ef9ec91b4328c5e",
+    "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+    "dirty": true,
+    "cliExitCode": 0,
+    "childExitCode": 0,
+    "runId": "2edaa822-1e41-4182-9973-8ddfd24fdc6b",
+    "selection": {
+      "files": [
+        "test/quality-runtime-selection.test.ts",
+        "test/quality-snapshot-storage.test.ts",
+        "test/quality-snapshot-symlinks.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "passed": 25,
+    "durationMs": 5336,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "stderr": {
+      "path": "stderr-truncation.txt",
+      "toolTruncated": true
+    }
+  },
+  {
+    "evidence": "green-final.json",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/quality-selection",
+    "baseCommit": "bc01a3edae23e5ad62aa09e57ef9ec91b4328c5e",
+    "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+    "dirty": true,
+    "cliExitCode": 0,
+    "childExitCode": 0,
+    "runId": "1bdc1d6a-2c27-4966-959c-3c0b1884d791",
+    "selection": {
+      "files": [
+        "test/quality-runtime-selection.test.ts",
+        "test/quality-snapshot-storage.test.ts",
+        "test/quality-snapshot-symlinks.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "passed": 25,
+    "durationMs": 5048,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "stderr": {
+      "path": "green-final.stderr.txt",
+      "toolTruncated": false
+    }
+  }
+]

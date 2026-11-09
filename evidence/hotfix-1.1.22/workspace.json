@@ -1,0 +1,10 @@
+{
+  "head": "a9f08430422ef64efcfa8123eff5d8a410c8dec6",
+  "modified": [
+    "src/main-symlink-storage.ts"
+  ],
+  "untracked": [
+    "test/main-slot-busy.test.ts"
+  ],
+  "red": "production fix removed during final RED, restored only after RED"
+}

@@ -1,0 +1,2 @@
+Tool output was truncated; this is the available stderr excerpt.
+Tool output truncated; stderr is not recoverable from the returned excerpt. Full TestRunResult preserved separately.

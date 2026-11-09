@@ -1,0 +1,7 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/activation-slot",
+  "cliExitCode": 1,
+  "childExitCode": 1,
+  "stderrTruncated": true,
+  "source": "/home/dev/.raf/tmp/0c8cfe75-81dd-4b3b-add3-2f23a2626b75/test-run-1469ef5e-26d7-4d55-abf3-20844cde5934.json"
+}

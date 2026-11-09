@@ -1,0 +1,6 @@
+{
+  "readers": [],
+  "intentExists": false,
+  "identityVerifiedOnHost": false,
+  "mainObservation": "PID 1825036 and 2720317 dead per main message; sandbox namespace cannot verify host identity"
+}

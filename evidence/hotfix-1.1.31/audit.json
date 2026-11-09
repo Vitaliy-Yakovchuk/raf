@@ -1,0 +1,135 @@
+{
+  "item": "fix-raf-cli-live-latency:1.1.31",
+  "decision": "not-a-defect",
+  "source": "/srv/dev/work/orchestrator/etchly-develop/evidence/endpoint-row-budgets/implement-3.2.12/unit-red.TestRunResult.json",
+  "workspaceHead": "9444b59f448de62ef0cc4d3ffdd754e7f1c06be6",
+  "facts": {
+    "runId": "0f43a1b6-4265-4b01-826a-d2b42127b6f7",
+    "phase": "red",
+    "callerPhase": "implement",
+    "testKind": "unit",
+    "outcome": "assertions-failed",
+    "nextAction": "implement",
+    "exitCode": 1,
+    "timedOut": false,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "knownRed": [
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/generation/first-module"
+      }
+    ],
+    "unexecuted": [
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/generation/first-questions"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/generation/library"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/generation/module-price"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/generation/plan"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/generation/tree"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/iteration/archive"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/iteration/carry-forward"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/iteration/course-state"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/iteration/events"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/iteration/inbox"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/iteration/intake"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/iteration/level-and-gaps"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/iteration/module-price"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/iteration/next-module"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/iteration/questions"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/iteration/review"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/learning-questions/course-derived"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/learning-questions/questions"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/regeneration/course-derived"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/regeneration/next-module"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/regeneration/questions"
+      },
+      {
+        "file": "worker/src/endpoint-row-budgets/course-steps.test.ts",
+        "name": "course step row budget registration has both row dimensions for course-step/current/regeneration/retire-open"
+      }
+    ],
+    "unknown": [],
+    "groupState": "idle",
+    "timeoutCount": 0
+  },
+  "analysis": "phase=red already preserves the requested phase. callerPhase=implement records the trusted caller assignment. No production change or artificial RED is justified. Main confirmed the item is not a defect and requested completion without code changes.",
+  "sources": [
+    "openspec/specs/projects/orchestrator/autonomous-development/spec.md:177",
+    "openspec/specs/projects/raf/test-runs/spec.md:128",
+    "openspec/specs/projects/raf/test-runs/spec.md:321",
+    "openspec/changes/archive/2026-10-26-add-raf-test-run/integration-profile.md:67",
+    "raf-hotfix/src/test-run-cli.ts:33",
+    "raf-hotfix/src/sandbox-test-run.ts:149",
+    "raf-hotfix/src/test-runs.ts:417"
+  ],
+  "verification": "Parsed the unchanged incident JSON and asserted runId, phase=red, callerPhase=implement, testKind=unit. No test run performed; no production/test/config changes. Original incident stderr and CLI code not supplied and not inferred from child exitCode.",
+  "readability": "No added or modified production functions/components; code readability review scope is empty.",
+  "mainReceipt": {
+    "accepted": true,
+    "receiptId": "908ed283-d3a2-49e2-9ee8-b4c473ced8d6"
+  }
+}

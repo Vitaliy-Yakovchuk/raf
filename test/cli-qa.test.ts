@@ -24,7 +24,7 @@ test('production public API: required scalar and multi-value parameters preserve
     notify: 'qa-smoke',
     status: 'new', cursor: 'qa-next-page', limit: '10',
     bug: 'projects/etchly/bug#344', 'text-file': '-', attachment: 'qa-attachment',
-    text: 'Перевірити довідку CLI', at: '2026-10-21T12:00:00Z',
+    text: 'Перевірити довідку CLI', at: '2026-10-21T12:00:00Z', every: '1200',
     'event-id': 'qa-smoke', 'event-action': 'activate',
     reason: 'Перевірку завершено', 'created-for': 'qa-smoke',
     file: '/synthetic/qa-secrets-source.json', group: 'qa/smoke',

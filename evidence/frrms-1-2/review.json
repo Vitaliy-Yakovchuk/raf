@@ -1,0 +1,123 @@
+{
+  "assignment": "fix-raf-runner-model-selection:1.2",
+  "audit": "Чинний workspace-routing вимагає не підтверджувати випуск із незавершеним handover. Код не мав перевірки служби перед publication intent; задача актуальна. Доручення явно дозволяє відмову до переходу.",
+  "baseRevisionObserved": "5d636d42c1065d0127b848b3bd05509a8e818855",
+  "testedRevisionObserved": "8acbf2667a09efabfcb159b30e3a37679c22d09c",
+  "workspace": "Спільний HEAD змінювався іншими виконавцями. Власні production правки незакомічені під час прогонів: tested-production.patch; фінальний тест: tested-regression.ts.txt. RED до правок production, початковий тест 3 сценарії; фінальна підготовка тесту посилена перевіркою відсутності intent та прямим проходом writeIntent -> renameSymlink.",
+  "readability": {
+    "scope": [
+      "src/main-symlink-storage.ts:writeIntent",
+      "src/main-symlink-storage.ts:assertServiceHandover",
+      "test/hotfix-service-activation.test.ts:fixture and three scenarios"
+    ],
+    "conclusion": "writeIntent явно перевіряє service handover перед записом published/intent. Допоміжна функція отримує destination явно, читає чинні lease, пропускає dead/destination/non-slot readers, звіряє PID/start, перевіряє argv служби та відмовляє без зміни стану. Процес, який зник під час ps, пропускається після повторної перевірки identity. Вкладених прихованих змін стану немає; пороги та таймаути не додані. Native rename primitive не змінено. Шлях entry читається з чинного conf/raf.json#/service/entryRelativePath, без жорстко заданого bin/service.ts.",
+    "behavior": "RED assertion failure, фінальний GREEN 7/7 разом із чинними native storage тестами; diff --check пройшов."
+  },
+  "limits": [
+    "Перевірено на Linux; Mac окремо не запускався. Використано наявні PID/start lease та ps -p PID -o args=, без зміни формату стану.",
+    "Production activation, push і service stop/start не виконувались; це повноваження main.",
+    "RED stderr в інструменті обрізано; повний незмінений TestRunResult збережений. Green CLI output і виділений stderr збережено повністю."
+  ],
+  "runs": [
+    {
+      "label": "red",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/service-activation --files test/hotfix-service-activation.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "runId": "4f8e41ba-e84e-4689-83fa-8ced15927b99",
+      "outcome": "assertions-failed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/hotfix-service-activation.test.ts",
+          "name": "activation refuses before switching while the previous slot owns the service"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "fullResult": "red.TestRunResult.json"
+    },
+    {
+      "label": "green-initial",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/service-activation --files test/hotfix-service-activation.test.ts",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "0b3a86f5-7e3f-45e1-8d02-e06f48acb121",
+      "outcome": "passed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "fullResult": "green-initial.TestRunResult.json"
+    },
+    {
+      "label": "green",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/service-activation --files test/hotfix-service-activation.test.ts test/main-symlink-storage-z461.test.ts",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "b1cb3173-c685-4037-9073-fd66a62fdb37",
+      "outcome": "passed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "fullResult": "green.TestRunResult.json"
+    },
+    {
+      "label": "final",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/service-activation --files test/hotfix-service-activation.test.ts test/main-symlink-storage-z461.test.ts",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "2e67aaa5-f942-4a1c-97a7-9332ee8216aa",
+      "outcome": "passed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "fullResult": "final.TestRunResult.json"
+    }
+  ],
+  "rootCommitBlocker": {
+    "exitCode": 128,
+    "stderr": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+    "patch": "tasks.patch",
+    "delivery": {
+      "accepted": true,
+      "receiptId": "6712b741-9655-45f1-a728-46ab42eee085"
+    },
+    "registryDelivery": {
+      "accepted": true,
+      "receiptId": "1c49d50d-7da1-405f-b2b5-3b91fa5dd13e"
+    },
+    "action": "Main комітить tasks.md і registry.json (in-place уже внесено); ці root-коміти не заявлені власними."
+  },
+  "commitPortAttempt": {
+    "exitCode": 1,
+    "reason": "Explicit hotfix file paths required",
+    "remediation": "Повторити з явним переліком файлів замість каталогу evidence."
+  }
+}

@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { promises as fs } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { gitOutput, readGitHead, readGitMetadata } from './git.ts';
@@ -12,6 +14,7 @@ type Published = { root: string; commit: string; fingerprint: string; candidate?
 const fail = (message: string): never => { throw new Error('Main symlink publication: ' + message); };
 const other = (slot: MainSlot): MainSlot => slot === 'a' ? 'b' : 'a';
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const execute = promisify(execFile);
 
 async function syncDirectory(path: string) {
   const handle = await fs.open(path, 'r');
@@ -130,6 +133,7 @@ export class ProductionMainSymlinkStorage implements MainSymlinkStorage {
   async writeIntent(intent: MainReleaseIntent): Promise<void> {
     const context = await this.context();
     if (await exists(context.intent)) fail('publication recovery required');
+    await this.assertServiceHandover(intent.candidate.workspace.cwd);
     const published: Partial<Record<MainSlot, Published>> = await fs.readFile(context.published, 'utf8').then(JSON.parse, error => { if (error.code === 'ENOENT') return {}; throw error; });
     const previous = intent.previous.active;
     const old = intent.previous.slots[previous];
@@ -167,6 +171,25 @@ export class ProductionMainSymlinkStorage implements MainSymlinkStorage {
     if (logical !== this.logicalPath || dirname(temporary) !== dirname(logical) || temporary === logical || !(await fs.lstat(logical)).isSymbolicLink() || !(await fs.lstat(temporary)).isSymbolicLink()) fail('unregistered symlink rename');
     await fs.rename(temporary, logical);
     await syncDirectory(dirname(logical));
+  }
+
+  private async assertServiceHandover(destination: string): Promise<void> {
+    const context = await this.context();
+    const { service } = await json(join(this.host.orchestratorRoot, 'conf/raf.json'));
+    const directory = join(context.control, 'readers');
+    for (const name of await fs.readdir(directory).catch(error => { if (error.code === 'ENOENT') return []; throw error; })) {
+      if (!name.endsWith('.json')) continue;
+      const reader = await readLease(join(directory, name));
+      if (!reader || reader.root === destination || !Object.values(context.roots).includes(reader.root) || !await alive(reader.pid, reader.start)) continue;
+      let command: string;
+      try {
+        command = (await execute('ps', ['-p', String(reader.pid), '-o', 'args='])).stdout;
+      } catch (error) {
+        if (!await alive(reader.pid, reader.start)) continue;
+        throw error;
+      }
+      if (command.includes(resolve(reader.root, service.entryRelativePath)) && await alive(reader.pid, reader.start)) fail('service handover required before switching main');
+    }
   }
 
   async removeTemporarySymlink(temporary: string) {

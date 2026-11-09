@@ -1,0 +1,53 @@
+{
+  "reviewedHead": "6855c3543d08734025bb6941c59dd83e76df0107",
+  "newTestRuns": [],
+  "previousRun": {
+    "runId": "6a0fea64-1f4e-4507-b3b8-525c18453312",
+    "outcome": "passed",
+    "exitCode": 0,
+    "durationMs": 252315,
+    "timedOut": false,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete"
+  },
+  "copyMeasurements": [
+    {
+      "command": "reminder list",
+      "wallMs": 851.9782690000002,
+      "exitCode": 0
+    },
+    {
+      "command": "agent ps",
+      "wallMs": 477.175471,
+      "exitCode": 0
+    },
+    {
+      "command": "agent run",
+      "wallMs": 3849.976376999999,
+      "exitCode": 0
+    },
+    {
+      "command": "agent message",
+      "wallMs": 846.8179710000004,
+      "exitCode": 0
+    },
+    {
+      "command": "agent close",
+      "wallMs": 817.0496789999997,
+      "exitCode": 0
+    }
+  ],
+  "mainMessage": "Окремих нових замірів у main немає. Залишок визнач сам: звір критерії proposal з evidence/hotfix-1.1/final-20261109 і 1.1.1–1.1.21; якщо бюджет уже доведено — запиши доказ і succeeded без нових правок; інакше — лише конкретна невиконана частина. Активація raf-hotfix зараз блокується «inactive main slot busy» — це врахуй як стан, не як свою задачу.",
+  "coordinationReceipt": {
+    "accepted": true,
+    "receiptId": "d29bbfbb-2a52-4c37-85df-36fea1d93264",
+    "cliExitCode": 0
+  }
+}

@@ -72,9 +72,14 @@ export async function deliverExecutionResult(result: ExecutionDelivery, output: 
   }
 }
 
-export async function runCliEntry(run: () => Promise<ExecutionDelivery>, output: CliOutput): Promise<number> {
+export async function runCliEntry(run: () => Promise<ExecutionDelivery>, output: CliOutput, argv: readonly string[] = []): Promise<number> {
   let result: ExecutionDelivery;
-  try { result = await run(); }
+  try {
+    if (argv[0] === 'test' && argv[1] === 'run') {
+      await output.writeStderr('RAF test run: for a long run, use wait/write_stdin with yield_time_ms >=600000; avoid repeated short polls.\n');
+    }
+    result = await run();
+  }
   catch (error) {
     result = { exitCode: 1, stdout: '', stderr: JSON.stringify({ code: 'PRODUCTION_ENTRY_FAILED', message: error instanceof Error ? error.message : String(error) }) };
   }

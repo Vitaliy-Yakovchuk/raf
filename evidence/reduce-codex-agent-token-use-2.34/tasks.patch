@@ -1,0 +1,14 @@
+diff --git a/openspec/changes/reduce-codex-agent-token-use/tasks.md b/openspec/changes/reduce-codex-agent-token-use/tasks.md
+index 4ac43644c5..ca1e56c9b5 100644
+--- a/openspec/changes/reduce-codex-agent-token-use/tasks.md
++++ b/openspec/changes/reduce-codex-agent-token-use/tasks.md
+@@ -64,3 +64,9 @@ Unit-група `reduce-codex-agent-token-use/context-review-batch`: `test/start
+ Unit-група `reduce-codex-agent-token-use/codex-tool-output-limit`: `test/codex-tool-output-limit.test.ts`, `test/runner-protocols.test.ts`, `test/codex-startup-update.test.ts`. Первинний RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group reduce-codex-agent-token-use/codex-tool-output-limit --files test/codex-tool-output-limit.test.ts`; GREEN — та сама група без `--files`, фаза `hotfix`. Докази й заміри: `raf-develop/evidence/reduce-codex-agent-token-use-2.30/`.
+ 
+ Результат 2.30: RED `b9f1250f-4222-4703-81e2-2d4860ea77ef` — assertion відсутнього `tool_output_token_limit=4000`; GREEN `b1025c7b-7a3e-42a8-bafd-8a85f23ae892` — 16 passed, knownRed/unexecuted/unknown порожні, cleanup complete, timedOut false, group complete. Код і повні докази — коміт raf-develop `f353f16f5ded57382ee15ff73cdfa2b62fe5ecc6`; `evidence/reduce-codex-agent-token-use-2.30/summary.json`, `measurements.json`, `decision.md`.
++
++### Перевірка 2.34
++
++Unit-група `reduce-codex-agent-token-use/test-run-wait-hint`: `test/test-run-wait-hint.test.ts`. Первинний RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group reduce-codex-agent-token-use/test-run-wait-hint`; GREEN — та сама команда з `--phase hotfix`. Регресія перевіряє перший рядок stderr до завершення команди, одноразову підказку `wait`/`write_stdin` з `yield_time_ms >=600000`, незмінений фінальний JSON і відсутність підказки для інших команд. Докази: `raf-hotfix/evidence/reduce-codex-agent-token-use-2.34/`.
++
++Результат 2.34: RED `5a3950fa-f261-43d6-b43f-468e7868bffe` — assertion відсутнього першого рядка (0 замість 1); GREEN `25b58952-565a-4340-b716-e07a20b4c3d8` — 2 passed, knownRed/unexecuted/unknown порожні, cleanup complete, timedOut false, group complete. Попередня відмова `EMPTY_SELECTION` через реєстрацію групи не зараховується як RED; виправлено лише власний запис групи. Повні незмінені TestRunResult та позначений обрізаний вивід інструмента — у вказаній теці доказів.

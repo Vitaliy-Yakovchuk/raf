@@ -1,0 +1,140 @@
+{
+  "assignment": "reduce-codex-agent-token-use:2.34",
+  "baseRevision": "288446dc783c9ea9510bc432fc9793ffce19c31e",
+  "workspaceChanges": [
+    "src/cli-output.ts",
+    "bin/raf.ts",
+    "test/test-run-wait-hint.test.ts"
+  ],
+  "group": "reduce-codex-agent-token-use/test-run-wait-hint",
+  "runs": [
+    {
+      "evidence": "setup-refused.test-run-result.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group reduce-codex-agent-token-use/test-run-wait-hint",
+      "cliExitCode": 1,
+      "runId": "277de20e-e0d4-4587-9970-ae0912b040f0",
+      "selection": {
+        "files": [],
+        "testIds": []
+      },
+      "outcome": "refused",
+      "exitCode": null,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": null,
+      "nextAction": "fix-setup"
+    },
+    {
+      "evidence": "red.test-run-result.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group reduce-codex-agent-token-use/test-run-wait-hint",
+      "cliExitCode": 1,
+      "runId": "5a3950fa-f261-43d6-b43f-468e7868bffe",
+      "selection": {
+        "files": [
+          "test/test-run-wait-hint.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/test-run-wait-hint.test.ts",
+          "name": "test run wrapper prints a long-wait hint before awaiting the result and preserves delivery"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement"
+    },
+    {
+      "evidence": "green.test-run-result.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group reduce-codex-agent-token-use/test-run-wait-hint",
+      "cliExitCode": 0,
+      "runId": "25b58952-565a-4340-b716-e07a20b4c3d8",
+      "selection": {
+        "files": [
+          "test/test-run-wait-hint.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "exitCode": 0,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete"
+    }
+  ],
+  "readability": {
+    "scope": [
+      "src/cli-output.ts:runCliEntry",
+      "bin/raf.ts",
+      "test/test-run-wait-hint.test.ts"
+    ],
+    "conclusion": "Одна явна перевірка двох аргументів; один await запису stderr перед запуском runtime. Немає таймерів, повторів, прихованих змін стану чи додаткових обмежень. Bin передає реальні argv; решта доставки збережена. Unit перевіряє стан до resolve, один рядок, відсутність повторного запису між turns, незмінений результат і вихідний код; інші команди без підказки.",
+    "verification": "RED assertion, GREEN 2 tests; git diff --check passed"
+  },
+  "audit": "Пункт 2.34 актуальний: на базовій ревізії runCliEntry не друкує підказки перед await run(); регресія це підтвердила. Додано лише явно замовлену діагностику CLI. Інші відкриті пункти 3.1/9.1 залишено; archive не застосовується.",
+  "rootCommitBlocker": {
+    "command": "git -C /srv/dev/work/orchestrator commit --only -m docs:record-evidence -- openspec/changes/reduce-codex-agent-token-use/tasks.md",
+    "exitCode": 128,
+    "stderr": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+    "patch": "tasks.patch",
+    "nextAction": "main commits existing tasks.md additions and conf/test-runs.json registration"
+  },
+  "stderr": "Tool captures are merged and truncated; separate extracted stderr files explicitly retain this limitation. Complete unchanged TestRunResult JSON copied from paths printed by raf; no repeat for stderr.",
+  "coordination": {
+    "initialClaim": {
+      "accepted": true,
+      "receiptId": "6aefd552-193f-4daa-aa01-d11008b2a63d"
+    },
+    "finalHandoff": {
+      "exitCode": 1,
+      "code": "MESSAGE_NOT_ACCEPTED",
+      "reason": "Recipient composer contains unrelated input",
+      "completed": [],
+      "pending": [
+        "message-acceptance"
+      ],
+      "retrySafe": null,
+      "remediation": [
+        "Перевірте фактичне прийняття повідомлення одержувачем перед повторним викликом.",
+        "raf help agent message"
+      ],
+      "delivered": false
+    },
+    "registryAlreadyWritten": {
+      "project": "raf",
+      "unitFiles": [
+        "test/test-run-wait-hint.test.ts"
+      ],
+      "group": "reduce-codex-agent-token-use/test-run-wait-hint",
+      "value": {
+        "profileId": "node",
+        "files": [
+          "test/test-run-wait-hint.test.ts"
+        ]
+      }
+    },
+    "rootDocument": "/srv/dev/work/orchestrator/openspec/changes/reduce-codex-agent-token-use/tasks.md"
+  }
+}

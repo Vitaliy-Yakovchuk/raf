@@ -53,8 +53,10 @@ test("[hotfix-gates] real build/regression/CLI/runtime/SQLite/tmux smoke binds a
   const messageGate = verified.gates.find(gate => gate.name === "agent-message")!;
   const nonce = messageGate.command[messageGate.command.indexOf("--text") + 1];
   assert.ok(nonce);
-  await until(() => existsSync(f.inbox) && readFileSync(f.inbox, "utf8").includes(nonce) ? true : undefined, f.budget, f.poll);
-  assert.equal(readFileSync(f.inbox, "utf8").split(nonce).length - 1, 1);
+  const receipt = JSON.parse(JSON.parse(readFileSync(messageGate.logPath, 'utf8')).stdout);
+  assert.equal(receipt.accepted, true);
+  assert.ok(receipt.receiptId);
+  assert.equal(existsSync(f.inbox), false, 'smoke uses its own QA recipient');
   assert.deepEqual(f.liveIdentity(), before);
 });
 
@@ -71,6 +73,10 @@ for (const fault of ["build", "runtime-import", "message", "service-ready", "reg
     if (fault === "runtime-import") {
       writeFileSync(join(workspace.cwd, "src", "production-runtime.ts"), "export const broken = (;\n");
       paths.push("src/production-runtime.ts");
+    }
+    if (fault === "message") {
+      writeFileSync(join(workspace.cwd, "scripts/hotfix-message-smoke.ts"), "process.stderr.write('fixture message refusal');process.exit(24);\n");
+      paths.push("scripts/hotfix-message-smoke.ts");
     }
     if (fault === "service-ready") {
       writeFileSync(join(workspace.cwd, "bin", "service.ts"), "process.exit(0);\n");

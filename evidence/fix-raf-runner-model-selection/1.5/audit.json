@@ -1,0 +1,213 @@
+{
+  "status": "failed-audit-no-reproduced-defect",
+  "assignment": "fix-raf-runner-model-selection:1.5",
+  "baseSha": "bc034f290ea007d387ee8dab203d09995fb6099a",
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/ram-admission --files test/launch-state.test.ts test/resource-admission.test.ts",
+  "cliExitCode": 1,
+  "childExitCode": 1,
+  "runId": "c8d96cf5-cce8-4eb3-8777-764baa5d5382",
+  "selection": {
+    "files": [
+      "test/launch-state.test.ts",
+      "test/resource-admission.test.ts"
+    ],
+    "testIds": []
+  },
+  "outcome": "assertions-failed",
+  "cleanup": {
+    "complete": true,
+    "remainingPids": []
+  },
+  "timedOut": false,
+  "knownRed": [
+    {
+      "file": "test/resource-admission.test.ts",
+      "name": "resource-admission numeric policies load above normal"
+    },
+    {
+      "file": "test/resource-admission.test.ts",
+      "name": "resource-admission numeric policies load above hotfix"
+    }
+  ],
+  "unexecuted": [],
+  "unknown": [],
+  "groupState": "idle",
+  "nextAction": "Main: obtain actual resource observer results and waiting JSON admission/reasons on Mac, then refine item 1.5 around the proved cause. Do not claim old Mac code or RAM double-counting from reservations alone. Existing unrelated CPU assertions remain red; no hotfix confirmation justified without a production fix.",
+  "newTestsPassed": [
+    {
+      "file": "test/launch-state.test.ts",
+      "name": "nine measured running agents do not reserve their RAM twice under normal pressure"
+    },
+    {
+      "file": "test/launch-state.test.ts",
+      "name": "nine measured running agents do not reserve their RAM twice under critical pressure"
+    }
+  ],
+  "liveLinuxAdmission": {
+    "level": "HOTFIX_ONLY",
+    "requestedTier": "hotfix",
+    "allowed": true,
+    "reasons": [
+      "normal: insufficient disk on /dev/mapper/data-dev after reservations: 14844952576 bytes available, threshold 19014382387.2 bytes"
+    ],
+    "measurement": {
+      "machineId": "05edcea976d34e69b22f660519c11f6f",
+      "loadAverage1m": 12.48,
+      "availableCores": 8,
+      "totalRamBytes": 32852041728,
+      "availableRamBytes": 15126130688,
+      "memoryPressure": "normal",
+      "fileSystems": [
+        {
+          "id": "/dev/mapper/data-dev",
+          "totalBytes": 190143823872,
+          "availableBytes": 57794625536
+        },
+        {
+          "id": "/dev/mapper/home-dev",
+          "totalBytes": 11499937792,
+          "availableBytes": 5781966848
+        }
+      ]
+    },
+    "thresholds": {
+      "normal": {
+        "maxNormalizedLoad": 2,
+        "minRamFraction": 0.2,
+        "minRamBytes": 2147483648,
+        "minDiskFraction": 0.1,
+        "minDiskBytes": 10737418240
+      },
+      "hotfix": {
+        "maxNormalizedLoad": 2.5,
+        "minRamFraction": 0.1,
+        "minRamBytes": 1073741824,
+        "minDiskFraction": 0.05,
+        "minDiskBytes": 5368709120
+      },
+      "home": {
+        "minDiskBytes": 524288000
+      }
+    },
+    "reservation": {
+      "requested": {
+        "ramBytes": 2147483648,
+        "diskBytes": {
+          "/dev/mapper/data-dev": 10737418240
+        }
+      },
+      "unused": {
+        "ramBytes": 1632104448,
+        "diskBytes": {
+          "/dev/mapper/data-dev": 32212254720
+        }
+      }
+    },
+    "remaining": {
+      "ramBytes": 11346542592,
+      "diskBytes": {
+        "/dev/mapper/data-dev": 14844952576,
+        "/dev/mapper/home-dev": 5781966848
+      },
+      "normalizedLoad": 1.56
+    },
+    "estimate": {
+      "status": "KNOWN",
+      "sources": [
+        "conf/test-runs.json#/projects/raf/profiles/node/resourceEstimate"
+      ],
+      "reason": null
+    },
+    "queueId": "15392981-91bf-41d4-857c-5fc6d4899263"
+  },
+  "workspaceChanges": [
+    "test/launch-state.test.ts: added nine-agent normal/critical tests; no production changes",
+    "tasks.md: added verification section 1.5; assigned checkbox unchanged"
+  ],
+  "readability": {
+    "scope": "Added parameterized test in test/launch-state.test.ts; baseline bc034f290ea007d387ee8dab203d09995fb6099a plus working edits",
+    "finding": "Explicit measured host snapshot, nine seeded running identities and reservations, real admission evaluator, and separate assertions for normal admission and critical pressure. Fixture state changes are explicit through seed/sample/evaluator. No production functions changed."
+  },
+  "context": {
+    "unnecessary": [],
+    "missing": [
+      {
+        "description": "Actual admission/reasons and resource observer results for waiting Mac requests; agent ps identities match, corresponding code already excludes them",
+        "foundAt": "mac-snapshot.json and mac-identities-and-source.json supplied by main"
+      }
+    ]
+  },
+  "stderrEvidence": "initial.stderr.txt transcribed from tool stderr; stdout was truncated by the tool; complete unchanged TestRunResult preserved separately",
+  "deliveryReceipts": [
+    "62d2577c-be7c-46ed-ae3f-1cd4a7187ca8",
+    "fd65e94a-27d3-4361-aab2-f097b5a5c18b",
+    "112452e4-d324-43f2-a81f-98099b2801db",
+    "d99a1cba-7467-4d5b-8f9a-67af1c7b5dfd",
+    "c9c12196-4411-42b3-bf49-c81a73f04537",
+    "a3473319-4d38-45ee-847e-1e7dfd554ce6"
+  ],
+  "macAudit": {
+    "snapshot": "mac-snapshot.json",
+    "head": "76efb1ae90112096e7ba82660cab260f5a8aa2d0",
+    "gitShowExitCode": 128,
+    "gitShowError": "fatal: invalid object name '76efb1ae9'.",
+    "reservationCount": 4,
+    "conclusion": "Mac commit is now available; relevant source files are identical to Linux HEAD. Every supplied running process equals observation.identity; native runner session, tmuxSession, PID/start time and evidence satisfy sameIdentity. Existing observed-running exclusion applies. Neither outdated Mac code nor sameIdentity mismatch is demonstrated. Actual resource observer output and admission/reasons of waiting requests are absent; agent ps observation is not proof of resource observer results.",
+    "requestedFromMain": [
+      "Mac launch-state.ts transaction excerpt",
+      "Mac resource runtime prepare and OS process observer code",
+      "Full running session.process and observation.identity for four runIds, or actual observeProcesses results"
+    ],
+    "sourceComparison": {
+      "macSha": "76efb1ae90112096e7ba82660cab260f5a8aa2d0",
+      "linuxSha": "bc034f290ea007d387ee8dab203d09995fb6099a",
+      "files": [
+        "src/launch-state.ts",
+        "src/resource-admission.ts",
+        "src/process-identity.ts",
+        "src/test-run-resource-runtime.ts",
+        "src/os-runtime.ts",
+        "src/production-resource-wait.ts",
+        "src/production-service-ports.ts"
+      ],
+      "gitDiffEmpty": true
+    },
+    "identityComparisons": [
+      {
+        "runId": "ba4f193c-119c-4ce7-b1bf-436c143d0404",
+        "processEqualsObservationIdentity": true,
+        "sameIdentityPreconditionsSatisfied": true
+      },
+      {
+        "runId": "70e63b3d-2a28-44bb-8a7f-e470056a19d3",
+        "processEqualsObservationIdentity": true,
+        "sameIdentityPreconditionsSatisfied": true
+      },
+      {
+        "runId": "b46ec444-ee7f-45e8-869b-cc72e817439c",
+        "processEqualsObservationIdentity": true,
+        "sameIdentityPreconditionsSatisfied": true
+      },
+      {
+        "runId": "b8a6e674-c635-4144-9c9e-eb72b6bf3f44",
+        "processEqualsObservationIdentity": true,
+        "sameIdentityPreconditionsSatisfied": true
+      }
+    ],
+    "availableRamBytes": 12475596800
+  },
+  "commitAttempts": [
+    {
+      "repository": "/srv/dev/work/orchestrator/raf-hotfix",
+      "cliExitCode": 1,
+      "error": "Explicit hotfix file paths required",
+      "remediation": "Retry trusted commit port with explicit file paths, no directory."
+    },
+    {
+      "repository": "/srv/dev/work/orchestrator",
+      "cliExitCode": 128,
+      "error": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+      "remediation": "Send exact tasks.md patch to main; do not bypass permissions."
+    }
+  ]
+}

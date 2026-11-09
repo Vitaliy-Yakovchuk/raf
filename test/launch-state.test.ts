@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createLaunchState } from '../src/launch-state.ts';
+import { evaluateResourceAdmission } from '../src/resource-admission.ts';
 import type { LaunchMeasurement, ReserveLaunchRequest } from '../src/launch-state.ts';
 import type { ResourceAdmission, ResourceAdmissionInput } from '../src/resource-admission.ts';
 import type { AdmissionReservation, PendingIntent, ProcessIdentity, SessionRecord, SessionRepository, SessionTransaction } from '../src/session-state.ts';
@@ -139,6 +140,36 @@ test('matching observed process identity avoids double counting already measured
   assert.deepEqual(f.evaluations[0].unusedReservations, []);
   assert.equal(f.data().reservations.has('old-run'), true);
 });
+
+for (const pressure of ['normal', 'critical'] as const) {
+  test(`nine measured running agents do not reserve their RAM twice under ${pressure} pressure`, async () => {
+    const GiB = 1024 ** 3;
+    const f = fixture();
+    const measured = structuredClone(snapshot);
+    measured.measurement = {
+      machineId: 'host-1', loadAverage1m: 0.1, availableCores: 8,
+      totalRamBytes: 18.75 * GiB, availableRamBytes: 11.8 * GiB, memoryPressure: pressure,
+      fileSystems: [{ id: 'volume-1', totalBytes: 100 * GiB, availableBytes: 80 * GiB }],
+    };
+    const observedProcesses: LaunchMeasurement['observedProcesses'][number][] = [];
+    for (let index = 0; index < 9; index++) {
+      const runId = `measured-agent-${index}`;
+      const processIdentity = { ...identity, pid: 100 + index, runnerSessionId: runId };
+      f.seed({ ...existing('running'), runId, addressId: runId, process: processIdentity }, {
+        runId, resource: 'agent', amount: 1,
+        resourceBundle: { machineId: 'host-1', resources: { ramBytes: 2 * GiB, diskBytes: {} } },
+      });
+      observedProcesses.push({ runId, identity: processIdentity });
+    }
+    f.sample({ ...measured, observedProcesses });
+    f.evaluator(evaluateResourceAdmission);
+    const result = await f.store.reserveLaunch({ ...structuredClone(request), requested: { ramBytes: GiB, diskBytes: { 'volume-1': GiB } } });
+    assert.equal(result.reserved, pressure === 'normal');
+    assert.equal(result.admission.remaining?.ramBytes, measured.measurement.availableRamBytes - GiB);
+    assert.deepEqual(f.evaluations[0].unusedReservations, []);
+    if (pressure === 'critical') assert.deepEqual(result.admission.reasons, ['Critical memory pressure']);
+  });
+}
 
 test('a reused PID with different start evidence cannot consume the old reservation twice', async () => {
   const f = fixture();

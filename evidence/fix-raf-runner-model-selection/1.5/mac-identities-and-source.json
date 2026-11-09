@@ -1,0 +1,213 @@
+{
+ "note": "agent ps has no --json flag on Mac; default output is JSON",
+ "agents": [
+  {
+   "addressId": "t-browser-w5-impl3",
+   "runId": "ba4f193c-119c-4ce7-b1bf-436c143d0404",
+   "process": {
+    "pid": 14049,
+    "startedAt": "2026-11-08T23:28:16.000Z",
+    "runner": "codex",
+    "runnerSessionId": "01a1bd7d-bf69-7d23-a62d-47846c9fc669",
+    "tmuxSession": "c7fac2a0-40af-466c-a1f9-ed3045dba54c",
+    "evidence": {
+     "runId": "ba4f193c-119c-4ce7-b1bf-436c143d0404",
+     "tmuxPane": "%143",
+     "cwd": "/Users/val/Documents/orchestrator/trumpet-develop",
+     "executable": "/opt/homebrew/bin/codex",
+     "machineId": "15301-L-P-3976",
+     "bootId": "{ sec = 1794155083, usec = 767172 } Sun Nov  8 18:24:43 2026",
+     "tmuxSocket": "/Users/val/.raf/tmp/tmux/server.sock"
+    }
+   },
+   "observation": {
+    "state": "alive",
+    "observedAt": "2026-11-09T07:28:57.600Z",
+    "identity": {
+     "pid": 14049,
+     "startedAt": "2026-11-08T23:28:16.000Z",
+     "runner": "codex",
+     "runnerSessionId": "01a1bd7d-bf69-7d23-a62d-47846c9fc669",
+     "tmuxSession": "c7fac2a0-40af-466c-a1f9-ed3045dba54c",
+     "evidence": {
+      "runId": "ba4f193c-119c-4ce7-b1bf-436c143d0404",
+      "tmuxPane": "%143",
+      "cwd": "/Users/val/Documents/orchestrator/trumpet-develop",
+      "executable": "/opt/homebrew/bin/codex",
+      "machineId": "15301-L-P-3976",
+      "bootId": "{ sec = 1794155083, usec = 767172 } Sun Nov  8 18:24:43 2026",
+      "tmuxSocket": "/Users/val/.raf/tmp/tmux/server.sock"
+     }
+    }
+   }
+  },
+  {
+   "addressId": "t-storage-budgets-impl-2.2",
+   "runId": "70e63b3d-2a28-44bb-8a7f-e470056a19d3",
+   "process": {
+    "pid": 17381,
+    "startedAt": "2026-11-09T01:00:23.000Z",
+    "runner": "codex",
+    "runnerSessionId": "01a1bdd2-1731-7571-9d46-347bd11cbdf0",
+    "tmuxSession": "a24cfe6f-b65f-4b90-93c7-fe8f86c80258",
+    "evidence": {
+     "runId": "70e63b3d-2a28-44bb-8a7f-e470056a19d3",
+     "tmuxPane": "%163",
+     "cwd": "/Users/val/Documents/orchestrator/trumpet-develop",
+     "executable": "/opt/homebrew/bin/codex",
+     "machineId": "15301-L-P-3976",
+     "bootId": "{ sec = 1794155083, usec = 767172 } Sun Nov  8 18:24:43 2026",
+     "tmuxSocket": "/Users/val/.raf/tmp/tmux/server.sock"
+    }
+   },
+   "observation": {
+    "state": "alive",
+    "observedAt": "2026-11-09T07:28:57.600Z",
+    "identity": {
+     "pid": 17381,
+     "startedAt": "2026-11-09T01:00:23.000Z",
+     "runner": "codex",
+     "runnerSessionId": "01a1bdd2-1731-7571-9d46-347bd11cbdf0",
+     "tmuxSession": "a24cfe6f-b65f-4b90-93c7-fe8f86c80258",
+     "evidence": {
+      "runId": "70e63b3d-2a28-44bb-8a7f-e470056a19d3",
+      "tmuxPane": "%163",
+      "cwd": "/Users/val/Documents/orchestrator/trumpet-develop",
+      "executable": "/opt/homebrew/bin/codex",
+      "machineId": "15301-L-P-3976",
+      "bootId": "{ sec = 1794155083, usec = 767172 } Sun Nov  8 18:24:43 2026",
+      "tmuxSocket": "/Users/val/.raf/tmp/tmux/server.sock"
+     }
+    }
+   }
+  },
+  {
+   "addressId": "t-browser-w2-impl3",
+   "runId": "b46ec444-ee7f-45e8-869b-cc72e817439c",
+   "process": {
+    "pid": 45221,
+    "startedAt": "2026-11-09T01:24:13.000Z",
+    "runner": "codex",
+    "runnerSessionId": "01a1bde7-e66f-7cc2-b45b-f908925315a2",
+    "tmuxSession": "16a27242-99cf-4a1f-bffd-6366b93fba5b",
+    "evidence": {
+     "runId": "b46ec444-ee7f-45e8-869b-cc72e817439c",
+     "tmuxPane": "%169",
+     "cwd": "/Users/val/Documents/orchestrator/trumpet-develop",
+     "executable": "/opt/homebrew/bin/codex",
+     "machineId": "15301-L-P-3976",
+     "bootId": "{ sec = 1794155083, usec = 767172 } Sun Nov  8 18:24:43 2026",
+     "tmuxSocket": "/Users/val/.raf/tmp/tmux/server.sock"
+    }
+   },
+   "observation": {
+    "state": "alive",
+    "observedAt": "2026-11-09T07:28:57.600Z",
+    "identity": {
+     "pid": 45221,
+     "startedAt": "2026-11-09T01:24:13.000Z",
+     "runner": "codex",
+     "runnerSessionId": "01a1bde7-e66f-7cc2-b45b-f908925315a2",
+     "tmuxSession": "16a27242-99cf-4a1f-bffd-6366b93fba5b",
+     "evidence": {
+      "runId": "b46ec444-ee7f-45e8-869b-cc72e817439c",
+      "tmuxPane": "%169",
+      "cwd": "/Users/val/Documents/orchestrator/trumpet-develop",
+      "executable": "/opt/homebrew/bin/codex",
+      "machineId": "15301-L-P-3976",
+      "bootId": "{ sec = 1794155083, usec = 767172 } Sun Nov  8 18:24:43 2026",
+      "tmuxSocket": "/Users/val/.raf/tmp/tmux/server.sock"
+     }
+    }
+   }
+  },
+  {
+   "addressId": "t-process-model-impl-2.1b",
+   "runId": "b8a6e674-c635-4144-9c9e-eb72b6bf3f44",
+   "process": {
+    "pid": 53014,
+    "startedAt": "2026-11-09T05:09:26.000Z",
+    "runner": "codex",
+    "runnerSessionId": "01a1beb6-1967-7902-96f7-e2e181eca628",
+    "tmuxSession": "253d36c1-e24d-4bc3-bec8-f1a8edc14087",
+    "evidence": {
+     "runId": "b8a6e674-c635-4144-9c9e-eb72b6bf3f44",
+     "tmuxPane": "%185",
+     "cwd": "/Users/val/Documents/orchestrator/trumpet-develop",
+     "executable": "/opt/homebrew/bin/codex",
+     "machineId": "15301-L-P-3976",
+     "bootId": "{ sec = 1794155083, usec = 767172 } Sun Nov  8 18:24:43 2026",
+     "tmuxSocket": "/Users/val/.raf/tmp/tmux/server.sock"
+    }
+   },
+   "observation": {
+    "state": "alive",
+    "observedAt": "2026-11-09T07:28:57.600Z",
+    "identity": {
+     "pid": 53014,
+     "startedAt": "2026-11-09T05:09:26.000Z",
+     "runner": "codex",
+     "runnerSessionId": "01a1beb6-1967-7902-96f7-e2e181eca628",
+     "tmuxSession": "253d36c1-e24d-4bc3-bec8-f1a8edc14087",
+     "evidence": {
+      "runId": "b8a6e674-c635-4144-9c9e-eb72b6bf3f44",
+      "tmuxPane": "%185",
+      "cwd": "/Users/val/Documents/orchestrator/trumpet-develop",
+      "executable": "/opt/homebrew/bin/codex",
+      "machineId": "15301-L-P-3976",
+      "bootId": "{ sec = 1794155083, usec = 767172 } Sun Nov  8 18:24:43 2026",
+      "tmuxSocket": "/Users/val/.raf/tmp/tmux/server.sock"
+     }
+    }
+   }
+  }
+ ],
+ "launchState_40_85_at_76efb1ae": [
+  "}",
+  "",
+  "export function evaluateLaunchAdmissionInTransaction(",
+  "  tx: Pick<SessionTransaction, 'listReservations' | 'getSession'>,",
+  "  request: Pick<ReserveLaunchRequest, 'requested' | 'requiredFileSystemIds' | 'homeFileSystemId' | 'estimate'>,",
+  "  measured: LaunchMeasurement,",
+  "  evaluateAdmission: LaunchStateDependencies['evaluateAdmission'],",
+  "): ResourceAdmission {",
+  "  const copy = <T>(value: T): T => structuredClone(value);",
+  "  const sameIdentity = (left: ProcessIdentity, right: ProcessIdentity): boolean =>",
+  "    Number.isInteger(left.pid) && left.pid > 0 && Number.isFinite(Date.parse(left.startedAt)) &&",
+  "    !!left.runner && !!left.tmuxSession && !!left.evidence && Object.keys(left.evidence).length > 0 &&",
+  "    sameProcessOwnership(left, right);",
+  "  const unusedReservations: ResourceReservation[] = [];",
+  "  for (const reservation of tx.listReservations()) {",
+  "    if (!reservation.resourceBundle || !reservation.resourceBundle.machineId) {",
+  "      return {",
+  "        ...(request.estimate ? { estimate: copy(request.estimate) } : {}),",
+  "        level: 'UNKNOWN', allowed: { normal: false, hotfix: false },",
+  "        reasons: ['Existing reservation has no resource bundle or machine identity'],",
+  "        measurement: measured.measurement, remaining: null,",
+  "      };",
+  "    }",
+  "    if (reservation.resourceBundle.machineId !== measured.measurement.machineId) continue;",
+  "    if (reservation.testRun) {",
+  "      const observed = observeReservedTestTree(reservation.testRun.claim.processIdentity);",
+  "      const requested = reservation.resourceBundle.resources;",
+  "      unusedReservations.push({ ramBytes: Math.max(0, requested.ramBytes - (observed.consumed?.ramBytes ?? 0)),",
+  "        diskBytes: Object.fromEntries(Object.entries(requested.diskBytes).map(([id, bytes]) => [id, Math.max(0, bytes - (observed.consumed?.diskBytes[id] ?? 0))])) });",
+  "      continue;",
+  "    }",
+  "    const session = tx.getSession(reservation.runId);",
+  "    if (!session || session.state === 'finished') continue;",
+  "    const consumed = session.state === 'running' && session.process && measured.observedProcesses.some(",
+  "      observed => observed.runId === reservation.runId && sameIdentity(session.process!, observed.identity));",
+  "    if (!consumed) unusedReservations.push(copy(reservation.resourceBundle.resources));",
+  "  }",
+  "  return evaluateAdmission({",
+  "    measurement: measured.measurement,",
+  "    requested: copy(request.requested), unusedReservations,",
+  "    ...(request.estimate ? { estimate: copy(request.estimate) } : {}),",
+  "    requiredFileSystemIds: copy(request.requiredFileSystemIds),",
+  "    ...(request.homeFileSystemId !== undefined ? { homeFileSystemId: request.homeFileSystemId } : {}),",
+  "  });",
+  "}",
+  ""
+ ]
+}

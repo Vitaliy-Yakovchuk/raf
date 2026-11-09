@@ -1,0 +1,416 @@
+{
+ "macRafHead": "76efb1ae90112096e7ba82660cab260f5a8aa2d0",
+ "queue": {
+  "queueId": "52675632-6717-46eb-8dd7-4cd8b32e6b57",
+  "generation": 144,
+  "entries": [
+   {
+    "queueId": "52675632-6717-46eb-8dd7-4cd8b32e6b57",
+    "generation": 144,
+    "requestId": "354b6894-6b55-4f0f-847e-4affc2937a61",
+    "fence": "e8da09a4-4ab4-43be-be88-3120a699bb3e",
+    "stage": "waiting"
+   },
+   {
+    "queueId": "52675632-6717-46eb-8dd7-4cd8b32e6b57",
+    "generation": 144,
+    "requestId": "f0b71ecf-4346-41c1-8c8e-fad5b49f89a8",
+    "fence": "f53eea8e-e4be-4db7-bb9a-86372fba3bcc",
+    "stage": "waiting"
+   },
+   {
+    "queueId": "52675632-6717-46eb-8dd7-4cd8b32e6b57",
+    "generation": 144,
+    "requestId": "b217461e-53be-44b2-8589-37706309af78",
+    "fence": "617adb41-5bc6-4471-9c56-871851e0a22c",
+    "stage": "waiting"
+   },
+   {
+    "queueId": "52675632-6717-46eb-8dd7-4cd8b32e6b57",
+    "generation": 144,
+    "requestId": "ff193910-5eba-4e1c-8880-d4a9baea11f5",
+    "fence": "b1bd11b4-1d97-4460-9ef2-fb64f13a057c",
+    "stage": "waiting"
+   },
+   {
+    "queueId": "52675632-6717-46eb-8dd7-4cd8b32e6b57",
+    "generation": 144,
+    "requestId": "3b639e88-18ea-48d9-b9c6-c182c7b7c2c6",
+    "fence": "f6ead299-b034-4f9a-8444-dafcba5eb8a3",
+    "stage": "waiting"
+   }
+  ],
+  "started": 0,
+  "cancelled": 1,
+  "failed": 0
+ },
+ "pendingTests": [
+  {
+   "testRunId": "c4bcf345-e9a3-484e-b51d-9ddbb852d3a4",
+   "fence": "e8da09a4-4ab4-43be-be88-3120a699bb3e",
+   "groupKey": {
+    "project": "trumpet",
+    "workspace": "/Users/val/Documents/orchestrator/trumpet-develop",
+    "group": "cover-trumpet-browser-functionality/courses-decisions-potential-references"
+   },
+   "ownerIdentity": "{\"pid\":41724,\"start\":\"darwin-utc:Mon Nov 9 06:45:19 2026\",\"boot\":\"darwin-boot:1794155083:767172\"}",
+   "processIdentity": null,
+   "handle": {
+    "queueId": "52675632-6717-46eb-8dd7-4cd8b32e6b57",
+    "generation": 144,
+    "requestId": "354b6894-6b55-4f0f-847e-4affc2937a61",
+    "fence": "e8da09a4-4ab4-43be-be88-3120a699bb3e"
+   },
+   "groupOwner": {
+    "runId": "c4bcf345-e9a3-484e-b51d-9ddbb852d3a4",
+    "agentId": "t-browser-w2-impl3",
+    "deadlineMs": 1794207919897,
+    "startedAtMs": 1794206719897,
+    "timeoutPolicy": {
+     "source": "conf/flow.json#/unitTests/timeoutMs",
+     "timeoutMs": 1200000
+    },
+    "callerPhase": "implement",
+    "processIdentity": null,
+    "phase": "red",
+    "selection": {
+     "files": [
+      "tests/unit/courses-decisions/potential-references.test.ts"
+     ],
+     "testIds": []
+    },
+    "command": {
+     "executable": "node",
+     "argv": [
+      "tools/run-unit.mjs",
+      "run",
+      "tests/unit/courses-decisions/potential-references.test.ts",
+      "--configLoader",
+      "runner"
+     ],
+     "cwd": "/Users/val/Documents/orchestrator/trumpet-develop",
+     "shell": false,
+     "environment": {
+      "HOME": "/private/tmp/raf-unit-501/9ed9fd8b8b718ae113d1d2323da3fec7b8ce33d864e23103cd85815a9a5dcc04",
+      "statePath": "/private/tmp/raf-unit-501/9ed9fd8b8b718ae113d1d2323da3fec7b8ce33d864e23103cd85815a9a5dcc04/.raf/state.sqlite",
+      "tmpPath": "/private/tmp/raf-unit-501/9ed9fd8b8b718ae113d1d2323da3fec7b8ce33d864e23103cd85815a9a5dcc04/.raf/tmp"
+     }
+    },
+    "testKind": "unit",
+    "startedAt": "2026-11-09T06:45:19.897Z",
+    "finishedAtMs": null,
+    "deadlineObservedAtMs": null,
+    "wrapperIdentity": "{\"pid\":41724,\"start\":\"darwin-utc:Mon Nov 9 06:45:19 2026\",\"boot\":\"darwin-boot:1794155083:767172\"}",
+    "ownerIdentity": "{\"pid\":41724,\"start\":\"darwin-utc:Mon Nov 9 06:45:19 2026\",\"boot\":\"darwin-boot:1794155083:767172\"}"
+   },
+   "requestedTier": "normal"
+  },
+  {
+   "testRunId": "911f011f-21e0-4ae1-b80c-fc829fa55f7c",
+   "fence": "f53eea8e-e4be-4db7-bb9a-86372fba3bcc",
+   "groupKey": {
+    "project": "trumpet",
+    "workspace": "/Users/val/Documents/orchestrator/trumpet-develop",
+    "group": "add-trumpet-storage-operation-budgets/native-analysis"
+   },
+   "ownerIdentity": "{\"pid\":58290,\"start\":\"darwin-utc:Mon Nov 9 06:51:11 2026\",\"boot\":\"darwin-boot:1794155083:767172\"}",
+   "processIdentity": null,
+   "handle": {
+    "queueId": "52675632-6717-46eb-8dd7-4cd8b32e6b57",
+    "generation": 144,
+    "requestId": "f0b71ecf-4346-41c1-8c8e-fad5b49f89a8",
+    "fence": "f53eea8e-e4be-4db7-bb9a-86372fba3bcc"
+   },
+   "groupOwner": {
+    "runId": "911f011f-21e0-4ae1-b80c-fc829fa55f7c",
+    "agentId": "t-storage-budgets-impl-2.2",
+    "deadlineMs": 1794208272035,
+    "startedAtMs": 1794207072035,
+    "timeoutPolicy": {
+     "source": "conf/flow.json#/integrationTests/timeoutMs",
+     "timeoutMs": 1200000
+    },
+    "callerPhase": "implement",
+    "processIdentity": null,
+    "phase": "integration",
+    "selection": {
+     "files": [
+      "tools/storage-budget-analysis-runtime.mjs"
+     ],
+     "testIds": []
+    },
+    "command": {
+     "executable": "node",
+     "argv": [
+      "tools/storage-budget-analysis-runtime.mjs",
+      "tools/storage-budget-analysis-runtime.mjs"
+     ],
+     "cwd": "/Users/val/Documents/orchestrator/trumpet-develop",
+     "shell": false,
+     "environment": {
+      "HOME": "/private/tmp/raf-unit-501/9ed9fd8b8b718ae113d1d2323da3fec7b8ce33d864e23103cd85815a9a5dcc04",
+      "statePath": "/private/tmp/raf-unit-501/9ed9fd8b8b718ae113d1d2323da3fec7b8ce33d864e23103cd85815a9a5dcc04/.raf/state.sqlite",
+      "tmpPath": "/private/tmp/raf-unit-501/9ed9fd8b8b718ae113d1d2323da3fec7b8ce33d864e23103cd85815a9a5dcc04/.raf/tmp",
+      "timeoutPolicy": {
+       "source": "conf/flow.json#/integrationTests/timeoutMs",
+       "timeoutMs": 1200000
+      }
+     }
+    },
+    "testKind": "integration",
+    "startedAt": "2026-11-09T06:51:12.035Z",
+    "finishedAtMs": null,
+    "deadlineObservedAtMs": null,
+    "wrapperIdentity": "{\"pid\":58290,\"start\":\"darwin-utc:Mon Nov 9 06:51:11 2026\",\"boot\":\"darwin-boot:1794155083:767172\"}",
+    "ownerIdentity": "{\"pid\":58290,\"start\":\"darwin-utc:Mon Nov 9 06:51:11 2026\",\"boot\":\"darwin-boot:1794155083:767172\"}"
+   },
+   "requestedTier": "normal"
+  },
+  {
+   "testRunId": "0249b163-2939-4304-9cb6-5acc781250e4",
+   "fence": "b1bd11b4-1d97-4460-9ef2-fb64f13a057c",
+   "groupKey": {
+    "project": "trumpet",
+    "workspace": "/Users/val/Documents/orchestrator/trumpet-develop",
+    "group": "add-trumpet-storage-operation-budgets/boundaries"
+   },
+   "ownerIdentity": "{\"pid\":29384,\"start\":\"darwin-utc:Mon Nov 9 07:08:04 2026\",\"boot\":\"darwin-boot:1794155083:767172\"}",
+   "processIdentity": null,
+   "handle": {
+    "queueId": "52675632-6717-46eb-8dd7-4cd8b32e6b57",
+    "generation": 144,
+    "requestId": "ff193910-5eba-4e1c-8880-d4a9baea11f5",
+    "fence": "b1bd11b4-1d97-4460-9ef2-fb64f13a057c"
+   },
+   "groupOwner": {
+    "runId": "0249b163-2939-4304-9cb6-5acc781250e4",
+    "agentId": "t-storage-budgets-impl-2.2",
+    "deadlineMs": 1794209284451,
+    "startedAtMs": 1794208084451,
+    "timeoutPolicy": {
+     "source": "conf/flow.json#/unitTests/timeoutMs",
+     "timeoutMs": 1200000
+    },
+    "callerPhase": "implement",
+    "processIdentity": null,
+    "phase": "red",
+    "selection": {
+     "files": [
+      "tests/unit/storage-budget/browser-map-error.test.ts"
+     ],
+     "testIds": []
+    },
+    "command": {
+     "executable": "node",
+     "argv": [
+      "tools/run-unit.mjs",
+      "run",
+      "tests/unit/storage-budget/browser-map-error.test.ts",
+      "--configLoader",
+      "runner"
+     ],
+     "cwd": "/Users/val/Documents/orchestrator/trumpet-develop",
+     "shell": false,
+     "environment": {
+      "HOME": "/private/tmp/raf-unit-501/9ed9fd8b8b718ae113d1d2323da3fec7b8ce33d864e23103cd85815a9a5dcc04",
+      "statePath": "/private/tmp/raf-unit-501/9ed9fd8b8b718ae113d1d2323da3fec7b8ce33d864e23103cd85815a9a5dcc04/.raf/state.sqlite",
+      "tmpPath": "/private/tmp/raf-unit-501/9ed9fd8b8b718ae113d1d2323da3fec7b8ce33d864e23103cd85815a9a5dcc04/.raf/tmp"
+     }
+    },
+    "testKind": "unit",
+    "startedAt": "2026-11-09T07:08:04.451Z",
+    "finishedAtMs": null,
+    "deadlineObservedAtMs": null,
+    "wrapperIdentity": "{\"pid\":29384,\"start\":\"darwin-utc:Mon Nov 9 07:08:04 2026\",\"boot\":\"darwin-boot:1794155083:767172\"}",
+    "ownerIdentity": "{\"pid\":29384,\"start\":\"darwin-utc:Mon Nov 9 07:08:04 2026\",\"boot\":\"darwin-boot:1794155083:767172\"}"
+   },
+   "requestedTier": "normal"
+  },
+  {
+   "testRunId": "0a2d2341-97b8-473a-be76-af83d3a4dc0d",
+   "fence": "f6ead299-b034-4f9a-8444-dafcba5eb8a3",
+   "groupKey": {
+    "project": "trumpet",
+    "workspace": "/Users/val/Documents/orchestrator/trumpet-develop",
+    "group": "model-trumpet-process-in-ramus/attachments"
+   },
+   "ownerIdentity": "{\"pid\":30465,\"start\":\"darwin-utc:Mon Nov 9 07:08:32 2026\",\"boot\":\"darwin-boot:1794155083:767172\"}",
+   "processIdentity": null,
+   "handle": {
+    "queueId": "52675632-6717-46eb-8dd7-4cd8b32e6b57",
+    "generation": 144,
+    "requestId": "3b639e88-18ea-48d9-b9c6-c182c7b7c2c6",
+    "fence": "f6ead299-b034-4f9a-8444-dafcba5eb8a3"
+   },
+   "groupOwner": {
+    "runId": "0a2d2341-97b8-473a-be76-af83d3a4dc0d",
+    "agentId": "t-process-model-impl-2.1b",
+    "deadlineMs": 1794209313087,
+    "startedAtMs": 1794208113087,
+    "timeoutPolicy": {
+     "source": "conf/flow.json#/unitTests/timeoutMs",
+     "timeoutMs": 1200000
+    },
+    "callerPhase": "implement",
+    "processIdentity": null,
+    "phase": "implement",
+    "selection": {
+     "files": [
+      "tests/unit/process-model/attachments.test.ts"
+     ],
+     "testIds": []
+    },
+    "command": {
+     "executable": "node",
+     "argv": [
+      "tools/run-unit.mjs",
+      "run",
+      "tests/unit/process-model/attachments.test.ts",
+      "--configLoader",
+      "runner"
+     ],
+     "cwd": "/Users/val/Documents/orchestrator/trumpet-develop",
+     "shell": false,
+     "environment": {
+      "HOME": "/private/tmp/raf-unit-501/9ed9fd8b8b718ae113d1d2323da3fec7b8ce33d864e23103cd85815a9a5dcc04",
+      "statePath": "/private/tmp/raf-unit-501/9ed9fd8b8b718ae113d1d2323da3fec7b8ce33d864e23103cd85815a9a5dcc04/.raf/state.sqlite",
+      "tmpPath": "/private/tmp/raf-unit-501/9ed9fd8b8b718ae113d1d2323da3fec7b8ce33d864e23103cd85815a9a5dcc04/.raf/tmp"
+     }
+    },
+    "testKind": "unit",
+    "startedAt": "2026-11-09T07:08:33.087Z",
+    "finishedAtMs": null,
+    "deadlineObservedAtMs": null,
+    "wrapperIdentity": "{\"pid\":30465,\"start\":\"darwin-utc:Mon Nov 9 07:08:32 2026\",\"boot\":\"darwin-boot:1794155083:767172\"}",
+    "ownerIdentity": "{\"pid\":30465,\"start\":\"darwin-utc:Mon Nov 9 07:08:32 2026\",\"boot\":\"darwin-boot:1794155083:767172\"}"
+   },
+   "requestedTier": "normal"
+  }
+ ],
+ "runningAgents": [
+  {
+   "addressId": "main",
+   "runId": "d2ca2c83-8a42-44e0-ae35-3c14e9ce2359",
+   "state": "running",
+   "runner": "main",
+   "identity": {
+    "pid": 1299,
+    "startedAt": "2026-11-08T16:25:41.000Z",
+    "runner": "main",
+    "runnerSessionId": "%0"
+   },
+   "observation": "alive"
+  },
+  {
+   "addressId": "t-browser-w5-impl3",
+   "runId": "ba4f193c-119c-4ce7-b1bf-436c143d0404",
+   "state": "running",
+   "runner": "codex",
+   "identity": {
+    "pid": 14049,
+    "startedAt": "2026-11-08T23:28:16.000Z",
+    "runner": "codex",
+    "runnerSessionId": "01a1bd7d-bf69-7d23-a62d-47846c9fc669"
+   },
+   "observation": "alive"
+  },
+  {
+   "addressId": "t-storage-budgets-impl-2.2",
+   "runId": "70e63b3d-2a28-44bb-8a7f-e470056a19d3",
+   "state": "running",
+   "runner": "codex",
+   "identity": {
+    "pid": 17381,
+    "startedAt": "2026-11-09T01:00:23.000Z",
+    "runner": "codex",
+    "runnerSessionId": "01a1bdd2-1731-7571-9d46-347bd11cbdf0"
+   },
+   "observation": "alive"
+  },
+  {
+   "addressId": "t-browser-w2-impl3",
+   "runId": "b46ec444-ee7f-45e8-869b-cc72e817439c",
+   "state": "running",
+   "runner": "codex",
+   "identity": {
+    "pid": 45221,
+    "startedAt": "2026-11-09T01:24:13.000Z",
+    "runner": "codex",
+    "runnerSessionId": "01a1bde7-e66f-7cc2-b45b-f908925315a2"
+   },
+   "observation": "alive"
+  },
+  {
+   "addressId": "t-process-model-impl-2.1b",
+   "runId": "b8a6e674-c635-4144-9c9e-eb72b6bf3f44",
+   "state": "running",
+   "runner": "codex",
+   "identity": {
+    "pid": 53014,
+    "startedAt": "2026-11-09T05:09:26.000Z",
+    "runner": "codex",
+    "runnerSessionId": "01a1beb6-1967-7902-96f7-e2e181eca628"
+   },
+   "observation": "alive"
+  }
+ ],
+ "vm_stat": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                   180293.\nPages active:                                 582022.\nPages inactive:                               562811.\nPages speculative:                             18346.\nPages throttled:                                   0.\nPages wired down:                             173668.\nPages purgeable:                               17043.\n\"Translation faults\":                     1706172496.\nPages copy-on-write:                        88456472.\nPages zero filled:                        1122482979.\nPages reactivated:                          26218874.\nPages purged:                                1852984.\nFile-backed pages:                            606247.\nAnonymous pages:                              556932.\nPages stored in compressor:                   709965.\nPages occupied by compressor:                 523352.\nDecompressions:                              9647496.\nCompressions:                               18297878.\nPageins:                                    29259394.\nPageouts:                                      27864.\nSwapins:                                           0.\nSwapouts:                                          0.\n",
+ "admissionReservations": [
+  {
+   "runId": "ba4f193c-119c-4ce7-b1bf-436c143d0404",
+   "resource": "runtime",
+   "amount": 2147483648,
+   "resourceBundle": {
+    "machineId": "15301-L-P-3976",
+    "resources": {
+     "ramBytes": 2147483648,
+     "diskBytes": {
+      "/dev/disk3s9": 1073741824
+     }
+    }
+   }
+  },
+  {
+   "runId": "70e63b3d-2a28-44bb-8a7f-e470056a19d3",
+   "resource": "runtime",
+   "amount": 2147483648,
+   "resourceBundle": {
+    "machineId": "15301-L-P-3976",
+    "resources": {
+     "ramBytes": 2147483648,
+     "diskBytes": {
+      "/dev/disk3s9": 1073741824
+     }
+    }
+   }
+  },
+  {
+   "runId": "b46ec444-ee7f-45e8-869b-cc72e817439c",
+   "resource": "runtime",
+   "amount": 2147483648,
+   "resourceBundle": {
+    "machineId": "15301-L-P-3976",
+    "resources": {
+     "ramBytes": 2147483648,
+     "diskBytes": {
+      "/dev/disk3s9": 1073741824
+     }
+    }
+   }
+  },
+  {
+   "runId": "b8a6e674-c635-4144-9c9e-eb72b6bf3f44",
+   "resource": "runtime",
+   "amount": 2147483648,
+   "resourceBundle": {
+    "machineId": "15301-L-P-3976",
+    "resources": {
+     "ramBytes": 2147483648,
+     "diskBytes": {
+      "/dev/disk3s9": 1073741824
+     }
+    }
+   }
+  }
+ ]
+}

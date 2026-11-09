@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { ProductionMainSymlinkStorage } from '../src/main-symlink-storage.ts';
-import { processStart } from '../src/hotfix-host.ts';
+import { locked, processStart } from '../src/hotfix-host.ts';
 import type { VerifiedHotfix } from '../src/hotfix-activation.ts';
 
 async function fixture(t: import('node:test').TestContext) {
@@ -76,4 +76,35 @@ test('stale lease with reused PID does not block the inactive slot', async t => 
   assert.equal(state.handoverComplete, true);
   assert.equal(state.activationComplete, true);
   assert.equal(await fs.readFile(path, 'utf8'), JSON.stringify(lease));
+});
+
+test('publication preparation admits launch readers and serializes other publishers with fresh control state', async t => {
+  const f = await fixture(t);
+  const host = { orchestratorRoot: f.root, qaHome: join(f.root, 'qa'), environment: {}, sandboxExecutable: 'codex' };
+  await fs.writeFile(join(f.root, 'conf/flow.json'), JSON.stringify({ unitTests: { timeoutMs: 1200000 } }));
+  await fs.writeFile(join(f.root, 'conf/raf.json'), JSON.stringify({ runnerProtocols: {} }));
+  await fs.rm(f.control, { recursive: true });
+  const prepared = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  const first = f.storage.withPreparationLock(async () => {
+    prepared.resolve();
+    await finish.promise;
+  });
+  try {
+    await Promise.race([prepared.promise, first]);
+    await locked(host, async () => {
+      assert.equal((await fs.stat(join(f.control, 'activation.lock'))).isDirectory(), true);
+    });
+    let secondEntered = false;
+    const second = f.storage.withPublicationLock(async () => { secondEntered = true; });
+    await locked(host, async () => { assert.equal(secondEntered, false); });
+    finish.resolve();
+    await Promise.all([first, second]);
+    assert.equal(secondEntered, true);
+    await assert.rejects(fs.stat(join(f.control, 'activation.lock')), { code: 'ENOENT' });
+    await assert.rejects(fs.stat(join(f.control, 'raf-writer.lock')), { code: 'ENOENT' });
+  } finally {
+    finish.resolve();
+    await first.catch(() => {});
+  }
 });

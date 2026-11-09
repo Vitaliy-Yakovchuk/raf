@@ -144,7 +144,7 @@ export async function withHotfixWriter<T>(host: HotfixHost, use: () => Promise<T
   const route = await hotfixRoute(host);
   return withWriterLock(host, route.gitDirectory, use);
 }
-async function withWriterLock<T>(host: HotfixHost, gitDirectory: string, use: () => Promise<T>): Promise<T> {
+export async function withWriterLock<T>(host: HotfixHost, gitDirectory: string, use: () => Promise<T>): Promise<T> {
   const lock = join(gitDirectory, 'raf-writer.lock');
   const deadline = Date.now() + await timeoutMs(host);
   let owner: LockOwner;

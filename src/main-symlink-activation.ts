@@ -14,7 +14,7 @@ export async function activateMainSymlinkHotfix(
   publish: typeof activateHotfix,
 ): Promise<HotfixActivationResult> {
   const storage = createProductionMainSymlinkStorage(host);
-  return storage.withPublicationLock(() => withReleaseWriter(host, candidate.workspace, candidate.snapshot?.source ?? 'hotfix', async () => {
+  return storage.withPreparationLock(() => withReleaseWriter(host, candidate.workspace, candidate.snapshot?.source ?? 'hotfix', async () => {
     if (await storage.readIntent()) throw new Error('Main publication recovery required');
     await validate(host, candidate);
     const before = await storage.inspect();
@@ -25,37 +25,40 @@ export async function activateMainSymlinkHotfix(
     }
     const destination = before.active === 'a' ? 'b' : 'a';
     const prepared = await storage.prepareVerified(candidate, destination);
-    const previous = await storage.inspect();
-    assertMainReleaseLayout(previous, storage.logicalPath);
-    if (before.active !== previous.active) throw new Error('Main changed while preparing inactive slot');
-    const intent: MainReleaseIntent = { id: randomUUID(), previous, candidate: prepared, destination };
-    const provider = options.switchProvider ?? createMainSymlinkSwitch(storage);
-    const generationRoot = prepared.workspace.cwd;
-    return publish(host, prepared, {
-      ...options,
-      switchProvider: provider,
-      publication: {
-        currentDirectory: storage.logicalPath,
-        preparedDirectory: previous.slots[destination].root,
-        generationRoot,
-        async assertSnapshot() {
-          await validate(host, candidate);
-          await storage.assertSnapshot(prepared);
-          const current = await storage.inspect();
-          assertMainReleaseLayout(current, storage.logicalPath);
-          if (previous.active !== current.active || (['a', 'b'] as const).some(slot => previous.slots[slot].root !== current.slots[slot].root || previous.slots[slot].fingerprint !== current.slots[slot].fingerprint)) throw new Error('Main publication files changed');
-          if (!current.handoverComplete || current.readers[destination].length) throw new Error('Inactive main slot busy');
-          const pending = await storage.readIntent();
-          if (pending && pending.id !== intent.id) throw new Error('Another main publication requires recovery');
+    return storage.withSwitchLock(async () => {
+      if (await storage.readIntent()) throw new Error('Main publication recovery required');
+      const previous = await storage.inspect();
+      assertMainReleaseLayout(previous, storage.logicalPath);
+      if (before.active !== previous.active) throw new Error('Main changed while preparing inactive slot');
+      const intent: MainReleaseIntent = { id: randomUUID(), previous, candidate: prepared, destination };
+      const provider = options.switchProvider ?? createMainSymlinkSwitch(storage);
+      const generationRoot = prepared.workspace.cwd;
+      return publish(host, prepared, {
+        ...options,
+        switchProvider: provider,
+        publication: {
+          currentDirectory: storage.logicalPath,
+          preparedDirectory: previous.slots[destination].root,
+          generationRoot,
+          async assertSnapshot() {
+            await validate(host, candidate);
+            await storage.assertSnapshot(prepared);
+            const current = await storage.inspect();
+            assertMainReleaseLayout(current, storage.logicalPath);
+            if (previous.active !== current.active || (['a', 'b'] as const).some(slot => previous.slots[slot].root !== current.slots[slot].root || previous.slots[slot].fingerprint !== current.slots[slot].fingerprint)) throw new Error('Main publication files changed');
+            if (!current.handoverComplete || current.readers[destination].length) throw new Error('Inactive main slot busy');
+            const pending = await storage.readIntent();
+            if (pending && pending.id !== intent.id) throw new Error('Another main publication requires recovery');
+          },
+          writeIntent: () => storage.writeIntent(intent),
+          reconcileGit: () => storage.reconcileGit(intent, destination),
+          clearIntent: () => storage.clearIntent(intent.id),
+          async rollback() {
+            await provider.exchange(storage.logicalPath, previous.slots[previous.active].root);
+            await storage.reconcileGit(intent, previous.active);
+          },
         },
-        writeIntent: () => storage.writeIntent(intent),
-        reconcileGit: () => storage.reconcileGit(intent, destination),
-        clearIntent: () => storage.clearIntent(intent.id),
-        async rollback() {
-          await provider.exchange(storage.logicalPath, previous.slots[previous.active].root);
-          await storage.reconcileGit(intent, previous.active);
-        },
-      },
+      });
     });
   }, candidate.snapshot?.sourceWorkspace));
 }

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { gitOutput, readGitHead, readGitMetadata } from './git.ts';
-import { alive, configurationInventory, configurationWithoutSealedRegistry, durable, exists, git, hash, inventory, json, locked, readLease, mainRoute, processStart } from './hotfix-host.ts';
+import { alive, configurationInventory, configurationWithoutSealedRegistry, durable, exists, git, hash, inventory, json, locked, readLease, mainRoute, processStart, withWriterLock } from './hotfix-host.ts';
 import { configuredMainLayoutPaths } from './main-layout-paths.ts';
 import type { HotfixHost, HotfixWorkspace } from './hotfix-worktree.ts';
 import type { VerifiedHotfix } from './hotfix-activation.ts';
@@ -74,8 +74,18 @@ export class ProductionMainSymlinkStorage implements MainSymlinkStorage {
     };
   }
 
-  withPublicationLock<T>(operation: () => Promise<T>): Promise<T> {
+  async withPreparationLock<T>(operation: () => Promise<T>): Promise<T> {
+    const route = await mainRoute(this.host);
+    await fs.mkdir(route.control, { recursive: true, mode: 0o700 });
+    return withWriterLock(this.host, route.control, operation);
+  }
+
+  withSwitchLock<T>(operation: () => Promise<T>): Promise<T> {
     return locked(this.host, async () => operation());
+  }
+
+  withPublicationLock<T>(operation: () => Promise<T>): Promise<T> {
+    return this.withPreparationLock(() => this.withSwitchLock(operation));
   }
 
   private async module(roots: Record<MainSlot, string>, path = join(this.host.orchestratorRoot, '.gitmodules')) {

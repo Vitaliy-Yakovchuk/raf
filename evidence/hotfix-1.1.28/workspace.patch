@@ -1,0 +1,242 @@
+diff --git a/src/hotfix-host.ts b/src/hotfix-host.ts
+index 5ca70a8..074e183 100644
+--- a/src/hotfix-host.ts
++++ b/src/hotfix-host.ts
+@@ -144,7 +144,7 @@ export async function withHotfixWriter<T>(host: HotfixHost, use: () => Promise<T
+   const route = await hotfixRoute(host);
+   return withWriterLock(host, route.gitDirectory, use);
+ }
+-async function withWriterLock<T>(host: HotfixHost, gitDirectory: string, use: () => Promise<T>): Promise<T> {
++export async function withWriterLock<T>(host: HotfixHost, gitDirectory: string, use: () => Promise<T>): Promise<T> {
+   const lock = join(gitDirectory, 'raf-writer.lock');
+   const deadline = Date.now() + await timeoutMs(host);
+   let owner: LockOwner;
+diff --git a/src/main-symlink-activation.ts b/src/main-symlink-activation.ts
+index a3dff9f..fe692a1 100644
+--- a/src/main-symlink-activation.ts
++++ b/src/main-symlink-activation.ts
+@@ -14,7 +14,7 @@ export async function activateMainSymlinkHotfix(
+   publish: typeof activateHotfix,
+ ): Promise<HotfixActivationResult> {
+   const storage = createProductionMainSymlinkStorage(host);
+-  return storage.withPublicationLock(() => withReleaseWriter(host, candidate.workspace, candidate.snapshot?.source ?? 'hotfix', async () => {
++  return storage.withPreparationLock(() => withReleaseWriter(host, candidate.workspace, candidate.snapshot?.source ?? 'hotfix', async () => {
+     if (await storage.readIntent()) throw new Error('Main publication recovery required');
+     await validate(host, candidate);
+     const before = await storage.inspect();
+@@ -25,37 +25,40 @@ export async function activateMainSymlinkHotfix(
+     }
+     const destination = before.active === 'a' ? 'b' : 'a';
+     const prepared = await storage.prepareVerified(candidate, destination);
+-    const previous = await storage.inspect();
+-    assertMainReleaseLayout(previous, storage.logicalPath);
+-    if (before.active !== previous.active) throw new Error('Main changed while preparing inactive slot');
+-    const intent: MainReleaseIntent = { id: randomUUID(), previous, candidate: prepared, destination };
+-    const provider = options.switchProvider ?? createMainSymlinkSwitch(storage);
+-    const generationRoot = prepared.workspace.cwd;
+-    return publish(host, prepared, {
+-      ...options,
+-      switchProvider: provider,
+-      publication: {
+-        currentDirectory: storage.logicalPath,
+-        preparedDirectory: previous.slots[destination].root,
+-        generationRoot,
+-        async assertSnapshot() {
+-          await validate(host, candidate);
+-          await storage.assertSnapshot(prepared);
+-          const current = await storage.inspect();
+-          assertMainReleaseLayout(current, storage.logicalPath);
+-          if (previous.active !== current.active || (['a', 'b'] as const).some(slot => previous.slots[slot].root !== current.slots[slot].root || previous.slots[slot].fingerprint !== current.slots[slot].fingerprint)) throw new Error('Main publication files changed');
+-          if (!current.handoverComplete || current.readers[destination].length) throw new Error('Inactive main slot busy');
+-          const pending = await storage.readIntent();
+-          if (pending && pending.id !== intent.id) throw new Error('Another main publication requires recovery');
++    return storage.withSwitchLock(async () => {
++      if (await storage.readIntent()) throw new Error('Main publication recovery required');
++      const previous = await storage.inspect();
++      assertMainReleaseLayout(previous, storage.logicalPath);
++      if (before.active !== previous.active) throw new Error('Main changed while preparing inactive slot');
++      const intent: MainReleaseIntent = { id: randomUUID(), previous, candidate: prepared, destination };
++      const provider = options.switchProvider ?? createMainSymlinkSwitch(storage);
++      const generationRoot = prepared.workspace.cwd;
++      return publish(host, prepared, {
++        ...options,
++        switchProvider: provider,
++        publication: {
++          currentDirectory: storage.logicalPath,
++          preparedDirectory: previous.slots[destination].root,
++          generationRoot,
++          async assertSnapshot() {
++            await validate(host, candidate);
++            await storage.assertSnapshot(prepared);
++            const current = await storage.inspect();
++            assertMainReleaseLayout(current, storage.logicalPath);
++            if (previous.active !== current.active || (['a', 'b'] as const).some(slot => previous.slots[slot].root !== current.slots[slot].root || previous.slots[slot].fingerprint !== current.slots[slot].fingerprint)) throw new Error('Main publication files changed');
++            if (!current.handoverComplete || current.readers[destination].length) throw new Error('Inactive main slot busy');
++            const pending = await storage.readIntent();
++            if (pending && pending.id !== intent.id) throw new Error('Another main publication requires recovery');
++          },
++          writeIntent: () => storage.writeIntent(intent),
++          reconcileGit: () => storage.reconcileGit(intent, destination),
++          clearIntent: () => storage.clearIntent(intent.id),
++          async rollback() {
++            await provider.exchange(storage.logicalPath, previous.slots[previous.active].root);
++            await storage.reconcileGit(intent, previous.active);
++          },
+         },
+-        writeIntent: () => storage.writeIntent(intent),
+-        reconcileGit: () => storage.reconcileGit(intent, destination),
+-        clearIntent: () => storage.clearIntent(intent.id),
+-        async rollback() {
+-          await provider.exchange(storage.logicalPath, previous.slots[previous.active].root);
+-          await storage.reconcileGit(intent, previous.active);
+-        },
+-      },
++      });
+     });
+   }, candidate.snapshot?.sourceWorkspace));
+ }
+diff --git a/src/main-symlink-storage.ts b/src/main-symlink-storage.ts
+index 97c5085..887f2a9 100644
+--- a/src/main-symlink-storage.ts
++++ b/src/main-symlink-storage.ts
+@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
+ import { promises as fs } from 'node:fs';
+ import { dirname, join, relative, resolve } from 'node:path';
+ import { gitOutput, readGitHead, readGitMetadata } from './git.ts';
+-import { alive, configurationInventory, configurationWithoutSealedRegistry, durable, exists, git, hash, inventory, json, locked, readLease, mainRoute, processStart } from './hotfix-host.ts';
++import { alive, configurationInventory, configurationWithoutSealedRegistry, durable, exists, git, hash, inventory, json, locked, readLease, mainRoute, processStart, withWriterLock } from './hotfix-host.ts';
+ import { configuredMainLayoutPaths } from './main-layout-paths.ts';
+ import type { HotfixHost, HotfixWorkspace } from './hotfix-worktree.ts';
+ import type { VerifiedHotfix } from './hotfix-activation.ts';
+@@ -74,10 +74,20 @@ export class ProductionMainSymlinkStorage implements MainSymlinkStorage {
+     };
+   }
+ 
+-  withPublicationLock<T>(operation: () => Promise<T>): Promise<T> {
++  async withPreparationLock<T>(operation: () => Promise<T>): Promise<T> {
++    const route = await mainRoute(this.host);
++    await fs.mkdir(route.control, { recursive: true, mode: 0o700 });
++    return withWriterLock(this.host, route.control, operation);
++  }
++
++  withSwitchLock<T>(operation: () => Promise<T>): Promise<T> {
+     return locked(this.host, async () => operation());
+   }
+ 
++  withPublicationLock<T>(operation: () => Promise<T>): Promise<T> {
++    return this.withPreparationLock(() => this.withSwitchLock(operation));
++  }
++
+   private async module(roots: Record<MainSlot, string>, path = join(this.host.orchestratorRoot, '.gitmodules')) {
+     const values = (await git(this.host.orchestratorRoot, 'config', '-f', path, '--get-regexp', '^submodule\\..*\\.path$')).split('\n');
+     const matches = values.map(value => /^submodule\.(.+)\.path (.+)$/.exec(value)).filter(value => value && Object.values(roots).includes(resolve(this.host.orchestratorRoot, value[2])));
+diff --git a/test/hotfix-activation-wait.test.ts b/test/hotfix-activation-wait.test.ts
+index b589ad7..65aaf15 100644
+--- a/test/hotfix-activation-wait.test.ts
++++ b/test/hotfix-activation-wait.test.ts
+@@ -42,3 +42,57 @@ registerHooks({resolve(specifier,context,next){if(specifier.endsWith('/hotfix-ac
+     }
+   });
+ }
++
++for (const scenario of ['busy', 'ready', 'main-changed'] as const) {
++  test(`activation ${scenario} admits launch readers during preparation and locks the switch`, t => {
++    const root = mkdtempSync('/tmp/raf-activation-lock-');
++    t.after(() => rmSync(root, { recursive: true, force: true }));
++    const source = `
++import assert from 'node:assert/strict';
++let locked = false;
++let prepared = false;
++const state = {active:'a',head:'old',slots:{a:{root:'/a',fingerprint:'old'},b:{root:'/b',fingerprint:'new'}},handoverComplete:true,readers:{a:[],b:[]}};
++export async function withReleaseWriter(host,workspace,source,use) {
++  assert.equal(locked,false,'waiting for the candidate writer must admit launch readers');
++  return use();
++}
++export function createProductionMainSymlinkStorage() {return {
++  logicalPath:'/main',
++  async withPreparationLock(use) {return use();},
++  async withPublicationLock(use) {locked=true;try{return await use();}finally{locked=false;}},
++  async withSwitchLock(use) {locked=true;try{return await use();}finally{locked=false;}},
++  async readIntent(){return null;},
++  async inspect(){return {...state,active:prepared && ${JSON.stringify(scenario)}==='main-changed'?'b':'a'};},
++  async prepareVerified(candidate){
++    assert.equal(locked,false,'busy slot checks and preparation must admit launch readers');
++    if (${JSON.stringify(scenario)}==='busy') throw Object.assign(new Error('Retained reader'),{code:'MAIN_SLOT_BUSY'});
++    prepared=true;return candidate;
++  },
++  async assertSnapshot(){assert.equal(locked,true,'snapshot must be rechecked under switch lock');}
++};}
++export async function run(activate) {
++  const candidate={commit:'new',fingerprint:'new',workspace:{cwd:'/b'}};
++  const publish=async(host,value,options)=>{
++    assert.equal(locked,true,'atomic publication must exclude launch readers');
++    await options.publication.assertSnapshot();
++    return {status:'activated'};
++  };
++  const operation=activate({},candidate,{switchProvider:{}},async()=>{},publish);
++  if (${JSON.stringify(scenario)}==='busy') await assert.rejects(operation,{code:'MAIN_SLOT_BUSY'});
++  else if (${JSON.stringify(scenario)}==='main-changed') await assert.rejects(operation,/Main changed while preparing inactive slot/);
++  else assert.deepEqual(await operation,{status:'activated'});
++  assert.equal(locked,false,'publication lock must be released');
++}`;
++    const fixture = join(root, 'fixture.mjs');
++    writeFileSync(fixture, source);
++    const hook = join(root, 'hook.mjs');
++    writeFileSync(hook, `import {registerHooks} from 'node:module';
++registerHooks({resolve(specifier,context,next){if(specifier.endsWith('/main-symlink-storage.ts') || specifier.endsWith('/hotfix-host.ts'))return {url:${JSON.stringify(pathToFileURL(fixture).href)},shortCircuit:true};return next(specifier,context);}});`);
++    const activation = new URL('../src/main-symlink-activation.ts', import.meta.url).href;
++    const result = spawnSync(process.execPath, ['--import', pathToFileURL(hook).href, '--input-type=module', '-e',
++      `import {activateMainSymlinkHotfix} from ${JSON.stringify(activation)}; import {run} from ${JSON.stringify(pathToFileURL(fixture).href)}; await run(activateMainSymlinkHotfix);`],
++    { encoding: 'utf8', env: { ...process.env, HOME: root, RAF_QA_HOME: root } });
++    assert.equal(result.error, undefined);
++    assert.equal(result.status, 0, result.stderr);
++  });
++}
+diff --git a/test/main-slot-busy.test.ts b/test/main-slot-busy.test.ts
+index cb33d8c..1d19490 100644
+--- a/test/main-slot-busy.test.ts
++++ b/test/main-slot-busy.test.ts
+@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs';
+ import { join } from 'node:path';
+ import test from 'node:test';
+ import { ProductionMainSymlinkStorage } from '../src/main-symlink-storage.ts';
+-import { processStart } from '../src/hotfix-host.ts';
++import { locked, processStart } from '../src/hotfix-host.ts';
+ import type { VerifiedHotfix } from '../src/hotfix-activation.ts';
+ 
+ async function fixture(t: import('node:test').TestContext) {
+@@ -77,3 +77,34 @@ test('stale lease with reused PID does not block the inactive slot', async t =>
+   assert.equal(state.activationComplete, true);
+   assert.equal(await fs.readFile(path, 'utf8'), JSON.stringify(lease));
+ });
++
++test('publication preparation admits launch readers and serializes other publishers with fresh control state', async t => {
++  const f = await fixture(t);
++  const host = { orchestratorRoot: f.root, qaHome: join(f.root, 'qa'), environment: {}, sandboxExecutable: 'codex' };
++  await fs.writeFile(join(f.root, 'conf/flow.json'), JSON.stringify({ unitTests: { timeoutMs: 1200000 } }));
++  await fs.writeFile(join(f.root, 'conf/raf.json'), JSON.stringify({ runnerProtocols: {} }));
++  await fs.rm(f.control, { recursive: true });
++  const prepared = Promise.withResolvers<void>();
++  const finish = Promise.withResolvers<void>();
++  const first = f.storage.withPreparationLock(async () => {
++    prepared.resolve();
++    await finish.promise;
++  });
++  try {
++    await Promise.race([prepared.promise, first]);
++    await locked(host, async () => {
++      assert.equal((await fs.stat(join(f.control, 'activation.lock'))).isDirectory(), true);
++    });
++    let secondEntered = false;
++    const second = f.storage.withPublicationLock(async () => { secondEntered = true; });
++    await locked(host, async () => { assert.equal(secondEntered, false); });
++    finish.resolve();
++    await Promise.all([first, second]);
++    assert.equal(secondEntered, true);
++    await assert.rejects(fs.stat(join(f.control, 'activation.lock')), { code: 'ENOENT' });
++    await assert.rejects(fs.stat(join(f.control, 'raf-writer.lock')), { code: 'ENOENT' });
++  } finally {
++    finish.resolve();
++    await first.catch(() => {});
++  }
++});

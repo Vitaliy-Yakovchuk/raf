@@ -1,0 +1,66 @@
+diff --git a/src/production-runtime.ts b/src/production-runtime.ts
+index 5dc5202..8dcf1d0 100644
+--- a/src/production-runtime.ts
++++ b/src/production-runtime.ts
+@@ -145,7 +145,7 @@ async function registeredBranchDirectory(orchestratorRoot: string, confRoot: str
+   const candidate = resolve(root, relative(orchestratorRoot, cwd));
+   if (await real(candidate) !== candidate || await real(cwd) !== candidate) return false;
+   if (candidate === root) {
+-    if (!task || !['spec', 'design'].includes(task.type) || task.project !== 'orchestrator' || !text(task.branch) || projects?.projects?.orchestrator?.path !== '.') return false;
++    if (!task || task.project !== 'orchestrator' || !text(task.branch) || projects?.projects?.orchestrator?.path !== '.') return false;
+     const route = await resolveWorkspaceRoute({ root, project: task.project, branch: task.branch }, projects, createWorkspacePorts());
+     return route.ok && route.cwd === candidate;
+   }
+@@ -153,7 +153,7 @@ async function registeredBranchDirectory(orchestratorRoot: string, confRoot: str
+ }
+ async function runnerWorkspaceUntrusted(request: { cwd: string; tmpRoot: string; runId: string }, runner: string, answered = false): Promise<never> {
+   const root = request.cwd;
+-  const answer = answered ? 'the prompt stayed after the protocol navigation keys' : 'raf answers it only for a registered branch directory or a verified spec/design Orchestrator root from conf/projects.json';
++  const answer = answered ? 'the prompt stayed after the protocol navigation keys' : 'raf answers it only for a registered branch directory or a verified Orchestrator project root from conf/projects.json';
+   const reason = `RUNNER_WORKSPACE_UNTRUSTED: runner ${runner} asks to trust workspace ${request.cwd}; ${answer}; raf does not edit CLI configuration`;
+   const failure = { code: 'RUNNER_WORKSPACE_UNTRUSTED', reason, found: { cwd: request.cwd, runner }, remediation: [`Запускайте агента з каталогу гілки з conf/projects.json branchPaths; інший каталог ${root} власник довіряє вручну в діалозі ${runner} CLI.`] };
+   await fs.writeFile(launchFailurePath(request.tmpRoot, request.runId), JSON.stringify(failure), { mode: 0o600, flag: 'wx' }).catch(() => undefined);
+diff --git a/test/workspace-trust.test.ts b/test/workspace-trust.test.ts
+index 2278868..82f95d9 100644
+--- a/test/workspace-trust.test.ts
++++ b/test/workspace-trust.test.ts
+@@ -129,7 +129,7 @@ process.stdin.on('data', data => {
+ setTimeout(() => process.exit(91), 20000);
+ `;
+ 
+-async function trustFixture(t: TestContext, runner: Runner, placement: Placement, sticky = false, rootTask?: 'spec' | 'design') {
++async function trustFixture(t: TestContext, runner: Runner, placement: Placement, sticky = false, rootTask?: 'spec' | 'design' | 'test-scaffold') {
+   const f = await fixture(t, { productionQa: true, externalHome: rootTask !== undefined, tasks: rootTask ? 2 : 1 });
+   const parameters = rootTask ? { ...f.params, type: rootTask, phase: rootTask, project: 'orchestrator' } : f.params;
+   if (rootTask) {
+@@ -157,7 +157,7 @@ async function trustFixture(t: TestContext, runner: Runner, placement: Placement
+   }
+   const base = configured(runner);
+   const settings: ProtocolSettings = { ...base, timeouts: { ...base.timeouts, startupMs: 5000, transitionMs: 5000, overallMs: 15000, pollMs: 30 } };
+-  await writeFile(join(f.confRoot, 'raf.json'), JSON.stringify({ ...conf, state: { fileName: 'isolated.sqlite' }, commandTiming: configuration.commandTiming, runnerProtocols: [settings] }));
++  await writeFile(join(f.confRoot, 'raf.json'), JSON.stringify({ ...conf, state: { ...conf.state, fileName: 'isolated.sqlite' }, commandTiming: configuration.commandTiming, runnerProtocols: [settings] }));
+   await writeFile(join(f.confRoot, 'models.json'), JSON.stringify(configuration.models));
+   f.store.initializeRunners(configuration.models.runners);
+   const cliConfigs = { [join(f.home, '.claude.json')]: '{"projects":{}}\n', [join(f.home, '.codex', 'config.toml')]: '# fixture codex config\n' };
+@@ -372,6 +372,21 @@ for (const runner of ['codex', 'claude'] as const) {
+   }
+ }
+ 
++test('[workspace-trust] branchless Orchestrator test-scaffold starts after Codex trust confirmation', { timeout: z12Timeout }, async t => {
++  const f = await trustFixture(t, 'codex', 'registered', false, 'test-scaffold');
++  assert.equal(f.derived.activity.cwd, f.root);
++  const started = await f.launch();
++  const accepted = JSON.parse(await readFile(f.paths.accepted, 'utf8'));
++  assert.equal(accepted.brief, f.request.brief);
++  assert.equal(started.identity.pid, Number(await readFile(f.paths.pid, 'utf8')));
++  assert.equal(f.session()?.state, 'running');
++  const navigation = f.settings.navigation.find(row => row.state === 'workspace_trust_required');
++  assert.ok(navigation);
++  const answered = (await f.inputs()).filter(row => row.trusting).map(row => row.data).join('');
++  assert.equal(answered, navigation.keys.map(key => key === 'Enter' ? '\r' : key).join(''));
++  await f.configsUnchanged();
++});
++
+ for (const runner of ['codex', 'claude'] as const) {
+   test(`[workspace-trust] ${runner}: registered branch directory — raf confirms the trust prompt with protocol navigation keys and the launch continues`, async t => {
+     const f = await trustFixture(t, runner, 'registered');

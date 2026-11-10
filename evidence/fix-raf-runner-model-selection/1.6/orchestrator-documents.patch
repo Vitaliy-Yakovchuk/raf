@@ -1,0 +1,14 @@
+diff --git a/openspec/changes/fix-raf-runner-model-selection/tasks.md b/openspec/changes/fix-raf-runner-model-selection/tasks.md
+index 14b8697963..d538e521be 100644
+--- a/openspec/changes/fix-raf-runner-model-selection/tasks.md
++++ b/openspec/changes/fix-raf-runner-model-selection/tasks.md
+@@ -38,3 +38,9 @@ Unit-група `fix-raf-runner-model-selection/production-entry`, профіл
+ Unit-група `fix-raf-runner-model-selection/ram-admission`, профіль `node`, відбір `test/launch-state.test.ts test/resource-admission.test.ts`. Первинна перевірка: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/ram-admission --files test/launch-state.test.ts test/resource-admission.test.ts`; підтвердження виправлення — той самий відбір із `--phase hotfix`. Політика: core/process/unit-test-runs.
+ 
+ Аудит 1.5: початковий run `c8d96cf5-cce8-4eb3-8777-764baa5d5382` — обидва нові сценарії дев’яти observed running агентів (normal/critical) passed без production-змін; група assertions-failed через два сторонні CPU-тести з hardcoded порогами. Mac `76efb1ae90112096e7ba82660cab260f5a8aa2d0` містить те саме виключення observed running резервів; для переданих чотирьох агентів process і observation.identity збігаються. Подвійний облік і застарілий код Mac не доведені; потрібні фактичні resource observer results та waiting admission/reasons. Пункт залишається відкритим. Докази: `raf-hotfix/evidence/fix-raf-runner-model-selection/1.5/audit.json`, незмінений `initial.TestRunResult.json`, обидва Mac-знімки.
++
++### Перевірка 1.6
++
++Unit-група `fix-raf-runner-model-selection/workspace-trust`, профіль `node`, відбір `test/workspace-trust.test.ts`. RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/workspace-trust --files test/workspace-trust.test.ts`; GREEN — та сама команда з `--phase hotfix`. Докази: `raf-hotfix/evidence/fix-raf-runner-model-selection/1.6/`.
++
++Результат 1.6: RED `3b23ef33-d0f6-42d2-ad7c-4dbd5b91f16b` — новий test-scaffold сценарій падає `RUNNER_WORKSPACE_UNTRUSTED`; hotfix `141be21a-7332-491f-8a60-005e82ab8d9b` — новий сценарій passed, 38 passed, 16 незмінних baseline failures, outcome `assertions-failed`, cleanup complete, timeout/unexecuted/unknown відсутні. Повного GREEN немає; потрібне рішення main щодо сторонніх падінь. Повні результати й читабельність: `raf-hotfix/evidence/fix-raf-runner-model-selection/1.6/summary.json`.

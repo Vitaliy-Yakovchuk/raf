@@ -1,0 +1,34 @@
+RAF test run: for a long run, use wait/write_stdin with yield_time_ms >=600000; avoid repeated short polls.
+Warning: conf/test-runs.json#/projects/raf/profiles/node-integration: duplicate inventory membership test/resource-wait-service-stop-host.test.ts; entry skipped
+Warning: conf/test-runs.json#/projects/raf/groups/adopt-ub-mode-quality-gates~1quality-transport-runtime: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-worker-sqlite-integration: duplicate inventory membership worker/src/payment-access-agent-tests/stripe-recorded.test.ts; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-app-navigation-integration: duplicate inventory membership app/src/journeys/two-factor.test.tsx; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/prod-storage-eu~1d1-remote-rehearsal: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/fix-etchly-b11-chat-unresolved~1unnamed-failure: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/add-volunteer-invites~1invite-form: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/redesign-course-closing~1app-integration: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/rebuild-knowledge-model-from-concept-base~1frozen-1004-sqlite: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/import-mcp-materials~1sqlite: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/rebuild-knowledge-model-from-concept-base~1module-context-5.2-sqlite: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/rebuild-knowledge-model-from-concept-base~1question-context-5.3-acceptance: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/rebuild-knowledge-model-from-concept-base~1trace-90.57-sqlite: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/rebuild-knowledge-model-from-concept-base~1retrieval-90.70-sqlite: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/rebuild-knowledge-model-from-concept-base~1remainder-90.74-integration: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/rebuild-knowledge-model-from-concept-base~1prompts-4.3: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/rebuild-knowledge-model-from-concept-base~1prompts-native-4.3: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/widen-shard-with-region~1worker-sqlite: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/unify-shared-page-on-server~1reader-removal-integration: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/account-menu-public-pages~1account-navigation: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/add-open-topic-library~1I-library-sqlite: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/add-open-topic-library~1I-library-app: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/route-registration-to-regional-shards~1prod-cloudflare-4-2-rehearsal: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/limit-db-rows-read-per-query~1etchly-sql-regressions: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/limit-db-rows-read-per-query~1etchly-record-rest-integration/files: group file must belong to profile inventory: worker/src/platform/migration-record-rest.integration.test.ts; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/limit-db-rows-read-per-query~1etchly-b-semantics: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/speed-up-etchly-post-login-load~1qa-observation-unit/files: group file must belong to profile inventory: scripts/post-login-qa-observation.test.mjs; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/remove-artificial-workspace-restrictions~1etchly-deploy-build: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/fix-etchly-owner-bugs-2026-11-08~1code-typography: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/fix-etchly-dev1-chats-and-slow-reload~1concept-import-legacy-removal-sqlite: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/endpoint-row-budgets~1etchly-admin-prompts: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/stitchly/groups/improve-stitchly-ui-ux~1qa-row-budgets/files: group file must belong to profile inventory: worker/src/qa-thread-budget.test.ts; entry skipped
+RAF test run result: /home/dev/.raf/tmp/62974a81-c9bc-4647-900e-ff80f5e8cfe8/test-run-094be93b-61da-4909-afc0-0f68467418de.json

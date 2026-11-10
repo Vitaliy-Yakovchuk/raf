@@ -1,0 +1,285 @@
+{
+  "assignment": "fix-raf-cli-live-latency:1.1.33",
+  "rootCause": {
+    "attemptC": "conf/briefs/runners/codex.md modified at 2026-11-10 06:24:06.829123640Z between passed regression post-check 06:24:03.662184192Z and runtime-import pre-check failure 06:24:08.120227021Z; runtime-import executed=false. Configuration input change, not temporary-storage mutation. Orchestrator commit 6f57c6ea464bd67df18f356261408d9307463bef records runner brief edit.",
+    "attemptB": "activation-failed-b.log reports fingerprint changed after verify; exact file mutation not independently recoverable from that log. Covered separately by stale-proof CLI regression."
+  },
+  "mainDecision": "main explicitly instructed automatic fresh verify, up to three total attempts, including changes between verify and activate; messages delivered in this session.",
+  "implementation": "Retain exact verification request and cumulative attempt count in verified evidence; retry changed source/config fingerprint under writer lock with fresh snapshot and all gates. activate-hotfix.ts retries stale proof with remaining shared budget. Existing registry integrity, ordinary gate failures, live state protection and MAIN_SLOT_BUSY handling retained.",
+  "runs": [
+    {
+      "name": "red",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/activation-retry --files test/hotfix-activation-retry.test.ts",
+      "workspaceHead": "3b844004f9b9dba5b0b608f2515aaff9f04c4256",
+      "workspaceChanges": [
+        "test/hotfix-activation-retry.test.ts"
+      ],
+      "result": "evidence/frcll-1-1-33/red.TestRunResult.json",
+      "cli": "evidence/frcll-1-1-33/red-cli.json",
+      "runId": "15596a62-7f23-4530-817f-74519b95540f",
+      "selection": {
+        "files": [
+          "test/hotfix-activation-retry.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/hotfix-activation-retry.test.ts",
+          "name": "[hotfix-retry] once: configuration churn requires fresh gates, with at most three attempts"
+        },
+        {
+          "file": "test/hotfix-activation-retry.test.ts",
+          "name": "[hotfix-retry] always: configuration churn requires fresh gates, with at most three attempts"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "passedCount": 1
+    },
+    {
+      "name": "green1",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/activation-retry",
+      "workspaceHead": "3b844004f9b9dba5b0b608f2515aaff9f04c4256",
+      "workspaceChanges": [
+        "test/hotfix-activation-retry.test.ts",
+        "src/hotfix-activation.ts"
+      ],
+      "result": "evidence/frcll-1-1-33/green1.TestRunResult.json",
+      "cli": "evidence/frcll-1-1-33/green1-cli.json",
+      "runId": "4d4e81bb-a60a-4463-a634-81df6e76eb4a",
+      "selection": {
+        "files": [
+          "test/hotfix-activation-retry.test.ts",
+          "test/hotfix-activation-conf-churn.test.ts",
+          "test/hotfix-activation.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/hotfix-activation-retry.test.ts",
+          "name": "[hotfix-retry] once: configuration churn requires fresh gates, with at most three attempts"
+        },
+        {
+          "file": "test/hotfix-activation-retry.test.ts",
+          "name": "[hotfix-retry] always: configuration churn requires fresh gates, with at most three attempts"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "fix-implementation",
+      "passedCount": 17
+    },
+    {
+      "name": "green2",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/activation-retry --files test/hotfix-activation-retry.test.ts",
+      "workspaceHead": "3b844004f9b9dba5b0b608f2515aaff9f04c4256",
+      "workspaceChanges": [
+        "test/hotfix-activation-retry.test.ts",
+        "src/hotfix-activation.ts"
+      ],
+      "result": "evidence/frcll-1-1-33/green2.TestRunResult.json",
+      "cli": "evidence/frcll-1-1-33/green2-cli.json",
+      "runId": "0139abe1-319d-4554-98c9-520fb1596783",
+      "selection": {
+        "files": [
+          "test/hotfix-activation-retry.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "exitCode": 0,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "passedCount": 3
+    },
+    {
+      "name": "red2",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/activation-retry --files test/hotfix-activation-retry.test.ts",
+      "workspaceHead": "3b844004f9b9dba5b0b608f2515aaff9f04c4256",
+      "workspaceChanges": [
+        "test/hotfix-activation-retry.test.ts",
+        "src/hotfix-activation.ts"
+      ],
+      "result": "evidence/frcll-1-1-33/red2.TestRunResult.json",
+      "cli": "evidence/frcll-1-1-33/red2-cli.json",
+      "runId": "1fcb2bb8-337d-4bbc-bf16-df37b58a781c",
+      "selection": {
+        "files": [
+          "test/hotfix-activation-retry.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/hotfix-activation-retry.test.ts",
+          "name": "[hotfix-retry] activation script repeats verify after a stale proof: third-attempt-succeeds"
+        },
+        {
+          "file": "test/hotfix-activation-retry.test.ts",
+          "name": "[hotfix-retry] activation script repeats verify after a stale proof: budget-exhausted"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "passedCount": 3
+    },
+    {
+      "name": "green3",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/activation-retry --files test/hotfix-activation-retry.test.ts",
+      "workspaceHead": "3b844004f9b9dba5b0b608f2515aaff9f04c4256",
+      "workspaceChanges": [
+        "test/hotfix-activation-retry.test.ts",
+        "src/hotfix-activation.ts",
+        "scripts/activate-hotfix.ts"
+      ],
+      "result": "evidence/frcll-1-1-33/green3.TestRunResult.json",
+      "cli": "evidence/frcll-1-1-33/green3-cli.json",
+      "runId": "162cdf05-c757-4d8b-b8ff-b8c80bda88d9",
+      "selection": {
+        "files": [
+          "test/hotfix-activation-retry.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "exitCode": 0,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "passedCount": 5
+    },
+    {
+      "name": "green4",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/activation-retry",
+      "workspaceHead": "3b844004f9b9dba5b0b608f2515aaff9f04c4256",
+      "workspaceChanges": [
+        "test/hotfix-activation-retry.test.ts",
+        "src/hotfix-activation.ts",
+        "scripts/activate-hotfix.ts"
+      ],
+      "result": "evidence/frcll-1-1-33/green4.TestRunResult.json",
+      "cli": "evidence/frcll-1-1-33/green4-cli.json",
+      "runId": "4a4034b7-7ab2-4345-b150-39eb582a4459",
+      "selection": {
+        "files": [
+          "test/hotfix-activation-retry.test.ts",
+          "test/hotfix-activation-conf-churn.test.ts",
+          "test/hotfix-activation.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "exitCode": 0,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "passedCount": 21
+    }
+  ],
+  "testCorrection": "green1: test compared deliberately changed conf to original. Corrected expectation to exact original plus intended newlines, preserving live code/ref/index assertions. red and red2 are assertion failures, not setup failures.",
+  "stderr": "Initial RED stderr truncated by tool; available result-path excerpt is marked in red.stderr. Complete unmodified TestRunResult retained for every run; subsequent stderr and CLI status retained separately.",
+  "readability": {
+    "baseCommit": "3b844004f9b9dba5b0b608f2515aaff9f04c4256",
+    "reviewedRevision": "base plus tested-code.patch",
+    "components": [
+      "src/hotfix-activation.ts",
+      "scripts/activate-hotfix.ts",
+      "test/hotfix-activation-retry.test.ts"
+    ],
+    "conclusion": "Explicit one-attempt verifier separated from bounded retry coordination. Typed fingerprint-change error preserves cause; integrity errors and ordinary gate errors do not retry. Exact request and cumulative attempt count make script retry flow explicit. No fingerprint exclusions, new timeout, unrelated refactor or visible status added. Existing 16 activation/conf-churn tests plus 5 targeted scenarios passed; git diff --check passed."
+  },
+  "activation": "Only isolated fixture activation performed; main activates live candidate.",
+  "archive": "Not applicable: task 1.1 remains open.",
+  "rootDocumentCommit": {
+    "command": "git -C /srv/dev/work/orchestrator commit --only -m docs(raf):record-activation-retry-regression-evidence -- openspec/changes/fix-raf-cli-live-latency/tasks.md",
+    "exitCode": 128,
+    "stderr": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+    "patch": "evidence/frcll-1-1-33/tasks.patch",
+    "writtenInPlace": true,
+    "mainHandoffReceipt": {
+      "accepted": true,
+      "receiptId": "e8a56f37-6260-4279-bb3e-7e905fd83f49"
+    }
+  },
+  "registryHandoff": {
+    "writtenInPlace": true,
+    "project": "raf",
+    "unitFiles": [
+      "test/hotfix-activation-retry.test.ts"
+    ],
+    "groups": {
+      "fix-raf-cli-live-latency/activation-retry": {
+        "profileId": "node",
+        "files": [
+          "test/hotfix-activation-retry.test.ts",
+          "test/hotfix-activation-conf-churn.test.ts",
+          "test/hotfix-activation.test.ts"
+        ]
+      }
+    },
+    "mainCommitsRegistry": true,
+    "receipt": {
+      "accepted": true,
+      "receiptId": "c1f592c0-dc82-498a-8ad6-103b8c73db0a"
+    }
+  },
+  "mainDecisionQuotes": [
+    "Рішення main: активація при зміні fingerprint має автоматично повторити перевірку на новому знімку (обмежено, напр. до 3 разів) замість падіння — це і є «повторна перевірка» з контракту. Зроби це test-first.",
+    "Так, b теж у 1.1.33 (рішення main): інакше активація при постійних змінах conf так і падатиме. Зроби так, щоб зміна fingerprint між verify і activate призводила до повторного verify+activate (той самий ліміт 3), test-first; оновлюй скрипт/activate-hotfix.ts як потрібно, контракт повторної перевірки зберігається."
+  ],
+  "commitPortInitialRefusal": {
+    "exitCode": 1,
+    "stderr": "Explicit hotfix file paths required",
+    "remediation": "Retry using individual owned file paths; no directory argument."
+  }
+}

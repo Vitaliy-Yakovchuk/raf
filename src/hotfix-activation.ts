@@ -56,6 +56,8 @@ export interface HotfixSealedSnapshot {
 }
 
 export interface VerifiedHotfix {
+  verificationRequest?: HotfixVerificationRequest;
+  verificationAttempts?: number;
   workspace: HotfixWorkspace;
   snapshot?: HotfixSealedSnapshot;
   commit: string;
@@ -184,67 +186,82 @@ function sameRegistryDigest(recorded: readonly HotfixSnapshotFile[], current: re
   return expected.length > 0 && actual.length === expected.length && actual.every(file => file.sha256 === expected[0].sha256) && expected.every(file => file.sha256 === expected[0].sha256);
 }
 
+export class HotfixSnapshotChangedError extends Error {
+  constructor() { super('Hotfix snapshot fingerprint changed'); }
+}
+
 async function checkSnapshot(host: HotfixHost, workspace: HotfixWorkspace, snapshot: HotfixSealedSnapshot): Promise<void> {
   await validateReleaseWorkspace(host, workspace, snapshot.source ?? 'hotfix', snapshot.sourceWorkspace);
   if (snapshot.root !== workspace.cwd || snapshot.configurationRoot !== host.orchestratorRoot || snapshot.sourceCwd !== workspace.cwd) throw new Error('Snapshot ownership mismatch');
   const recordedRegistry = snapshot.configuration.some(file => file.path === sealedRegistryPath);
   if (recordedRegistry && !snapshot.sealedConfigurationRoot) throw new Error('Hotfix snapshot fingerprint changed');
   const identity = await sourceIdentity(host, workspace, snapshot.source, snapshot.sourceWorkspace, snapshot.sealedConfigurationRoot);
-  if (identity.fingerprint !== snapshot.fingerprint) throw new Error('Hotfix snapshot fingerprint changed');
+  if (identity.fingerprint !== snapshot.fingerprint) throw new HotfixSnapshotChangedError();
   if (recordedRegistry && !sameRegistryDigest(snapshot.configuration, identity.configuration)) throw new Error('Hotfix snapshot fingerprint changed');
   if (snapshot.sourceWorkspace && (await sourceIdentity(host, snapshot.sourceWorkspace, snapshot.source, undefined, snapshot.sealedConfigurationRoot)).fingerprint !== snapshot.fingerprint) throw new Error('Release source fingerprint changed');
 }
 
-export async function verifyHotfixCandidate(host: HotfixHost, request: HotfixVerificationRequest): Promise<VerifiedHotfix> {
-  const workspace = request.workspace;
-  return withReleaseWriter(host, workspace, request.source ?? 'hotfix', async () => {
-    const snapshot = await captureHotfixSnapshot(host, workspace, { source: request.source, sourceWorkspace: request.sourceWorkspace });
-    const route = await validateReleaseWorkspace(host, workspace, request.source ?? "hotfix", request.sourceWorkspace);
-    const evidenceRoot = join(route.control, 'verification', workspace.runId, randomUUID());
-    const qaRoot = host.orchestratorRoot;
-    const qaMain = workspace.cwd;
-    const environment: NodeJS.ProcessEnv = { RAF_ORCHESTRATOR_ROOT: qaRoot, RAF_MAIN_PATH: qaMain };
-    if (snapshot.sealedConfigurationRoot) environment.RAF_SEALED_CONFIGURATION_ROOT = snapshot.sealedConfigurationRoot;
-    const cli = [process.execPath, join(qaMain, 'bin/raf.ts')];
-    const specifications: { name: HotfixGateName; argv: readonly string[] }[] = [
-      { name: 'build', argv: ['npm', 'run', 'build'] },
-      { name: 'regression', argv: [request.regression.executable, ...request.regression.args] },
-      { name: 'runtime-import', argv: [process.execPath, '--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(join(qaMain, 'src/production-entry.ts')).href)});await import(${JSON.stringify(pathToFileURL(join(qaMain, 'src/production-runtime.ts')).href)})`] },
-      { name: 'help', argv: [...cli, 'help'] },
-      { name: 'agent-ps', argv: [...cli, 'agent', 'ps'] },
-      { name: 'agent-message', argv: [process.execPath, join(qaMain, 'scripts/hotfix-message-smoke.ts'), '--text', request.message] },
-      { name: 'service-start', argv: [...cli, 'service', 'start'] },
-      { name: 'service-ready', argv: [...cli, 'service', 'status'] },
-      { name: 'service-status', argv: [...cli, 'service', 'status'] },
-      { name: 'service-stop', argv: [...cli, 'service', 'stop'] },
-    ];
-    const gates: HotfixGateEvidence[] = [];
-    let primary: unknown;
-    for (const specification of specifications) {
-      if (primary && specification.name !== 'service-stop') continue;
-      let result: Awaited<ReturnType<typeof command>> | undefined;
-      let verificationError: string | undefined;
-      try {
-        if (specification.name !== 'service-stop') {
-          await checkSnapshot(host, workspace, snapshot);
-        }
-        result = await command(host, snapshot.root, specification.argv[0], specification.argv.slice(1), environment);
-        if (['service-ready', 'service-status'].includes(specification.name) && result.code === 0 && JSON.parse(result.stdout).state !== 'ready') throw new Error('Service is not ready');
-        await checkSnapshot(host, workspace, snapshot);
-      } catch (error) {
-        verificationError = String(error);
+export async function verifyHotfixCandidate(host: HotfixHost, request: HotfixVerificationRequest, completedAttempts = 0): Promise<VerifiedHotfix> {
+  return withReleaseWriter(host, request.workspace, request.source ?? 'hotfix', async () => {
+    for (let attempt = completedAttempts + 1; ; attempt++) {
+      try { return await verifyHotfixSnapshot(host, request, attempt); }
+      catch (error) {
+        const changed = error instanceof HotfixSnapshotChangedError || error instanceof Error && error.cause instanceof HotfixSnapshotChangedError;
+        if (!changed || attempt === 3) throw error;
       }
-      const logPath = join(evidenceRoot, specification.name + '.json');
-      await durable(logPath, { ...(result ?? { code: null, signal: null, stdout: '', stderr: '' }), executed: result !== undefined, verificationError });
-      gates.push({ name: specification.name, status: verificationError ? 'failed' : result?.code === 0 ? 'passed' : result?.signal ? 'timeout' : 'failed', code: result?.code ?? null, command: specification.argv, cwd: snapshot.root, home: host.qaHome, commit: snapshot.commit, fingerprint: snapshot.fingerprint, logPath });
-      if ((verificationError || result?.code !== 0) && !primary) primary = new Error('Hotfix gate ' + specification.name + ' failed: ' + (verificationError ?? result?.stderr));
     }
-    if (primary) throw primary;
-    await checkSnapshot(host, workspace, snapshot);
-    const verified: VerifiedHotfix = { workspace, snapshot, commit: snapshot.commit, tree: snapshot.tree, fingerprint: snapshot.fingerprint, files: snapshot.files, configuration: snapshot.configuration, gates, evidencePath: join(evidenceRoot, 'verified.json') };
-    await durable(verified.evidencePath, verified);
-    return verified;
   }, request.sourceWorkspace);
+}
+
+async function verifyHotfixSnapshot(host: HotfixHost, request: HotfixVerificationRequest, attempt: number): Promise<VerifiedHotfix> {
+  const workspace = request.workspace;
+  const snapshot = await captureHotfixSnapshot(host, workspace, { source: request.source, sourceWorkspace: request.sourceWorkspace });
+  const route = await validateReleaseWorkspace(host, workspace, request.source ?? "hotfix", request.sourceWorkspace);
+  const evidenceRoot = join(route.control, 'verification', workspace.runId, randomUUID());
+  const qaRoot = host.orchestratorRoot;
+  const qaMain = workspace.cwd;
+  const environment: NodeJS.ProcessEnv = { RAF_ORCHESTRATOR_ROOT: qaRoot, RAF_MAIN_PATH: qaMain };
+  if (snapshot.sealedConfigurationRoot) environment.RAF_SEALED_CONFIGURATION_ROOT = snapshot.sealedConfigurationRoot;
+  const cli = [process.execPath, join(qaMain, 'bin/raf.ts')];
+  const specifications: { name: HotfixGateName; argv: readonly string[] }[] = [
+    { name: 'build', argv: ['npm', 'run', 'build'] },
+    { name: 'regression', argv: [request.regression.executable, ...request.regression.args] },
+    { name: 'runtime-import', argv: [process.execPath, '--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(join(qaMain, 'src/production-entry.ts')).href)});await import(${JSON.stringify(pathToFileURL(join(qaMain, 'src/production-runtime.ts')).href)})`] },
+    { name: 'help', argv: [...cli, 'help'] },
+    { name: 'agent-ps', argv: [...cli, 'agent', 'ps'] },
+    { name: 'agent-message', argv: [process.execPath, join(qaMain, 'scripts/hotfix-message-smoke.ts'), '--text', request.message] },
+    { name: 'service-start', argv: [...cli, 'service', 'start'] },
+    { name: 'service-ready', argv: [...cli, 'service', 'status'] },
+    { name: 'service-status', argv: [...cli, 'service', 'status'] },
+    { name: 'service-stop', argv: [...cli, 'service', 'stop'] },
+  ];
+  const gates: HotfixGateEvidence[] = [];
+  let primary: unknown;
+  for (const specification of specifications) {
+    if (primary && specification.name !== 'service-stop') continue;
+    let result: Awaited<ReturnType<typeof command>> | undefined;
+    let verificationError: string | undefined;
+    try {
+      if (specification.name !== 'service-stop') {
+        await checkSnapshot(host, workspace, snapshot);
+      }
+      result = await command(host, snapshot.root, specification.argv[0], specification.argv.slice(1), environment);
+      if (['service-ready', 'service-status'].includes(specification.name) && result.code === 0 && JSON.parse(result.stdout).state !== 'ready') throw new Error('Service is not ready');
+      await checkSnapshot(host, workspace, snapshot);
+    } catch (error) {
+      verificationError = String(error);
+      if (!primary) primary = new Error('Hotfix gate ' + specification.name + ' failed: ' + verificationError, { cause: error });
+    }
+    const logPath = join(evidenceRoot, specification.name + '.json');
+    await durable(logPath, { ...(result ?? { code: null, signal: null, stdout: '', stderr: '' }), executed: result !== undefined, verificationError });
+    gates.push({ name: specification.name, status: verificationError ? 'failed' : result?.code === 0 ? 'passed' : result?.signal ? 'timeout' : 'failed', code: result?.code ?? null, command: specification.argv, cwd: snapshot.root, home: host.qaHome, commit: snapshot.commit, fingerprint: snapshot.fingerprint, logPath });
+    if ((verificationError || result?.code !== 0) && !primary) primary = new Error('Hotfix gate ' + specification.name + ' failed: ' + (verificationError ?? result?.stderr));
+  }
+  if (primary) throw primary;
+  await checkSnapshot(host, workspace, snapshot);
+  const verified: VerifiedHotfix = { verificationRequest: request, verificationAttempts: attempt, workspace, snapshot, commit: snapshot.commit, tree: snapshot.tree, fingerprint: snapshot.fingerprint, files: snapshot.files, configuration: snapshot.configuration, gates, evidencePath: join(evidenceRoot, 'verified.json') };
+  await durable(verified.evidencePath, verified);
+  return verified;
 }
 
 async function checkCandidate(host: HotfixHost, candidate: VerifiedHotfix) {
@@ -254,9 +271,9 @@ async function checkCandidate(host: HotfixHost, candidate: VerifiedHotfix) {
   if (candidate.commit !== candidate.snapshot.commit || candidate.tree !== candidate.snapshot.tree || candidate.fingerprint !== candidate.snapshot.fingerprint || JSON.stringify(candidate.files) !== JSON.stringify(candidate.snapshot.files) || JSON.stringify(candidate.configuration) !== JSON.stringify(candidate.snapshot.configuration)) throw new Error('Hotfix candidate snapshot mismatch');
   if (gateNames.some(name => !candidate.gates.some(gate => gate.name === name && gate.status === 'passed' && gate.code === 0 && gate.fingerprint === candidate.fingerprint && gate.commit === candidate.commit && gate.home === host.qaHome && gate.cwd === candidate.snapshot!.root))) throw new Error('Hotfix gates are incomplete');
   for (const gate of candidate.gates) {
-    if (gate.logPath !== join(dirname(candidate.evidencePath), gate.name + '.json')) throw new Error('Hotfix gate log ownership changed');
-    const log = await json(gate.logPath);
-    if (log.code !== 0 || !log.executed || log.verificationError) throw new Error('Hotfix gate log changed');
+  if (gate.logPath !== join(dirname(candidate.evidencePath), gate.name + '.json')) throw new Error('Hotfix gate log ownership changed');
+  const log = await json(gate.logPath);
+  if (log.code !== 0 || !log.executed || log.verificationError) throw new Error('Hotfix gate log changed');
   }
   return route;
 }
@@ -289,8 +306,8 @@ async function publishHotfixSnapshot(host: HotfixHost, candidate: VerifiedHotfix
   const generationRoot = publication.generationRoot ?? publication.preparedDirectory;
   const smoke = await mainSmoke(host, generationRoot);
   if (smoke.code !== 0) {
-    await publication.rollback?.();
-    throw new Error('Activated main smoke failed: ' + smoke.stderr);
+  await publication.rollback?.();
+  throw new Error('Activated main smoke failed: ' + smoke.stderr);
   }
   await checkpoint('after-smoke');
   await publication.activated?.();

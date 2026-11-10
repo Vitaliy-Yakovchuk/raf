@@ -353,8 +353,8 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
     if (!flowBytes.equals(readFileSync(join(root, 'conf/flow.json')))) throw Object.assign(new Error('Flow configuration changed while reading'), { code: 'CONFIGURATION_INVALID' });
     const integrationTests = JSON.parse(flowBytes.toString('utf8')).integrationTests;
     const phases = constants.agentPhases.map((p: any) => p.id);
-    config = validateTestRunConfig(read('test-runs.json'), phases, policy, integrationTests);
     const args = parseTestRunArgs(argv);
+    config = validateTestRunConfig(read('test-runs.json'), phases, policy, integrationTests, args);
     request = { project: args.project, phase: args.phase ?? '', group: args.group };
     const projectConfiguration = read('projects.json');
     const projects = projectConfiguration.projects;
@@ -430,7 +430,7 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
           const bytes = Buffer.from(text);
           const previous = configuration.get('test-runs.json')!;
           if (previous.equals(bytes)) return;
-          const updated = validateTestRunConfig(value, phases, policy, integrationTests);
+          const updated = validateTestRunConfig(value, phases, policy, integrationTests, args);
           Object.assign(config!, updated);
           configuration.set('test-runs.json', bytes);
           runtimeConfigurationBytes.testRuns = bytes;

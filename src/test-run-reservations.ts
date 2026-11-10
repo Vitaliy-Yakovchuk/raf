@@ -130,7 +130,7 @@ export async function runResourceReservedTestRun(
   const updatePlan = async (environment: import('./test-runs.ts').TestRunEnvironment, group: TestRunGroup) => {
     if (!ports.configurationDependencies?.current) return;
     const { planTestRun, validateTestRunConfig } = await import('./test-runs.ts');
-    currentConfiguration = validateTestRunConfig(configInput, context.agentPhases, policy, context.integrationTests);
+    currentConfiguration = validateTestRunConfig(configInput, context.agentPhases, policy, context.integrationTests, request);
     const updated = planTestRun(request, currentConfiguration, context, environment);
     if ((updated.testKind ?? 'unit') !== group.testKind) fail('GROUP_PROFILE_MISMATCH');
     plan = updated;
@@ -209,7 +209,7 @@ export async function runResourceReservedTestRun(
             await recheckConfiguration('reservation');
             const refreshedEnvironment = await ports.preflight(context);
             const { planTestRun, validateTestRunConfig } = await import('./test-runs.ts');
-            const updated = planTestRun(request, validateTestRunConfig(configInput, context.agentPhases, policy, context.integrationTests), context, refreshedEnvironment);
+            const updated = planTestRun(request, validateTestRunConfig(configInput, context.agentPhases, policy, context.integrationTests, request), context, refreshedEnvironment);
             if (!ports.configurationDependencies?.current && !isDeepStrictEqual(plan, updated)) fail('TEST_RUN_PLAN_CHANGED');
             const routes = ports.resourceRoute?.branchPaths;
             if (routes && (!Object.values(routes).includes(refreshedEnvironment.canonicalWorkspace) ||
@@ -243,7 +243,7 @@ export async function runResourceReservedTestRun(
     preflight: async value => {
       const environment = await ports.preflight(value);
       const { planTestRun, validateTestRunConfig } = await import('./test-runs.ts');
-      plan = planTestRun(request, validateTestRunConfig(configInput, context.agentPhases, policy, context.integrationTests), context, environment);
+      plan = planTestRun(request, validateTestRunConfig(configInput, context.agentPhases, policy, context.integrationTests, request), context, environment);
       if (!ports.resourceRoute || !Object.values(ports.resourceRoute.branchPaths).includes(environment.canonicalWorkspace)) fail('WORKSPACE_MISMATCH', 'A trusted canonical resource route is required');
       requestedTier = ports.resourceRoute!.branchPaths.hotfix === environment.canonicalWorkspace ? 'hotfix' : 'normal';
       checkPending();

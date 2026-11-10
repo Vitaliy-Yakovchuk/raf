@@ -4,7 +4,7 @@ import type { QualityEvidence, QualityRequest } from './test-run-quality.ts';
 import { normalizeRunnerEvents, RunnerProtocol, type CanonicalRunnerEvent } from './test-run-protocol.ts';
 import type { StateAccessFailure, RecoveryDelivery } from './test-run-state-recovery.ts';
 import { profileFiles, profileTestKind, prepareTestRunProfile, testRunTimeoutPolicy, validateProfileInventories } from './test-run-integration-profiles.ts';
-import type { TestKind, TimeoutPolicy } from './test-run-integration-profiles.ts';
+import type { ProfileSelection, TestKind, TimeoutPolicy } from './test-run-integration-profiles.ts';
 import type { ResourceEstimateValues } from './resource-estimates.ts';
 import { TestRunDiagnostics, diagnosticConfigurationFailure, rejectTestRunConfiguration, validateDiagnosticLimits, validateRunTemporaryConfiguration } from './test-run-diagnostics.ts';
 import type { DiagnosticLimits, DiagnosticAttachment, InlineDiagnostic, DiagnosticEnvironmentSummary, RunTemporaryConfiguration, RunTemporaryReservation } from './test-run-diagnostics.ts';
@@ -304,11 +304,11 @@ export function parseTestRunArgs(argv: readonly string[]): ParsedTestRunArgs {
   return { ...params } as unknown as ParsedTestRunArgs;
 }
 
-export function validateTestRunConfig(config: unknown, phases: readonly string[], policy: UnitTestPolicy, integrationTests?: { timeoutMs: number }): TestRunConfig {
+export function validateTestRunConfig(config: unknown, phases: readonly string[], policy: UnitTestPolicy, integrationTests?: { timeoutMs: number }, selection?: ProfileSelection): TestRunConfig {
   const invalid = (field: string): never => rejectTestRunConfiguration(`CONFIGURATION_INVALID: ${field}`);
   if (!record(policy) || (['timeoutMs', 'optimizeAfterTimeouts', 'maxGroupTimeouts'] as const).some(key => !Number.isSafeInteger(policy[key]) || policy[key] <= 0) || policy.optimizeAfterTimeouts >= policy.maxGroupTimeouts) invalid('conf/flow.json#/unitTests');
   if (!record(config) || !record(config.phases) || !record(config.hints) || !record(config.projects)) return invalid('conf/test-runs.json');
-  const validated = validateProfileInventories(config, { unitTests: policy, integrationTests });
+  const validated = validateProfileInventories(config, { unitTests: policy, integrationTests }, selection);
   validateDiagnosticLimits(validated.diagnostics);
   validateRunTemporaryConfiguration(validated.temporaryArtifacts);
   for (const [id, value] of Object.entries(validated.hints)) if (!text(id) || !text(value)) invalid(`hints/${id}`);
@@ -457,7 +457,7 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
   };
   try {
     diagnostics = new TestRunDiagnostics((configInput as TestRunConfig)?.diagnostics, { workspace: context.workspace, qaHome: context.home, fixtureRoots: [] });
-    config = validateTestRunConfig(configInput, context.agentPhases, policy, context.integrationTests);
+    config = validateTestRunConfig(configInput, context.agentPhases, policy, context.integrationTests, request);
     const configuredProfile = config.projects[request.project]?.profiles[config.projects[request.project]?.groups[request.group]?.profileId];
     if (configuredProfile) { result.testKind = profileTestKind(configuredProfile); result.timeoutPolicy = testRunTimeoutPolicy(result.testKind, { unitTests: policy, integrationTests: context.integrationTests }); }
     environment = await ports.preflight(context);

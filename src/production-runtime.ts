@@ -33,7 +33,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { agentChannelReadOnlyPaths } from './main-switch-agent-launcher.ts';
 import { sharedLibraryReadOnlyPaths } from './shared-libs-sandbox.ts';
 import { describeHotfixWorktree, refreshHotfixWorktree, startHotfixCommitPort, type HotfixWorkspace } from './hotfix-worktree.ts';
-import { gitAllowed } from './git.ts';
+import { gitAllowed, readGitHead } from './git.ts';
 import { productionStateContext, stateContextEnvironment, stateFailure } from './state-migration-guard.ts';
 import { promises as fs, watch } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -147,7 +147,7 @@ async function registeredBranchDirectory(orchestratorRoot: string, confRoot: str
   if (candidate === root) {
     if (!task || task.project !== 'orchestrator' || !text(task.branch) || projects?.projects?.orchestrator?.path !== '.') return false;
     const route = await resolveWorkspaceRoute({ root, project: task.project, branch: task.branch }, projects, createWorkspacePorts());
-    return route.ok && route.cwd === candidate;
+    return route.ok && route.cwd === candidate && readGitHead(candidate).branch === task.branch;
   }
   return paths.some(path => resolve(root, path) === candidate);
 }

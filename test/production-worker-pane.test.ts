@@ -18,6 +18,8 @@ const doubles: Record<string, string> = {
   'node:os': `${bridge} export * from 'node:os'; export const platform = () => f().platform;`,
   'node:child_process': `${bridge} export * from 'node:child_process';
     export const execFileSync = (...args) => { f().getconfCalls.push(args); return '/var/folders/unit/T/\\n'; };`,
+  './run-temporary-storage.ts': `${bridge} export * from ${real('run-temporary-storage.ts')};
+    export const prepareAgentTemporaryDirectory = async () => f().temporaryDirectory;`,
   './shared-libs-sandbox.ts': `${bridge} export const sharedLibraryReadOnlyPaths = async () => f().protectedPaths;`,
   'node:fs': `${bridge} export * from 'node:fs'; import { promises as actual } from 'node:fs';
     export const promises = { ...actual,
@@ -121,6 +123,7 @@ async function fixture(t: TestContext, runner: 'codex' | 'claude', platform = 'l
     store: { sessionRepository: { transaction: (operation: (value: SessionTransaction) => unknown) => operation(tx) }, close: () => {} } as unknown as StateStore,
     lease: { owner: { runId, fence: 'unit-fence' } },
     calls: [] as AdapterCommand[], handshake: undefined as unknown,
+    temporaryDirectory: join(root, 'agent-temporary'),
     commandEnvironment: {
       RAF_CODEX_RESULTS: JSON.stringify({ path: join(context.tmpRoot, runId, 'results'), dev: 1, ino: 2 }),
       RAF_CODEX_PUBLICATION: JSON.stringify({ orchestratorRoot: root, homeDirectory: join(root, 'home'), runId, agentId: request.address }),
@@ -259,7 +262,7 @@ test('worker codex: the launched pane receives its prepared RAF command channel'
   const f = await fixture(t, 'codex');
   const launch = f.calls.find(command => command.args.includes('new-session'));
   assert.ok(launch, 'the production worker must launch a pane');
-  for (const [name, value] of Object.entries(f.commandEnvironment)) {
+  for (const [name, value] of Object.entries({ ...f.commandEnvironment, TMPDIR: f.temporaryDirectory, TMP: f.temporaryDirectory, npm_config_cache: join(f.temporaryDirectory, 'npm-cache') })) {
     const index = launch.args.indexOf(`${name}=${value}`);
     assert.ok(index > 0, `${name} must reach the pane that executes the trusted hook`);
     assert.equal(launch.args[index - 1], '-e', 'channel environment belongs to this tmux session');

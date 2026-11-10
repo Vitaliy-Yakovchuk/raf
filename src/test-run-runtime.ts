@@ -1,3 +1,4 @@
+import { runTemporaryEnvironment } from './run-temporary-storage.ts';
 import { createQualityRuntime } from './test-run-quality-runtime.ts';
 import { readGitHead } from './git.ts';
 import { iterateDatabaseTable, readDatabaseTable } from './database-table.ts';
@@ -37,7 +38,7 @@ import { runSandboxTestCommand } from './sandbox-test-run.ts';
 import { sandboxTestControlSnapshot } from './production-runtime.ts';
 import { productionStateContext, stateContextEnvironment, canonicalStatePath, type StateContext } from './state-migration-guard.ts';
 import { openStateStore } from './state-store.ts';
-import { prepareUnitTestState } from './test-run-unit-state.ts';
+import { prepareUnitTestState, cleanupUnitTestArtifacts } from './test-run-unit-state.ts';
 import { loadFlowPolicy } from './flow-policy.ts';
 import { planTestRun, parseTestRunArgs, validateTestRunConfig, cleanupClosedTestRunGroups, testRunFailureResult } from './test-runs.ts';
 import { cleanupTestProcessGroup, reconcileTestRunProcess } from './test-run-processes.ts';
@@ -196,7 +197,7 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
       const profile = Object.values(config.projects).flatMap(p => Object.values(p.profiles)).find(p => p.executable === command?.executable);
       return buildDiagnosticEnvironment({ executable: command?.executable ?? process.execPath, runtimeVersion: process.version, adapter: command?.environment.vitestBatches ? 'vitest-events' : profile?.resultAdapter ?? 'node-test-events', isolation: command?.argv.find(a => a.startsWith('--test-isolation='))?.split('=')[1] ?? 'process', configurationBytes: snapshot, tmpPath: command?.environment.TMPDIR ?? stateContext.tmpRoot, privateRunTmp: !!command?.environment.TMPDIR });
     },
-    prepareTemporary: (runId, context, save) => prepareRunTemporaryDirectory({ ...config.temporaryArtifacts, root: realpathSync(config.temporaryArtifacts.root) }, { runId, uid: process.getuid!(), qaHome: context.home, statePath: context.statePath, stateTmpPath: context.tmpPath, workspace: context.workspace, workingStatePath: join(context.operationalHome, '.raf') }, { ...temporaryPorts, saveReservation: save }).then(p => p.reservation),
+    prepareTemporary: (runId, context, save) => prepareRunTemporaryDirectory({ ...config.temporaryArtifacts, root: realpathSync(process.platform === 'linux' && config.temporaryArtifacts.root === '/tmp' ? dirname(stateContext.orchestratorRoot) : config.temporaryArtifacts.root) }, { runId, uid: process.getuid!(), qaHome: context.home, statePath: context.statePath, stateTmpPath: context.tmpPath, workspace: context.workspace, workingStatePath: join(context.operationalHome, '.raf') }, { ...temporaryPorts, saveReservation: save }).then(p => p.reservation),
     cleanupTemporary: (reservation, terminated) => cleanupRunTemporaryDirectory(reservation, terminated, temporaryPorts),
     state: { transaction: action => (state ??= sqliteTestRunState(getStore())).transaction(action) },
     clock: { now: Date.now, schedule: (deadline, callback) => { const timer = setTimeout(callback, Math.max(0, deadline - Date.now())); return () => clearTimeout(timer); } },
@@ -257,6 +258,8 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
           command.argv = [fileURLToPath(new URL('../scripts/test-run-vitest.ts', import.meta.url))];
         }
         let childEnvironment = environment;
+        const temporaryDirectory = command.environment.TMPDIR ?? environment.TMPDIR ?? stateContext.tmpRoot;
+        let temporaryEnvironment = runTemporaryEnvironment(temporaryDirectory);
         if (vitestProfile?.testKind === 'integration') {
           const runRoot = command.environment.TMPDIR;
           if (!runRoot) throw Object.assign(new Error('Etchly D1 requires a reserved private run TMPDIR'), { code: 'ENVIRONMENT_INVALID' });
@@ -267,8 +270,9 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
           if ('errorCode' in prepared) throw Object.assign(new Error(prepared.reason), { code: prepared.errorCode });
           for (const path of prepared.ownedPaths) mkdirSync(path, { mode: 0o700 });
           childEnvironment = prepared.env;
+          temporaryEnvironment = { ...runTemporaryEnvironment(prepared.env.TMPDIR), npm_config_cache: prepared.env.npm_config_cache };
         }
-        child = spawn(command.executable, command.argv, { cwd: command.cwd, env: { ...childEnvironment, ...(inherited.PLAYWRIGHT_BROWSERS_PATH ? { PLAYWRIGHT_BROWSERS_PATH: inherited.PLAYWRIGHT_BROWSERS_PATH } : {}), ...vitestEnvironment, TMPDIR: vitestProfile?.testKind === 'integration' ? childEnvironment.TMPDIR : command.environment.TMPDIR, RAF_TEST_RUN_IDS: JSON.stringify(command.environment.testIds ?? []), ...(command.environment.qualitySettings ? { RAF_TEST_RUN_QUALITY_SETTINGS: command.environment.qualitySettings, ...(!vitestProfile ? { NODE_V8_COVERAGE: command.environment.qualityCoverage } : {}) } : {}), RAF_TEST_RUN_DIAGNOSTICS_PROTOCOL: '2' }, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+        child = spawn(command.executable, command.argv, { cwd: command.cwd, env: { ...childEnvironment, ...(inherited.PLAYWRIGHT_BROWSERS_PATH ? { PLAYWRIGHT_BROWSERS_PATH: inherited.PLAYWRIGHT_BROWSERS_PATH } : {}), ...vitestEnvironment, ...temporaryEnvironment, RAF_TEST_RUN_IDS: JSON.stringify(command.environment.testIds ?? []), ...(command.environment.qualitySettings ? { RAF_TEST_RUN_QUALITY_SETTINGS: command.environment.qualitySettings, ...(!vitestProfile ? { NODE_V8_COVERAGE: command.environment.qualityCoverage } : {}) } : {}), RAF_TEST_RUN_DIAGNOSTICS_PROTOCOL: '2' }, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
         await new Promise<void>((done, fail) => { child.once('spawn', done); child.once('error', fail); });
       } catch (error) {
         spawnFailed?.();
@@ -334,6 +338,7 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
   let store: StateStore | undefined, controlStore: StateStore | undefined;
   let config: TestRunConfig | undefined;
   let resultContext: StateContext | undefined;
+  let unitKey: TestRunGroupKey | undefined;
   let callerRunDirectory: string | undefined;
   let context: TestRunContext = { cwd: process.cwd(), workspace: '', projectWorkspaces: {}, agentPhases: [], activeChanges: [], agentId: 'test-run', sha: '', home: options.homeDirectory, statePath: '', tmpPath: '', operationalHome: userInfo().homedir };
   const value = (option: string) => { const index = argv.indexOf(option); return index >= 0 ? argv[index + 1] ?? '' : ''; };
@@ -394,6 +399,7 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
       } }),
       communicate: async () => { throw new Error('Unexpected communication request in the test entrypoint'); },
       unitContext: async (key, assignment) => {
+        unitKey = key;
         callerRunDirectory = join(controlContext.tmpRoot, assignment.runId);
         const workspace = key.workspace;
         const cwd = workspace;
@@ -539,6 +545,10 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
           execution.exitCode ||= 1;
           execution.stderr = `RAF test run result save failed: ${error instanceof Error ? error.message : String(error)}\n${execution.stderr}`;
         }
+      }
+      if (store && resultContext && unitKey) {
+        try { await cleanupUnitTestArtifacts(resultContext, unitKey, sqliteTestRunState(store)); }
+        catch (error) { process.stderr.write(`Unit temporary cleanup failed: ${String(error)}\n`); }
       }
       store?.close(); controlStore?.close();
     }

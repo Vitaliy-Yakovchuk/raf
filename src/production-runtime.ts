@@ -1,3 +1,4 @@
+import { prepareAgentTemporaryDirectory, runTemporaryEnvironment } from './run-temporary-storage.ts';
 import { capturePaneScreens } from './tmux-pane-screens.ts';
 import { loadCompiledCatalog } from './compiled-catalog.ts';
 import { deliverCheckedMessage, messageComposerReady } from './message-delivery.ts';
@@ -762,7 +763,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
     if (wrapper && wrapper.pid !== process.pid) { const observed = (await observeKnownProcesses([wrapper], { execute }))[0]; if (observed.state !== 'exited') fail('WORKER_RESULT_PENDING', `Worker result processing is ${observed.state}; preserve ${session.runId}. Inspect ${join(context.tmpRoot, session.runId, 'worker.log')}; use agent close --id ${session.addressId} --force --reason TEXT to stop its verified live runner, then agent ps after worker result processing exits`); }
     session = await acceptPendingReport(session);
     const finished = await finalizeStartupContextRun(session.runId, {
-      ...startupContextRuntimeFiles(context.tmpRoot, dirname(dirname(context.statePath))), database: store.startupContextDatabase,
+      ...startupContextRuntimeFiles(context.tmpRoot, dirname(dirname(context.statePath)), context.orchestratorRoot), database: store.startupContextDatabase,
       flowPath: join(context.confRoot, 'flow.json'), mainAddress: 'main', now,
       sessions: {
         get: current,
@@ -1732,6 +1733,7 @@ export async function runProductionWorker(
     const native = settings.native!;
     const deferred = native.identity.source === 'session_start';
     const identityCommand = native.identity.source === 'session_start' ? null : native.identity.command;
+    const temporaryDirectory = await prepareAgentTemporaryDirectory(context.orchestratorRoot, dirname(session.launchContext.reportPath));
     const assignedId = native.identity.source === 'assigned' ? randomUUID() : undefined;
     let invocation = buildRunnerInvocation(settings, { ...request.selection, ...(assignedId ? { sessionId: assignedId } : {}) });
     if (hotfix && settings.runner === 'codex') invocation.args.push('-C', request.cwd);
@@ -1739,6 +1741,7 @@ export async function runProductionWorker(
     try {
       recordLaunchStage(request, 'worker-sandbox-start');
       const writable = await runnerWritableDirectories(request.cwd, writeBoundaries, dirname(session.launchContext.reportPath), request.statePath, settings.runner === 'codex', context.orchestratorRoot);
+      writable.directories.push(temporaryDirectory);
       invocation.args.push(...nativeWriteScopeArgs(settings, hotfix ? [...new Set([...writable.directories, ...writable.workspace])] : writable.directories, writable.workspace));
       const scope = await runnerSandboxScope(session?.launchContext?.testAssignment?.type ?? session.activity?.type, dirname(session.launchContext.reportPath), request.statePath);
       const protectsMain = rafSubcommandsFor(session.launchContext.testAssignment?.type ?? session.activity?.type ?? '') !== null;
@@ -1767,7 +1770,7 @@ export async function runProductionWorker(
       }
       if (settings.runner === 'codex' && codexInvocationSandboxMode(invocation.args) !== null) {
         try {
-          codexSandbox = await prepareCodexSandbox({ runId: request.runId, invocation, scope, cwd: request.cwd, runDirectory: dirname(session.launchContext.reportPath), writableDirectories: [...writable.directories, ...writable.workspace], readOnlyDirectories: [...runnerReadOnly, ...(hotfix ? [hotfix.commonDirectory, join(hotfix.cwd, '.git')] : [])], environment: process.env });
+          codexSandbox = await prepareCodexSandbox({ runId: request.runId, invocation, scope, cwd: request.cwd, runDirectory: dirname(session.launchContext.reportPath), temporaryDirectory, writableDirectories: [...writable.directories, ...writable.workspace], readOnlyDirectories: [...runnerReadOnly, ...(hotfix ? [hotfix.commonDirectory, join(hotfix.cwd, '.git')] : [])], environment: process.env });
         } catch (error) {
           if (error instanceof CodexSandboxUnavailable) fail('RUNNER_SANDBOX_UNAVAILABLE', error.message);
           throw error;
@@ -1828,7 +1831,7 @@ export async function runProductionWorker(
     const emptyComposer = (pane: string) => { const input = readNativeComposer(settings, pane)?.input; return input !== undefined && (input === '' || !!settings.markers.ready?.includes(input)); };
     const protocol: RunnerProtocol = {
       nativeIdentitySource: native.identity.source,
-      invocation: () => ({ ...invocation, environment: commandChannelEnvironment(codexAccess) }),
+      invocation: () => ({ ...invocation, environment: { ...commandChannelEnvironment(codexAccess), ...runTemporaryEnvironment(temporaryDirectory) } }),
       observe: pane => {
         screen = pane;
         screenCapturedAt = now();

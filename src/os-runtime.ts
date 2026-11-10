@@ -1,3 +1,4 @@
+import { temporaryQuotaDiagnostic } from './run-temporary-storage.ts';
 import { activeRafCost, rafCostBoundary } from './raf-cost-runtime.ts';
 import { basename } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -176,6 +177,10 @@ export function createResourceSnapshotReader(options: ResourceSnapshotOptions, d
   let inflight: Promise<ResourceSnapshot> | undefined;
   async function probe(): Promise<ResourceSnapshot> {
     const reasons: string[] = [];
+    if (deps.platform() === 'linux') {
+      const temporaryDiagnostic = await temporaryQuotaDiagnostic();
+      if (temporaryDiagnostic) reasons.push(temporaryDiagnostic);
+    }
     const measurement: ResourceMeasurement = { machineId: options.machineId, loadAverage1m: NaN, availableCores: NaN, totalRamBytes: NaN, availableRamBytes: NaN, memoryPressure: 'unknown', fileSystems: [] };
     const fileSystemByPath: Record<string, string> = {};
     const command = async (executable: string, args: string[]) => { const result = await deps.execute({ executable, args }); if (result.exitCode !== 0) throw new Error(`${executable} probe failed`); return result.stdout; };

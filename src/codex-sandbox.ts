@@ -1,3 +1,4 @@
+import { runTemporaryEnvironment } from './run-temporary-storage.ts';
 import { recordProductionSandboxProtection } from './main-production-store.ts';
 import { createRafToolSocketDirectory, socketPathFits } from './raf-temporary-socket.ts';
 import type { Invocation, NativeSandboxScope } from './runner-protocols.ts';
@@ -12,6 +13,7 @@ export interface CodexSandboxRequest {
   readonly scope: NativeSandboxScope;
   readonly cwd: string;
   readonly runDirectory: string;
+  readonly temporaryDirectory?: string;
   readonly readOnlyDirectories?: readonly string[];
   readonly writableDirectories: readonly string[];
   readonly environment: Readonly<Record<string, string | undefined>>;
@@ -194,7 +196,8 @@ export async function prepareCodexSandbox(
   if (mode !== 'workspace-write') unavailable(`invocation sandbox mode ${mode ?? 'unset'} is not workspace-write`);
   const cwd = await canonical(request.cwd);
   const runDirectory = await canonical(request.runDirectory);
-  const writable = new Set<string>([runDirectory]);
+  const temporaryDirectory = await canonical(request.temporaryDirectory ?? runDirectory);
+  const writable = new Set<string>([runDirectory, temporaryDirectory]);
   const args: string[] = [];
   const source = request.invocation.args;
   const end = source.indexOf('--');
@@ -309,7 +312,7 @@ export async function prepareCodexSandbox(
     entries[helperDirectory] = 'read';
     entries[tmuxSockets] = 'write';
     entries[toolTmux] = 'write';
-    const toolVariables: Record<string, string> = { TMUX_TMPDIR: toolTmux, ...(sharedTmp ? {} : { TMPDIR: runDirectory }) };
+    const toolVariables: Record<string, string> = { TMUX_TMPDIR: toolTmux, ...runTemporaryEnvironment(temporaryDirectory) };
     const filesystem = `{${Object.entries(entries).map(([path, access]) => `${JSON.stringify(path)}=${JSON.stringify(access)}`).join(',')}}`;
     const policy = ['-c', 'sandbox_mode="workspace-write"', '-c', `default_permissions="${profile}"`, '-c', `permissions.${profile}.filesystem=${filesystem}`, '-c', `permissions.${profile}.network.enabled=true`];
     const shellEnvironment = [...scrubbed.flatMap(name => ['-c', `shell_environment_policy.set.${name}=""`]), ...Object.entries(toolVariables).flatMap(([name, value]) => ['-c', `shell_environment_policy.set.${name}=${JSON.stringify(value)}`])];

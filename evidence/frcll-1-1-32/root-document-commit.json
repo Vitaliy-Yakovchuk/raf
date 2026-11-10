@@ -1,0 +1,8 @@
+{
+  "command": "git commit --only -m 'docs(raf): record temporary storage regression verification' -- openspec/changes/fix-raf-cli-live-latency/tasks.md",
+  "cwd": "/srv/dev/work/orchestrator",
+  "exitCode": 128,
+  "stderr": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+  "patch": "tasks.patch",
+  "deliveryReceiptId": "11016db9-ef1a-49bf-8630-ecdadcb89603"
+}

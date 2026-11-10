@@ -1,0 +1,317 @@
+{
+  "assignment": "fix-raf-cli-live-latency:1.1.32",
+  "baselineCommit": "a5537dffa500f48381cebd6a8d7a9de9bf398965",
+  "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+  "sourceSha256": {
+    "src/run-temporary-storage.ts": "e164a8ee340d43fcd2afc7ba3fe85be311ab1f095502f3ba00c927d2607770a6",
+    "src/os-runtime.ts": "c2801eb2858a38499ce252ac885d8f2b6b0b19ab09c5b1c52cb5d10e0eee5925",
+    "src/production-runtime.ts": "03f0d9eb9906a1fa349466873dfc3cf074cb61f0ddce319836f1efc82281debc",
+    "src/codex-sandbox.ts": "6292a8edd29fce215bae2dadd9aff57a546758c7e1b06e54ef10536f041edcf2",
+    "src/startup-context-runtime.ts": "2e0350ec1bbf0258ddaf079e4692bb4f15bbc03d8278751da851611aee7b859b",
+    "src/test-run-runtime.ts": "9190fc8d42f02095f165599d84c8728f395c8c53b00e821af5046e3cbfeaca30",
+    "src/test-run-unit-state.ts": "87a65e4a5291e8f440cf845477b4faa0ebb7fed5166632d26928f8681a9b41f6",
+    "test/run-temporary-storage.test.ts": "d0a83ab332271c3d54fb4ea622dd516a80dcce29c186d2fc8990b8c51be53de3",
+    "test/production-worker-pane.test.ts": "e0015e698b4cb0359c00f7eea8d3909e4f532676d58f1a1258fedcc851bee71c"
+  },
+  "runs": [
+    {
+      "proof": "red-initial.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/run-temporary-storage --files test/run-temporary-storage.test.ts",
+      "selection": {
+        "files": [
+          "test/run-temporary-storage.test.ts"
+        ],
+        "testIds": []
+      },
+      "cli": {
+        "exitCode": 1,
+        "stderrTruncated": true,
+        "resultPath": "/home/dev/.raf/tmp/244bb5b1-7aca-44cf-a384-8e97fe8c20ad/test-run-7138788b-b98b-4075-8f3b-77bb3aed5503.json"
+      },
+      "runId": "254ef413-1caf-4990-a93f-218237e26c36",
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "groupState": "idle",
+      "nextAction": "implement",
+      "passed": 0,
+      "knownRed": 2,
+      "unexecuted": 0,
+      "unknown": 0
+    },
+    {
+      "proof": "red.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/run-temporary-storage --files test/run-temporary-storage.test.ts",
+      "selection": {
+        "files": [
+          "test/run-temporary-storage.test.ts"
+        ],
+        "testIds": []
+      },
+      "cli": {
+        "exitCode": 1,
+        "stderrTruncated": false
+      },
+      "runId": "f7485957-2595-4e4f-b9f4-19f646d68786",
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "groupState": "idle",
+      "nextAction": "implement",
+      "passed": 0,
+      "knownRed": 4,
+      "unexecuted": 0,
+      "unknown": 0
+    },
+    {
+      "proof": "red2.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/run-temporary-storage --files test/run-temporary-storage.test.ts",
+      "selection": {
+        "files": [
+          "test/run-temporary-storage.test.ts"
+        ],
+        "testIds": []
+      },
+      "cli": {
+        "exitCode": 1,
+        "stderrTruncated": false
+      },
+      "runId": "fee06ba5-20b7-462e-87c3-730823057c8f",
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "groupState": "idle",
+      "nextAction": "implement",
+      "passed": 3,
+      "knownRed": 1,
+      "unexecuted": 0,
+      "unknown": 0
+    },
+    {
+      "proof": "red3.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/run-temporary-storage --files test/run-temporary-storage.test.ts",
+      "selection": {
+        "files": [
+          "test/run-temporary-storage.test.ts"
+        ],
+        "testIds": []
+      },
+      "cli": {
+        "exitCode": 1,
+        "stderrTruncated": false
+      },
+      "runId": "cee30950-0097-4785-ab44-26afbfc22d13",
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "groupState": "idle",
+      "nextAction": "implement",
+      "passed": 3,
+      "knownRed": 2,
+      "unexecuted": 0,
+      "unknown": 0
+    },
+    {
+      "proof": "red4.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/run-temporary-storage --files test/run-temporary-storage.test.ts",
+      "selection": {
+        "files": [
+          "test/run-temporary-storage.test.ts"
+        ],
+        "testIds": []
+      },
+      "cli": {
+        "exitCode": 1,
+        "stderrTruncated": false
+      },
+      "runId": "4dc6e2e3-9359-4aaf-bbc2-8989d6562eb2",
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "groupState": "idle",
+      "nextAction": "implement",
+      "passed": 5,
+      "knownRed": 1,
+      "unexecuted": 0,
+      "unknown": 0
+    },
+    {
+      "proof": "green.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/run-temporary-storage",
+      "selection": {
+        "files": [
+          "test/run-temporary-storage.test.ts",
+          "test/test-run-d1-private-tmpdir.test.ts",
+          "test/test-run-unit-state-upgrade.test.ts",
+          "test/codex-darwin-sandbox.test.ts",
+          "test/os-runtime.test.ts",
+          "test/agent-adapters.test.ts"
+        ],
+        "testIds": []
+      },
+      "cli": {
+        "exitCode": 0,
+        "stderrTruncated": false
+      },
+      "runId": "3cf8657a-0fae-41b3-846d-0688f82f3dbb",
+      "outcome": "passed",
+      "exitCode": 0,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "groupState": "complete",
+      "nextAction": "complete",
+      "passed": 74,
+      "knownRed": 0,
+      "unexecuted": 0,
+      "unknown": 0
+    },
+    {
+      "proof": "green2.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/run-temporary-storage",
+      "selection": {
+        "files": [
+          "test/run-temporary-storage.test.ts",
+          "test/test-run-d1-private-tmpdir.test.ts",
+          "test/test-run-unit-state-upgrade.test.ts",
+          "test/codex-darwin-sandbox.test.ts",
+          "test/os-runtime.test.ts",
+          "test/agent-adapters.test.ts",
+          "test/production-worker-pane.test.ts",
+          "test/startup-context-runtime.test.ts",
+          "test/startup-context-lifecycle.test.ts",
+          "test/codex-caller-channel-environment.test.ts"
+        ],
+        "testIds": []
+      },
+      "cli": {
+        "exitCode": 1,
+        "stderrTruncated": false
+      },
+      "runId": "ded7184f-5c5c-492e-9a83-d4e0ceb20084",
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "groupState": "idle",
+      "nextAction": "fix-implementation",
+      "passed": 92,
+      "knownRed": 11,
+      "unexecuted": 0,
+      "unknown": 0
+    },
+    {
+      "proof": "green3.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/run-temporary-storage",
+      "selection": {
+        "files": [
+          "test/run-temporary-storage.test.ts",
+          "test/test-run-d1-private-tmpdir.test.ts",
+          "test/test-run-unit-state-upgrade.test.ts",
+          "test/codex-darwin-sandbox.test.ts",
+          "test/os-runtime.test.ts",
+          "test/agent-adapters.test.ts",
+          "test/production-worker-pane.test.ts",
+          "test/startup-context-runtime.test.ts",
+          "test/startup-context-lifecycle.test.ts",
+          "test/codex-caller-channel-environment.test.ts"
+        ],
+        "testIds": []
+      },
+      "cli": {
+        "exitCode": 0,
+        "stderrTruncated": false
+      },
+      "runId": "51f8aa18-4d0a-4723-8cda-76fc65978836",
+      "outcome": "passed",
+      "exitCode": 0,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "groupState": "complete",
+      "nextAction": "complete",
+      "passed": 103,
+      "knownRed": 0,
+      "unexecuted": 0,
+      "unknown": 0
+    },
+    {
+      "proof": "green4.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/run-temporary-storage --files test/run-temporary-storage.test.ts",
+      "selection": {
+        "files": [
+          "test/run-temporary-storage.test.ts"
+        ],
+        "testIds": []
+      },
+      "cli": {
+        "exitCode": 0,
+        "resultPath": "/home/dev/.raf/tmp/244bb5b1-7aca-44cf-a384-8e97fe8c20ad/test-run-c16df150-fab5-4e15-8cd7-c89a5adb423c.json",
+        "stderrTruncated": false
+      },
+      "runId": "a1a058c3-bd27-4510-ac73-5012d66c2d34",
+      "outcome": "passed",
+      "exitCode": 0,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "groupState": "complete",
+      "nextAction": "complete",
+      "passed": 6,
+      "knownRed": 0,
+      "unexecuted": 0,
+      "unknown": 0
+    }
+  ],
+  "testFirst": "Initial red assertions demonstrated /tmp selection and missing TMP forwarding. red2 corrected a Codex fixture invocation and demonstrated its missing TMP; red3 demonstrated missing legacy cleanup; red4 demonstrated missing external agent cleanup. red.json also contains an invalid empty Codex invocation fixture, excluded as defect evidence. green2 exposed an unmocked new filesystem dependency in the virtual worker fixture and transient proc EACCES in the unchanged unit-state test; the corrected fixture and unchanged unit-state test passed in green3. green3 covers final production code (103 tests/10 files); green4 covers the final enhanced agent creation/reuse regression (6 tests).",
+  "readabilityReview": {
+    "result": "passed",
+    "scope": [
+      "src/run-temporary-storage.ts",
+      "src/os-runtime.ts",
+      "src/production-runtime.ts",
+      "src/codex-sandbox.ts",
+      "src/startup-context-runtime.ts",
+      "src/test-run-runtime.ts",
+      "src/test-run-unit-state.ts",
+      "test/run-temporary-storage.test.ts",
+      "test/production-worker-pane.test.ts"
+    ],
+    "review": "Shared TMP/TMPDIR/npm environment helper; separate explicit preparation, ownership inspection, and cleanup functions. Existing worker and sandbox flow preserved. Cleanup verifies identity and removes only run-owned temporary artifacts. Stable QA aggregate SQLite is retained; legacy bulk tmp/npm artifacts are removed only with no in-flight group. No new quota, timeout or owner-visible UI. Naming and call sites reviewed against modularity-and-reuse and KISS."
+  },
+  "handoff": {
+    "rootDocuments": "Root Git index is read-only. Exact tasks.patch and error handed to main, receipt 11016db9-ef1a-49bf-8630-ecdadcb89603. Shared group config already included by another executor in root commit d166dc711ec22f549406dbd0d24f10ce77ef1c21; not our commit.",
+    "activation": "Main only; not performed.",
+    "taskCheckbox": "Unchanged; raf owns marking. Other change tasks remain open, no archive."
+  },
+  "capture": "Full immutable TestRunResult files copied from raf paths. CLI exit stored separately from child exitCode. Initial stderr capture was truncated and is explicitly marked in red-initial-cli.json. Other stderr files separate JSON stdout from combined tool capture."
+}

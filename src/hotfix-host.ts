@@ -189,7 +189,10 @@ export async function inventory(root: string, omit = new Set(['.git', 'node_modu
 const registrationFree = (bytes: Buffer): string | Buffer => {
   try {
     const registry = JSON.parse(bytes.toString('utf8'));
-    for (const project of Object.values(registry.projects ?? {}) as { groups?: unknown }[]) delete project.groups;
+    for (const project of Object.values(registry.projects ?? {}) as { groups?: unknown; profiles?: Record<string, { unitFiles?: unknown }> }[]) {
+      delete project.groups;
+      for (const profile of Object.values(project.profiles ?? {})) delete profile.unitFiles;
+    }
     return JSON.stringify(registry);
   } catch { return bytes; }
 };

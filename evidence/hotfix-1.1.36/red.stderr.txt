@@ -1,0 +1,1 @@
+Tool truncated stdout/stderr. Original immutable full TestRunResult copied to red.json; stderr path line retained: RAF test run result: /home/dev/.raf/tmp/0abd33a8-0824-498e-a9a0-8a49ad3cf6fd/test-run-dddb120b-7ad6-42f3-a6e4-c4b6c3669e47.json. No repeat merely for stderr.

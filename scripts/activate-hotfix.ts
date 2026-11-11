@@ -1,6 +1,5 @@
 import { promises as fs } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { setTimeout } from 'node:timers/promises';
+import { resolve } from 'node:path';
 import { activateHotfix, HotfixSnapshotChangedError, recoverHotfixActivation, verifyHotfixCandidate } from '../src/hotfix-activation.ts';
 import type { HotfixHost } from '../src/hotfix-worktree.ts';
 
@@ -25,9 +24,7 @@ try {
           proof = await verifyHotfixCandidate(host, proof.verificationRequest, proof.verificationAttempts);
           continue;
         }
-        if (!(error instanceof Error) || !('code' in error) || error.code !== 'MAIN_SLOT_BUSY') throw error;
-        const config = JSON.parse(await fs.readFile(join(host.orchestratorRoot, 'conf/raf.json'), 'utf8'));
-        await setTimeout(config.service.hostTickIntervalMs);
+        throw error;
       }
     }
   }

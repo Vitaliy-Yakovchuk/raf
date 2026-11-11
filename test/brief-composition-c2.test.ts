@@ -205,6 +205,7 @@ for (const runner of models.runners as { id: string; initialEnabled: boolean }[]
         contains(brief, 'feature-test-authoring');
         contains(brief, 'NotImplemented');
         contains(brief, 'Можеш читати будь-який код проєкту');
+        contains(brief, 'очікування в тестах визначай за вимогами й сценаріями, не за поточною реалізацією');
         contains(brief, '--phase red');
       }
       if (stage === 'implement') assert.match(brief, /(?:не читай підготовлені тести|do not read.*tests)/iu);
@@ -250,6 +251,8 @@ test('[C.2 catalogue] a catalogue edit changes generated guide, required/multipl
   const input = briefInput(f.root);
   const previousBrief = await composeAssignmentBrief(snapshot(f.root), input, f.fs);
   assert.ok(!previousBrief.includes('C2_FRESH_COMMAND_DESCRIPTION'), 'Source edits do not change the compiled generation');
+  contains(withoutAssignmentJson(previousBrief), '--text');
+  assert.ok(!withoutAssignmentJson(previousBrief).includes('--c2-body'), 'Options also require a catalogue rebuild');
   const previousCatalog = loadCompiledCatalog();
   const rebuilt = compileCatalog(edited, models, previousCatalog.commands.map(command => command.path.join(' ')), previousCatalog.projects);
   const brief = await composeAssignmentBrief(snapshot(f.root), input, f.fs, rebuilt);

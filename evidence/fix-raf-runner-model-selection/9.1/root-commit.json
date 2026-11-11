@@ -1,0 +1,5 @@
+{
+  "exitCode": 1,
+  "stdout": "",
+  "stderr": "error: pathspec 'openspec/changes/fix-raf-runner-model-selection/.openspec.yaml' did not match any file(s) known to git\n"
+}

@@ -1,0 +1,1 @@
+{"command":"node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text <точні результати живої перевірки>","cliExitCode":0,"output":"{\"accepted\":true,\"receiptId\":\"f610c364-3bcb-4f16-b161-432eb6056644\"}\n"}

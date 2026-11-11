@@ -1,0 +1,62 @@
+{
+  "formula": "RAF-overhead = (cli-response-flushed - cli-start) - (readiness-end - readiness-start) - (delivery-end - delivery-start)",
+  "activeSlot": "raf-main-b",
+  "activeCommit": "b67ad4ac2e0fffab60a909c1cfbab3dd2ea34bc6",
+  "activationSource": "Main message in current session; readlink raf-main and slot HEAD independently verified",
+  "runs": [
+    {
+      "addressId": "frcl-1-1-34v",
+      "runId": "9b3d4e7b-7202-46a4-8296-a20dde34214a",
+      "timelineSource": "/home/dev/.raf/tmp/9b3d4e7b-7202-46a4-8296-a20dde34214a/launch-timeline.jsonl",
+      "timelineEvidence": "evidence/hotfix-1.1.34/live-verification-20261111/frcl-1-1-34v.launch-timeline.jsonl",
+      "wallMs": 7230,
+      "runnerReadinessMs": 2832,
+      "runnerDeliveryMs": 1326,
+      "rafOverheadMs": 3072,
+      "rafBudgetMs": 3000,
+      "passed": false,
+      "cliToWorkerMs": 1558,
+      "admissionMs": 623,
+      "commandAccessMs": 491
+    },
+    {
+      "addressId": "cbabs-3-1",
+      "runId": "e17d1942-204a-4774-803e-dd680d4aacbe",
+      "timelineSource": "/home/dev/.raf/tmp/e17d1942-204a-4774-803e-dd680d4aacbe/launch-timeline.jsonl",
+      "timelineEvidence": "evidence/hotfix-1.1.34/live-verification-20261111/cbabs-3-1.launch-timeline.jsonl",
+      "wallMs": 9635,
+      "runnerReadinessMs": 4661,
+      "runnerDeliveryMs": 1893,
+      "rafOverheadMs": 3081,
+      "rafBudgetMs": 3000,
+      "passed": false,
+      "cliToWorkerMs": 1716,
+      "admissionMs": 616,
+      "commandAccessMs": 536
+    }
+  ],
+  "reminderList": {
+    "seconds": [
+      0.36,
+      0.36,
+      0.55
+    ],
+    "source": "Main message in current session",
+    "coldSampleIdentified": false,
+    "allBelow500ms": false,
+    "rawTimingEvidenceProvided": false
+  },
+  "agentPs": {
+    "seconds": 0.54,
+    "source": "Main message"
+  },
+  "result": "failed",
+  "reason": "Both fresh agent run RAF-overheads exceed 3000 ms; cold reminder list <500 ms is not established.",
+  "nextAction": "Main must keep 1.1.34 and 1.1 open; further optimization and post-activation live verification required.",
+  "readability": {
+    "scope": "Only evidence added in this verification; no production or test changes",
+    "baseline": "b67ad4ac2e0fffab60a909c1cfbab3dd2ea34bc6",
+    "result": "No new component code to review; predecessor code self-check remains in ../README.md"
+  },
+  "testRuns": "Existing RED/GREEN and regression evidence retained unchanged; not rerun because no code changed."
+}

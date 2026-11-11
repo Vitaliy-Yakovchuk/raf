@@ -4,7 +4,7 @@ import test from 'node:test';
 
 for (const [entry, deferred] of [
   ['app-runtime.ts', ['task-context.ts']],
-  ['production-runtime.ts', ['codex-sandbox.ts', 'codex-raf-command-access.ts']],
+  ['production-runtime.ts', ['codex-sandbox.ts', 'codex-raf-command-access.ts', 'sandbox-test-run.ts', 'test-run-cli.ts', 'test-run-quality.ts']],
 ] as const) {
   test(`${entry} defers modules belonging to later launch stages`, () => {
     const script = `

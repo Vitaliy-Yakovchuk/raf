@@ -1,0 +1,134 @@
+{
+  "item": "fix-raf-cli-live-latency:1.1.37",
+  "audit": "Task remains current: live budget not consistently achieved; proposal and selected task agree. No flow or measurement changes. Other tasks remain open; no archive.",
+  "baseCommit": "d3abd131e6c477b177d6a1dbd3de7483b32f1585",
+  "workspaceChanges": [
+    "src/main-switch-agent-launcher.ts",
+    "test/cli-lazy-startup.test.ts"
+  ],
+  "runs": [
+    {
+      "phase": "red",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "runId": "b710ca55-a977-4bfb-95f0-8246683d3da1",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/live-latency --files test/cli-lazy-startup.test.ts",
+      "selection": {
+        "files": [
+          "test/cli-lazy-startup.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "durationMs": 2622,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/cli-lazy-startup.test.ts",
+          "name": "production-runtime.ts defers modules belonging to later launch stages"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "optimize",
+      "timeoutCount": 1,
+      "nextAction": "implement",
+      "passedCount": 1,
+      "fullResult": "red.TestRunResult.json",
+      "stderr": "red.stderr.txt",
+      "stderrTruncated": true
+    },
+    {
+      "phase": "green",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "6a332f5a-cb32-480f-92e2-1f1aba2b336b",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/live-latency --files test/cli-lazy-startup.test.ts test/cli-invocation-snapshot.test.ts test/launch-live-state.test.ts test/cli-agent-run-startup.test.ts test/production-entry.test.ts",
+      "selection": {
+        "files": [
+          "test/cli-lazy-startup.test.ts",
+          "test/cli-invocation-snapshot.test.ts",
+          "test/launch-live-state.test.ts",
+          "test/cli-agent-run-startup.test.ts",
+          "test/production-entry.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "durationMs": 134477,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "timeoutCount": 1,
+      "nextAction": "complete",
+      "passedCount": 38,
+      "fullResult": "green.TestRunResult.json",
+      "stderr": "green.stderr.txt",
+      "stderrTruncated": false
+    }
+  ],
+  "timeline": [
+    {
+      "runId": "d95f256b-dc20-4518-a321-e3cb1a396054",
+      "source": "/srv/dev/work/orchestrator/raf-develop/evidence/hotfix-1.1.35/qa-frcl-1-1-35v/d95f256b-dc20-4518-a321-e3cb1a396054.launch-timeline.jsonl",
+      "cliToWorkerMs": 1789,
+      "segments": {
+        "cli-start to configuration-end": 111,
+        "configuration-end to services-end": 30,
+        "services-end to assignment-end": 434,
+        "admission-start to admission-end": 725,
+        "admission-end to worker-start": 384
+      }
+    },
+    {
+      "runId": "934ff3f5-b9ed-48b6-8261-b93361341812",
+      "source": "/srv/dev/work/orchestrator/raf-develop/evidence/hotfix-1.1.35/qa-frcl-1-1-35v/934ff3f5-b9ed-48b6-8261-b93361341812.launch-timeline.jsonl",
+      "cliToWorkerMs": 1777,
+      "segments": {
+        "cli-start to configuration-end": 137,
+        "configuration-end to services-end": 27,
+        "services-end to assignment-end": 481,
+        "admission-start to admission-end": 596,
+        "admission-end to worker-start": 448
+      }
+    }
+  ],
+  "analysis": {
+    "preConfiguration": "CLI bootstrap reader lease, production-entry imports, configuration/catalog validation, profile state.sqlite open; 111/137ms total until configuration-end, not a 1.8s import alone.",
+    "assignment": "validateAssignment -> createAssignmentIdentityAdapter.readTasks verifies source identity and invokes OpenSpec version/schema/apply; required checks retained.",
+    "admission": "Resource reservation/admission uses existing queue/state/process observations; required checks retained.",
+    "workerGap": "Manifest/brief persistence, launchPersistentWrapper, compile-cache flush, worker spawn/import precede worker-start.",
+    "unnecessaryDependency": "production-runtime -> main-switch-agent-launcher (agentChannelReadOnlyPaths) -> sandbox-test-run -> test-run-cli/quality/protocol/reservations. Parser only needed by runPublishedAgentChannel after launch. Dynamic import now occurs at that operation."
+  },
+  "profile": {
+    "method": "Five new Node processes per variant; same current source, baseline load hook restores original static import only. Local import timing, not live overhead.",
+    "samples": "import-profile.json",
+    "baselineMedianMs": 243.633016,
+    "candidateMedianMs": 205.692843,
+    "baselineModuleCount": 141,
+    "candidateModuleCount": 130
+  },
+  "readability": {
+    "base": "d3abd131e6c477b177d6a1dbd3de7483b32f1585",
+    "reviewed": "working changes committed with this evidence",
+    "scope": [
+      "src/main-switch-agent-launcher.ts:runPublishedAgentChannel",
+      "test/cli-lazy-startup.test.ts:module-load regression"
+    ],
+    "conclusion": "Reviewed whole changed function: input clone and validation, parser, issued scope validation, caller verification, reader lease, child execution, finally release remain explicit and ordered. Only parser module loading moves to its consumer; no new abstraction, limit, branch, state mutation, user output or timeout. Regression observes real module loading, and 38 production/startup tests preserve behavior."
+  },
+  "limitations": [
+    "Import profile is local; live <3000ms not established. Main must activate and repeat unchanged live measurement.",
+    "Red tool stderr truncated; full unchanged TestRunResult copied. Green full merged CLI output and extracted stderr preserved."
+  ]
+}

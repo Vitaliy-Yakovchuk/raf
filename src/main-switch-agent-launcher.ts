@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 import { acquireHotfixReader } from './hotfix-activation.ts';
 import { mainRoute } from './hotfix-host.ts';
 import { executeCommand, observeProcesses, readMachineBootIdentity } from './os-runtime.ts';
-import { parseSandboxCommand } from './sandbox-test-run.ts';
 import { productionStateContext } from './state-migration-guard.ts';
 import { openStateStore } from './state-store.ts';
 import { rafEntrypointPath } from './task-context.ts';
@@ -63,6 +62,7 @@ export async function runPublishedAgentChannel(input: PublishedAgentChannelReque
   input = structuredClone(input);
   if (![input.orchestratorRoot, input.homeDirectory, input.cwd].every(path => isAbsolute(path) && resolve(path) === path) ||
       !input.runId || !input.agentId) refuse('invalid issued context');
+  const { parseSandboxCommand } = await import('./sandbox-test-run.ts');
   const words = parseSandboxCommand(input.command);
   const entrypoints = new Set([
     fileURLToPath(new URL('../bin/raf.ts', import.meta.url)),

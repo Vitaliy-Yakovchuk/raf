@@ -1,0 +1,53 @@
+{
+  "formula": "RAF-overhead = (cli-response-flushed - cli-start) - (readiness-end - readiness-start) - (delivery-end - delivery-start)",
+  "runs": [
+    {
+      "addressId": "frcl-1-1",
+      "runId": "08817fa4-449d-4134-844a-226584f5044b",
+      "startedAt": "2026-11-11T07:25:29.000Z",
+      "timelineSource": "/home/dev/.raf/tmp/08817fa4-449d-4134-844a-226584f5044b/launch-timeline.jsonl",
+      "wallMs": 8033,
+      "runnerReadinessMs": 3369,
+      "runnerDeliveryMs": 1329,
+      "runnerMs": 4698,
+      "rafOverheadMs": 3335,
+      "rafBudgetMs": 3000,
+      "passed": false,
+      "commandAccessMs": 660,
+      "cliToWorkerMs": 1475,
+      "shaEvidence": "Main confirms 8a1424c78e4bb27d1ee6ae97baa6022fa29721c8 active for current frcl/cbabs; older erb SHA not verified"
+    },
+    {
+      "addressId": "cbabs-1-1",
+      "runId": "afe65b09-660c-4799-8112-269f6b170ee5",
+      "startedAt": "2026-11-11T07:26:10.000Z",
+      "timelineSource": "/home/dev/.raf/tmp/afe65b09-660c-4799-8112-269f6b170ee5/launch-timeline.jsonl",
+      "wallMs": 9837,
+      "runnerReadinessMs": 4688,
+      "runnerDeliveryMs": 1874,
+      "runnerMs": 6562,
+      "rafOverheadMs": 3275,
+      "rafBudgetMs": 3000,
+      "passed": false,
+      "commandAccessMs": 798,
+      "cliToWorkerMs": 1501,
+      "shaEvidence": "Main confirms 8a1424c78e4bb27d1ee6ae97baa6022fa29721c8 active for current frcl/cbabs; older erb SHA not verified"
+    },
+    {
+      "addressId": "erb-3-2-5-20",
+      "runId": "1f3a5709-8dd8-4c0a-b2df-615e65f0f610",
+      "startedAt": "2026-11-11T06:24:55.000Z",
+      "timelineSource": "/home/dev/.raf/tmp/1f3a5709-8dd8-4c0a-b2df-615e65f0f610/launch-timeline.jsonl",
+      "wallMs": 11692,
+      "runnerReadinessMs": 4983,
+      "runnerDeliveryMs": 2040,
+      "runnerMs": 7023,
+      "rafOverheadMs": 4669,
+      "rafBudgetMs": 3000,
+      "passed": false,
+      "commandAccessMs": 2173,
+      "cliToWorkerMs": 1504,
+      "shaEvidence": "Main confirms 8a1424c78e4bb27d1ee6ae97baa6022fa29721c8 active for current frcl/cbabs; older erb SHA not verified"
+    }
+  ]
+}

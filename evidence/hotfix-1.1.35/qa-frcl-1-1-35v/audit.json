@@ -1,0 +1,87 @@
+{
+  "build": "d3abd131e6c477b177d6a1dbd3de7483b32f1585",
+  "activePath": "/srv/dev/work/orchestrator/raf-main-a",
+  "activation": "2026-11-11T12:29:30Z, main message; supersedes erroneous 12:55Z note",
+  "environment": "Linux-7.0.0-30-generic-x86_64-with-glibc2.43",
+  "workspaceHead": "f353f16f5ded57382ee15ff73cdfa2b62fe5ecc6",
+  "formula": "(cli-response-flushed - cli-start) - (readiness-end - readiness-start) - (delivery-end - delivery-start)",
+  "runs": [
+    {
+      "runId": "d95f256b-dc20-4518-a321-e3cb1a396054",
+      "startedAt": "2026-11-11T12:31:49.142Z",
+      "wallMs": 8933,
+      "readinessMs": 3909,
+      "deliveryMs": 1938,
+      "rafOverheadMs": 3086,
+      "cliToWorkerMs": 1789,
+      "admissionMs": 725,
+      "commandAccessMs": 7,
+      "outcome": "failed"
+    },
+    {
+      "runId": "934ff3f5-b9ed-48b6-8261-b93361341812",
+      "startedAt": "2026-11-11T12:32:02.216Z",
+      "wallMs": 7638,
+      "readinessMs": 3667,
+      "deliveryMs": 1340,
+      "rafOverheadMs": 2631,
+      "cliToWorkerMs": 1777,
+      "admissionMs": 596,
+      "commandAccessMs": 3,
+      "outcome": "passed"
+    }
+  ],
+  "qa": {
+    "scenarios": [
+      {
+        "name": "live agent run RAF overhead <3000ms, >=3 launches",
+        "outcome": "failed",
+        "executed": 2,
+        "unexecuted": 1
+      },
+      {
+        "name": "reminder list all <500ms including cold first call",
+        "outcome": "passed",
+        "source": "main cli-timings plus main message: all exit 0, first call after activation",
+        "valuesMs": [
+          310,
+          349,
+          398,
+          314,
+          352,
+          386
+        ]
+      },
+      {
+        "name": "agent ps <1000ms",
+        "outcome": "passed",
+        "source": "main cli-timings",
+        "valuesMs": [
+          850,
+          784,
+          707
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "name": "active main agent run exceeds 3000ms",
+        "actualMs": 3086,
+        "fixed": false,
+        "mainHotfix": true,
+        "redEvidence": "d95f256b-dc20-4518-a321-e3cb1a396054.launch-timeline.jsonl",
+        "greenEvidence": null
+      }
+    ],
+    "followUps": [
+      "Main hotfix under existing 1.1.35; preserve budget and formula. Third post-activation launch remains unexecuted."
+    ]
+  },
+  "unit": "No new code or fixture changes; existing RED/GREEN evidence in raf-hotfix/evidence/hotfix-1.1.35/summary.json. No unit rerun: live failure is in active main.",
+  "readability": "Evidence-only change: no production components added or modified.",
+  "limitations": [
+    "Main measurements are attributed evidence, not independent command executions.",
+    "Main message establishes first call after activation; no OS cache flush is evidenced.",
+    "No new TestRunResult claimed."
+  ]
+}

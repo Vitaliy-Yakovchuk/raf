@@ -86,6 +86,47 @@ test('busy main accepts its own wrapped agent message while it is still in the c
   assert.equal(h.captures(), 3);
 });
 
+test('main preserves a foreign draft then accepts its wrapped message when the footer changes', async () => {
+  const draft = inlinePending(mainBefore, '[owner] unfinished draft\nsecond line');
+  const pending = mainPending.replace(/bypass permissions on[^\n]*/u, 'bypass permissions on · 2 shells · ⧉ index · ↓ to manage')
+    + '\n  ctrl+g to edit in editor';
+  const h = harness([draft, draft, mainBefore, pending, mainQueued]);
+  h.ports.paste = async text => {
+    assert.equal(h.captures(), 3, 'Wait until the owner releases the draft');
+    assert.equal(h.enters(), 0, 'Never submit the owner draft');
+    h.pasted.push(text);
+  };
+  assert.deepEqual(await deliverCheckedMessage(h.ports, mainMessage), { accepted: true });
+  assert.deepEqual(h.pasted, [mainMessage]);
+  assert.equal(h.enters(), 0);
+});
+
+test('changed main footer does not authorize submitting a foreign wrapped message', async () => {
+  const pending = inlinePending(mainBefore, '[owner] unfinished draft\nsecond line')
+    .replace(/bypass permissions on[^\n]*/u, 'bypass permissions on · 2 shells · ⧉ index')
+    + '\n  ctrl+g to edit in editor';
+  const h = harness([mainBefore, pending]);
+  assert.deepEqual(await deliverCheckedMessage(h.ports, mainMessage), { accepted: false, reason: 'Recipient composer contains unrelated input' });
+  assert.equal(h.enters(), 0);
+});
+
+test('main observes an incomplete composer redraw until the queue confirms acceptance', async () => {
+  const redraw = inlinePending(mainBefore, mainMessage.slice(0, 140));
+  const h = harness([mainBefore, redraw, mainQueued]);
+  assert.deepEqual(await deliverCheckedMessage(h.ports, mainMessage), { accepted: true });
+  assert.deepEqual(h.pasted, [mainMessage], 'Never reinsert a message during redraw');
+  assert.equal(h.enters(), 0, 'Never submit the incomplete frame');
+});
+
+test('main keeps a horizontal divider inside the wrapped message body', async () => {
+  const message = '[sender] first line\n──────────\nlast line';
+  const pending = inlinePending(mainBefore, message) + '\n  ctrl+g to edit in editor';
+  const h = harness([mainBefore, pending, pending, pending, mainQueued]);
+  assert.deepEqual(await deliverCheckedMessage(h.ports, message), { accepted: true });
+  assert.deepEqual(h.pasted, [message]);
+  assert.equal(h.enters(), 1, 'Retry Enter only for the complete owned message');
+});
+
 test('busy main accepts its own multi-line raf event while it is still in the composer', async () => {
   const text = '[raf] raf event: agent.succeeded\nAgent: worker-1\nResult: succeeded\nItems: change:1.1\nReport: /tmp/report.json\nAnswer: Done';
   const h = harness([mainBefore, inlinePending(mainBefore, text), mainQueued], false);

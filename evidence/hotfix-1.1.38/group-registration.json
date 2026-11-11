@@ -1,0 +1,15 @@
+{
+  "project": "raf",
+  "unitFiles": [],
+  "groups": {
+    "fix-raf-cli-live-latency/main-composer-delivery": {
+      "profileId": "node",
+      "files": [
+        "test/message-delivery-busy-main.test.ts",
+        "test/message-delivery-claude-queue.test.ts",
+        "test/message-delivery-draft-z449.test.ts"
+      ]
+    }
+  },
+  "state": "written in-place; main commits shared configuration"
+}

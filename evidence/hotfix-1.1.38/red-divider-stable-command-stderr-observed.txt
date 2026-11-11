@@ -1,0 +1,12 @@
+Warning: truncated output (original token count: 4088)
+Warning: conf/test-runs.json#/projects/etchly/groups/route-registration-to-regional-shards~1prod-cloudflare-4-2-rehearsal: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/limit-db-rows-read-per-query~1etchly-sql-regressions: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/limit-db-rows-read-per-query~1etchly-record-rest-integration/files: group file must belong to profile inventory: worker/src/platform/migration-record-rest.integration.test.ts; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/limit-db-rows-read-per-query~1etchly-b-semantics: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/speed-up-etchly-post-login-load~1qa-observation-unit/files: group file must belong to profile inventory: scripts/post-login-qa-observation.test.mjs; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/remove-artificial-workspace-restrictions~1etchly-deploy-build: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/fix-etchly-owner-bugs-2026-11-08~1code-typography: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/fix-etchly-dev1-chats-and-slow-reload~1concept-import-legacy-removal-sqlite: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/endpoint-row-budgets~1etchly-admin-prompts: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/stitchly/groups/improve-stitchly-ui-ux~1qa-row-budgets/files: group file must belong to profile inventory: worker/src/qa-thread-budget.test.ts; entry skipped
+RAF test run result: /home/dev/.raf/tmp/32fd2113-0feb-41f4-9bc8-f5fba6618655/test-run-14946202-b24e-45b7-acb8-034b21b532fe.json

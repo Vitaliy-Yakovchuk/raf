@@ -1,0 +1,8 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text '1.1.38: фінальний GREEN 28/28 run46af6036-8e1e-4e7f-8dfd-f8f847fbe1ae; candidate у raf-hotfix, комічу trusted port. Додано стабілізацію кадру перед unrelated-refusal та межу footer. Root commit заборонений: index.lock Read-only file system exit128. Внесені root tasks.md verification і групу прошу закомітити: точні tasks.patch та group-registration.json у /srv/dev/work/orchestrator/raf-hotfix/evidence/hotfix-1.1.38/. Попередній handoff CLI1 не повторював; фінальний JSON матиме всі докази. Активація за main.'",
+  "chunk_id": "33bcc6",
+  "wall_time_seconds": 0.206014987,
+  "exit_code": 0,
+  "original_token_count": 18,
+  "output": "{\"accepted\":true,\"receiptId\":\"1886d175-5391-4fa0-9b2c-420c6301896f\"}\n"
+}

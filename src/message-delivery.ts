@@ -135,7 +135,7 @@ async function deliverInComposer(
   const deadline = ports.now() + settings.timeouts.transitionMs;
   let warned = false;
   let retried = false;
-  let pendingFrame: string | undefined;
+  let previousFrame: string | undefined;
   for (;;) {
     if (!warned && ports.now() >= deadline) { warned = true; process.stderr.write(`Warning: agent acceptance still pending after ${settings.timeouts.transitionMs} ms; waiting\n`); }
     if (!await ports.verify()) return refuse('Recipient identity changed during delivery');
@@ -151,14 +151,14 @@ async function deliverInComposer(
     if ((empty(composer.input) || queued(composer.input)) && screen !== before) return await ports.verify() ? { accepted: true } : refuse('Recipient identity changed before receipt');
     const inQueue = queued(composer.input);
     const pending = inQueue || matchPendingBrief(settings, composer.input, message) === 'pending' || pendingWrappedMessage(settings, before, screen, message);
-    if (!empty(composer.input) && !pending) return refuse('Recipient composer contains unrelated input');
-    if (pending && !inQueue && !retried && pendingFrame === screen) {
+    if (!empty(composer.input) && !pending && previousFrame === screen) return refuse('Recipient composer contains unrelated input');
+    if (pending && !inQueue && !retried && previousFrame === screen) {
       if (!await ports.verify()) return refuse('Recipient identity changed before Enter retry');
       if (await ports.capture() !== screen) return refuse('Recipient composer changed before Enter retry');
       await ports.enter();
       retried = true;
     }
-    pendingFrame = pending ? screen : undefined;
+    previousFrame = screen;
     await ports.delay(settings.timeouts.pollMs);
   }
 }
@@ -170,8 +170,15 @@ function pendingWrappedMessage(settings: ProtocolSettings, before: string, scree
   const mode = (line: string) => hints.includes(line) || (settings.markers.ready ?? []).some(marker => line.includes(marker)) ? '\u0000mode' : line;
   const footer = before.split('\n').slice(baseline.line + 1).map(line => line.trim()).filter(Boolean);
   const following = screen.split('\n').slice(composer.line + 1).map(line => line.trim()).filter(Boolean);
-  if (footer.length > following.length || !footer.every((line, index) => mode(line) === mode(following[following.length - footer.length + index]))) return false;
-  const body = following.slice(0, following.length - footer.length);
+  const divider = (line: string) => /^─+$/u.test(line);
+  let bodyEnd = following.length - footer.length;
+  if (footer.length > 0 && divider(footer[0])) {
+    bodyEnd = following.findLastIndex(divider);
+    if (bodyEnd < 0) return false;
+  } else {
+    if (bodyEnd < 0 || !footer.every((line, index) => mode(line) === mode(following[bodyEnd + index]))) return false;
+  }
+  const body = following.slice(0, bodyEnd);
   const compact = (text: string) => text.replace(/\s+/gu, '');
   return compact([composer.input, ...body].join('\n')) === compact(message);
 }

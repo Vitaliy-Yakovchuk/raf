@@ -62,6 +62,15 @@ for await (const line of createInterface({ input: process.stdin })) {
     assert.equal(trustState(prepared[0]), trustState(prepared[1]));
     assert.match(trustState(prepared[1]) ?? '', new RegExp(`trusted_hash=${JSON.stringify(trustHash).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
     assert.ok(prepared[1].invocation.args.includes('--no-daemon'));
+    writeFileSync(executable, '\n', { flag: 'a' });
+    prepared.push(await prepare('run-updated-executable'));
+    assert.equal(readFileSync(spawns, 'utf8').trim().split('\n').length, 2, 'a changed runner must be inspected again');
+    args.push('-c', 'check_for_update_on_startup=false');
+    prepared.push(await prepare('run-updated-configuration'));
+    assert.equal(readFileSync(spawns, 'utf8').trim().split('\n').length, 3, 'changed runner configuration must be inspected again');
+    scope.excludedCommands.push('raf test run');
+    prepared.push(await prepare('run-updated-hook'));
+    assert.equal(readFileSync(spawns, 'utf8').trim().split('\n').length, 4, 'a changed hook must be inspected again');
   } finally {
     for (const item of prepared) await item.cleanup();
     rmSync(root, { recursive: true, force: true });

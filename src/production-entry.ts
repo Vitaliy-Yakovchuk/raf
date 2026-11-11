@@ -1,6 +1,6 @@
 import { runGitFreeCommand } from './git.ts';
 import { recordLaunchStage } from './launch-timeline.ts';
-import { loadCompiledCatalog } from './compiled-catalog.ts';
+import { loadCompiledCatalog, readCatalogArtifact, validateCompiledCatalog } from './compiled-catalog.ts';
 import { productionBindings } from './production-bindings.ts';
 import { settleRuntimeHealthCpu } from './health-cpu-runtime.ts';
 import { RafCostRuntime, rafCostBoundary, type RafCostBoundary } from './raf-cost-runtime.ts';
@@ -33,6 +33,7 @@ async function createProductionServices(...args: Parameters<typeof import('./pro
 }
 
 export interface ProductionEntryOptions {
+  catalog?: CompiledCatalog;
   orchestratorRoot: string;
   homeDirectory: string;
   artifactPath: string;
@@ -132,14 +133,14 @@ function commandState(orchestratorRoot: string, catalog: CompiledCatalog, homeDi
   });
 }
 
-function openProductionRuntime(options: ProductionEntryOptions, orchestratorRoot: string, commandStartedAtMs: number, resolveCaller: () => Promise<unknown>, additionalHandlers: Record<string, Handler> = {}, commandTimingOwner?: 'production', sharedState?: { store: StateStore; context: StateContext }): AppRuntime {
+function openProductionRuntime(options: ProductionEntryOptions, orchestratorRoot: string, commandStartedAtMs: number, resolveCaller: () => Promise<unknown>, additionalHandlers: Record<string, Handler> = {}, commandTimingOwner?: 'production', sharedState?: { store: StateStore; context: StateContext; catalog: CompiledCatalog; configuration: ReturnType<typeof readConfiguration> }): AppRuntime {
   const now = clock(options);
-  const catalog = loadCompiledCatalog(options.artifactPath);
-  const loaded = readConfiguration(orchestratorRoot, catalog);
+  const catalog = sharedState?.catalog ?? loadCompiledCatalog(options.artifactPath);
+  const loaded = sharedState?.configuration ?? readConfiguration(orchestratorRoot, catalog);
   const context = { ...productionContext(options, orchestratorRoot, loaded.fileName, commandStartedAtMs, resolveCaller, sharedState?.context), commandTimingOwner };
   return createAppRuntime(context, {
     additionalHandlers,
-    now, loadConfiguration: async () => ({ catalog, ...readConfiguration(orchestratorRoot, catalog) }),
+    now, loadConfiguration: async () => ({ catalog, ...loaded }),
     openStore: async path => sharedState ? { ...sharedState.store, close() {} } : openStateStore(path, { context: context.stateContext }), nextRunIdentity: () => options.runIdentity ?? ({ runId: randomUUID(), tmuxSession: randomUUID() }),
     createServices: createProductionServices, commandState: commandState(orchestratorRoot, catalog, options.homeDirectory),
   });
@@ -166,6 +167,7 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
   let runtime: AppRuntime | undefined;
   let testExecution: ExecutionResult | undefined;
   let launchTimeline: { tmpRoot: string; runId: string } | undefined;
+  let invocationCatalog: CompiledCatalog;
   const bindings = productionBindings(async (name, params) => {
         let profileStore: StateStore | undefined;
         let profile: RafCostRuntime | undefined;
@@ -176,7 +178,7 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
         try {
           const commandStartedAtMs = startedAtMs;
           const orchestratorRoot = validatedRoot(options);
-          const catalog = executionCatalog = loadCompiledCatalog(options.artifactPath);
+          const catalog = executionCatalog = validateCompiledCatalog(invocationCatalog, options.artifactPath);
           loaded = readConfiguration(orchestratorRoot, catalog);
           command = catalog.commands.find(candidate => candidate.handlerName === name);
           const profileContext = productionStateContext(orchestratorRoot, fileURLToPath(import.meta.url), options.homeDirectory, 'cli');
@@ -217,7 +219,7 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
             return result;
           }
           if (serviceHandlers) return await serviceHandlers.handlers[name as keyof typeof serviceHandlers.handlers](params);
-          runtime = openProductionRuntime(options, orchestratorRoot, commandStartedAtMs, async () => undefined, { 'runner limits': runnerLimits(options, orchestratorRoot, commandStartedAtMs) }, 'production', { store: profileStore, context: profileContext });
+          runtime = openProductionRuntime(options, orchestratorRoot, commandStartedAtMs, async () => undefined, { 'runner limits': runnerLimits(options, orchestratorRoot, commandStartedAtMs) }, 'production', { store: profileStore, context: profileContext, catalog, configuration: loaded });
           const result = await runtime.handlers[name](params);
           if (name === 'agent run' && result && typeof result === 'object' && 'runId' in result && typeof result.runId === 'string') {
             launchTimeline = { tmpRoot: profileContext.tmpRoot, runId: result.runId };
@@ -259,7 +261,7 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
   });
   const handlers: Record<string, Handler> = Object.fromEntries(bindings.map(binding => [binding.path.join(' '), async (params: Record<string, unknown>) => (await binding.load())(params)]));
   try {
-    const result = await runCli(argv, options.artifactPath, handlers);
+    const result = await runCli(argv, options.artifactPath, handlers, path => invocationCatalog = options.catalog ?? readCatalogArtifact(path));
     if (launchTimeline && result.exitCode === 0) {
       const launch = launchTimeline;
       recordLaunchStage(launch, 'cli-response-ready');

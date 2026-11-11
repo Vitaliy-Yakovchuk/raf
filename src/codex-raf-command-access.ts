@@ -12,6 +12,7 @@ import { rafEntrypointPath } from './task-context.ts';
 export interface CodexRafCommandAccessRequest {
   readonly runner?: 'codex' | 'claude';
   readonly invocation: Invocation;
+  readonly hookTrustCacheInvocation?: Invocation;
   readonly scope: NativeSandboxScope;
   readonly cwd: string;
   readonly runDirectory: string;
@@ -256,15 +257,26 @@ async function writeHookTrust(path: string, cacheKey: string, identity: HookTrus
   await rename(temporary, path);
 }
 
-async function rememberedHookTrust(home: string | undefined, executable: string, configuration: string[], cwd: string, environment: Record<string, string>, command: string, timeoutMs: number): Promise<HookTrust> {
+function hookInspectionConfiguration(args: readonly string[], hook: string): string[] {
+  const configuration: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--') break;
+    if (args[i] === '--no-daemon') configuration.push('--no-daemon');
+    else if (['-c', '--config'].includes(args[i])) configuration.push('-c', args[++i]);
+  }
+  configuration.push('-c', hook);
+  return configuration;
+}
+
+async function rememberedHookTrust(home: string | undefined, executable: string, configuration: string[], cwd: string, environment: Record<string, string>, command: string, timeoutMs: number, cache: { executable: string; configuration: string[] }): Promise<HookTrust> {
   if (!home) return hookIdentity(executable, configuration, cwd, environment, command, timeoutMs);
   let file: { mtimeMs: number; size: number } | undefined;
   try {
-    const info = await stat(executable);
+    const info = await stat(cache.executable);
     file = { mtimeMs: info.mtimeMs, size: info.size };
   } catch { file = undefined; }
   const cachePath = join(home, '.raf', 'codex-hook-trust.json');
-  const cacheKey = file ? hookTrustCacheKey(executable, file, cwd, command, configuration) : undefined;
+  const cacheKey = file ? hookTrustCacheKey(cache.executable, file, cwd, command, cache.configuration) : undefined;
   if (cacheKey) {
     const hit = await readHookTrust(cachePath, cacheKey);
     if (hit) return hit;
@@ -401,17 +413,14 @@ export async function prepareCodexRafCommandAccess(
       return { invocation, environment, cleanup };
     }
     const hook = `hooks.PreToolUse=[{matcher="^Bash$",hooks=[{type="command",timeout=${commandHookTimeoutSeconds},async=false,command=${JSON.stringify(command)}}]}]`;
-    const configuration: string[] = [];
-    for (let i = 0; i < invocation.args.length; i++) {
-      if (invocation.args[i] === '--') break;
-      if (invocation.args[i] === '--no-daemon') configuration.push('--no-daemon');
-      else if (['-c', '--config'].includes(invocation.args[i])) configuration.push('-c', invocation.args[++i]);
-    }
-    configuration.push('-c', hook);
+    const configuration = hookInspectionConfiguration(invocation.args, hook);
+    const cacheInvocation = request.hookTrustCacheInvocation ?? invocation;
+    const cacheConfiguration = hookInspectionConfiguration(cacheInvocation.args, hook);
+    if (configuration.includes('--no-daemon') && !cacheConfiguration.includes('--no-daemon')) cacheConfiguration.unshift('--no-daemon');
 
     let identity: { key: string; currentHash: string };
     try {
-      identity = await rememberedHookTrust(request.publication?.homeDirectory, invocation.executable, configuration, request.cwd, environment, command, timeoutMs);
+      identity = await rememberedHookTrust(request.publication?.homeDirectory, invocation.executable, configuration, request.cwd, environment, command, timeoutMs, { executable: cacheInvocation.executable, configuration: cacheConfiguration });
     } catch (error) {
       await cleanup();
       if (!(error instanceof HookProtocolUnavailable)) throw error;

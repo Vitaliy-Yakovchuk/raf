@@ -1,0 +1,4 @@
+Warning: conf/test-runs.json#/projects/etchly/groups/fix-etchly-dev1-chats-and-slow-reload~1concept-import-legacy-removal-sqlite: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/endpoint-row-budgets~1etchly-admin-prompts: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/stitchly/groups/improve-stitchly-ui-ux~1qa-row-budgets/files: group file must belong to profile inventory: worker/src/qa-thread-budget.test.ts; entry skipped
+RAF test run result: /home/dev/.raf/tmp/58ddf063-4cad-4b2e-aba9-35caf4653c98/test-run-e923670d-d5da-4932-87b2-81b814f6b36d.json

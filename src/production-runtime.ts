@@ -1768,6 +1768,7 @@ export async function runProductionWorker(
           invocation.args[index + 1] = JSON.stringify(settingsValue);
         }
       }
+      const hookTrustCacheInvocation = { ...invocation, args: [...invocation.args] };
       if (settings.runner === 'codex' && codexInvocationSandboxMode(invocation.args) !== null) {
         try {
           codexSandbox = await prepareCodexSandbox({ runId: request.runId, invocation, scope, cwd: request.cwd, runDirectory: dirname(session.launchContext.reportPath), temporaryDirectory, writableDirectories: [...writable.directories, ...writable.workspace], readOnlyDirectories: [...runnerReadOnly, ...(hotfix ? [hotfix.commonDirectory, join(hotfix.cwd, '.git')] : [])], environment: process.env });
@@ -1781,7 +1782,7 @@ export async function runProductionWorker(
       recordLaunchStage(request, 'worker-sandbox-end');
       if (settings.runner === 'codex' || settings.runner === 'claude') {
         recordLaunchStage(request, 'command-access-start');
-        codexAccess = await prepareCodexRafCommandAccess({ runner: settings.runner, invocation, scope, cwd: request.cwd, runDirectory: dirname(session.launchContext.reportPath), environment: process.env, timeoutMs: settings.timeouts.transitionMs,
+        codexAccess = await prepareCodexRafCommandAccess({ runner: settings.runner, invocation, hookTrustCacheInvocation, scope, cwd: request.cwd, runDirectory: dirname(session.launchContext.reportPath), environment: process.env, timeoutMs: settings.timeouts.transitionMs,
           publication: { orchestratorRoot: context.orchestratorRoot, homeDirectory: stateContext.homeDirectory, runId: request.runId, agentId: request.address } });
         invocation = codexAccess.invocation;
         recordLaunchStage(request, 'command-access-end');

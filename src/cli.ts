@@ -194,7 +194,7 @@ async function runScopedPublicCli(entryUrl: string, argv: readonly string[], cos
     }
     const root = lease?.generationRoot ?? codeRoot;
     const { runProductionCli } = await import(pathToFileURL(join(root, 'src/production-entry.ts')).href);
-    result = await runProductionCli(argv, { orchestratorRoot, homeDirectory: homedir(), artifactPath: join(root, 'dist/catalog.json'), costStartedAt });
+    result = await runProductionCli(argv, { orchestratorRoot, homeDirectory: homedir(), artifactPath: join(root, 'dist/catalog.json'), costStartedAt, ...(root === codeRoot ? { catalog } : {}) });
     if (argv[0] === 'test' && argv[1] === 'run' && result.exitCode !== 0 && !result.stdout.trim()) {
       result = { ...(await fail('PRODUCTION_ENTRY_FAILED', new Error('Production entry returned no TestRunResult'))), stderr: result.stderr, afterDelivery: result.afterDelivery };
     }

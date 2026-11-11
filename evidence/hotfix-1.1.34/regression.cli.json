@@ -1,0 +1,26 @@
+{
+  "command": [
+    "node",
+    "/srv/dev/work/orchestrator/raf-main/bin/raf.ts",
+    "test",
+    "run",
+    "--project",
+    "raf",
+    "--phase",
+    "hotfix",
+    "--group",
+    "fix-raf-cli-live-latency/live-latency",
+    "--files",
+    "test/production-entry.test.ts",
+    "test/bootstrap.test.ts",
+    "test/codex-darwin-sandbox.test.ts",
+    "test/worker-launch-latency.test.ts"
+  ],
+  "cliExitCode": 0,
+  "childExitCodeSource": "regression.TestRunResult.json#/exitCode",
+  "resultPath": "/home/dev/.raf/tmp/58ddf063-4cad-4b2e-aba9-35caf4653c98/test-run-b6f8965e-fc3b-413f-ae44-7ed7ea2d59b7.json",
+  "toolOutputTruncated": true,
+  "stderrCapture": "Exec merged stdout/stderr; only tool-retained stderr lines saved separately; truncation is explicit. Full unchanged TestRunResult is preserved.",
+  "testedHead": "12603fa1a2dd58337d1d8785638305ca2b87d309",
+  "workspaceChanges": "Own uncommitted code/tests; see README and committed code."
+}

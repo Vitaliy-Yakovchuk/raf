@@ -41,10 +41,11 @@ export async function runCli(
   argv: readonly string[],
   artifactPath: string,
   handlers: Record<string, Handler>,
+  readCatalog: (path: string) => CompiledCatalog = readCatalogArtifact,
 ): Promise<ExecutionResult> {
   let catalog: CompiledCatalog;
   try {
-    catalog = readCatalogArtifact(artifactPath);
+    catalog = readCatalog(artifactPath);
     if (!catalog || !Array.isArray(catalog.commands) || !Array.isArray(catalog.reportStatuses)) throw new Error('Invalid catalog');
   } catch {
     return {

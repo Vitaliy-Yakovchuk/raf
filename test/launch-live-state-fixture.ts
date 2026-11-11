@@ -44,6 +44,7 @@ async function configureRunners(f: ProductionFixture): Promise<string> {
     .replace("if (typeof runnerPidPath", "appendFileSync(eventsPath, JSON.stringify({ name: 'invocation', at: Date.now(), args: process.argv.slice(2) }) + '\\n');\nif (typeof runnerPidPath")
     .replace('/* fixture options */', `
 if (process.argv.includes('app-server')) {
+  appendFileSync(${JSON.stringify(join(f.root, 'hook-inspections.log'))}, 'inspection\\n');
   const { spawn } = await import('node:child_process');
   const child = spawn(${JSON.stringify(realCodex)}, process.argv.slice(2), { stdio: 'inherit' });
   child.once('error', error => { throw error; });
@@ -101,6 +102,10 @@ export async function verifyLiveStateBudget(t: TestContext, prepare: ((fixture: 
   const active = [];
   for (let i = 0; i < activeAgents; i++) active.push(await launch('occupancy-' + i, '2.' + (i + 2)));
   assert.equal(f.store.sessionRepository.transaction(tx => tx.listActiveSessions!(), 'read').length, activeAgents);
+  const reminderStarted = performance.now();
+  const reminderResult = await executeCommand({ executable: process.execPath, args: [join(main, 'bin/raf.ts'), 'reminder', 'list'], cwd: f.cwd, environment });
+  const reminderWallMs = performance.now() - reminderStarted;
+  assert.equal(reminderResult.exitCode, 0, reminderResult.stderr);
   const psStarted = performance.now();
   const psResult = await executeCommand({ executable: process.execPath, args: [join(main, 'bin/raf.ts'), 'agent', 'ps'], cwd: f.cwd, environment });
   const psWallMs = performance.now() - psStarted;
@@ -140,7 +145,7 @@ export async function verifyLiveStateBudget(t: TestContext, prepare: ((fixture: 
   t.diagnostic(JSON.stringify({ diagnostics: [{ kind: 'runner', message: JSON.stringify({
     ...(planningVolume ? { planningVolume } : {}),
     size: { sessions: 406 + activeAgents, activeSessions: activeAgents, notices: 486, pendingNotices: 115, reminders: 227, intents: 300 },
-    psWallMs, wallMs, runnerMs, overheadMs, stageMs,
+    reminderWallMs, psWallMs, wallMs, runnerMs, overheadMs, stageMs,
   }), location: null, stack: [], redacted: false, truncated: false }], evidence: [] }));
   for (const agent of active) assert.equal(f.store.sessionRepository.transaction(tx => tx.getSession(agent.response.runId), 'read')?.state, 'running');
   assert.ok(at('native-id-visible') <= at('delivery-start'));
@@ -159,6 +164,8 @@ export async function verifyLiveStateBudget(t: TestContext, prepare: ((fixture: 
   assert.ok(eventAt('status-shown') - eventAt('status-submit') >= 2816);
   assert.ok(eventAt('brief-accepted') - eventAt('brief-submit') >= 2624);
   assert.equal(events.filter(event => event.name === 'status-shown').length, 1);
+  assert.equal((await readFile(join(f.root, 'hook-inspections.log'), 'utf8')).trim().split('\n').length, 1, 'stable production hooks must reuse their inspected hash across per-run sandbox launchers');
+  assert.ok(reminderWallMs < 500, `cold reminder list took ${reminderWallMs}ms`);
   assert.ok(psWallMs < 1000, `agent ps took ${psWallMs}ms with ${activeAgents} active agents`);
   assert.ok(overheadMs < 3000, `RAF overhead ${overheadMs}ms across cold CLI, admission, worker, command access, lifecycle and response`);
 }

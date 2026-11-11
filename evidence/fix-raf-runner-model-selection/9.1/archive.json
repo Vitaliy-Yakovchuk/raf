@@ -1,0 +1,21 @@
+{
+  "command": "openspec archive fix-raf-runner-model-selection --skip-specs --yes --json",
+  "exitCode": 0,
+  "stdout": "{\n  \"archive\": {\n    \"change\": \"fix-raf-runner-model-selection\",\n    \"archivedAs\": \"2026-11-11-fix-raf-runner-model-selection\",\n    \"path\": \"/srv/dev/work/orchestrator/openspec/changes/archive/2026-11-11-fix-raf-runner-model-selection\",\n    \"specsUpdated\": false\n  },\n  \"root\": {\n    \"path\": \"/srv/dev/work/orchestrator\",\n    \"source\": \"nearest\"\n  }\n}\n",
+  "stderr": "",
+  "oldPaths": [
+    "openspec/changes/fix-raf-runner-model-selection/.openspec.yaml",
+    "openspec/changes/fix-raf-runner-model-selection/evidence/1.1/mac-launch.json",
+    "openspec/changes/fix-raf-runner-model-selection/evidence/gqads-2-2-launch.log",
+    "openspec/changes/fix-raf-runner-model-selection/proposal.md",
+    "openspec/changes/fix-raf-runner-model-selection/tasks.md"
+  ],
+  "archivePaths": [
+    "openspec/changes/archive/2026-11-11-fix-raf-runner-model-selection/.openspec.yaml",
+    "openspec/changes/archive/2026-11-11-fix-raf-runner-model-selection/evidence/1.1/mac-launch.json",
+    "openspec/changes/archive/2026-11-11-fix-raf-runner-model-selection/evidence/gqads-2-2-launch.log",
+    "openspec/changes/archive/2026-11-11-fix-raf-runner-model-selection/proposal.md",
+    "openspec/changes/archive/2026-11-11-fix-raf-runner-model-selection/tasks.md"
+  ],
+  "bugKeys": []
+}

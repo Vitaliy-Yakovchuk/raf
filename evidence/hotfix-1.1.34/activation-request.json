@@ -1,0 +1,27 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text <candidate 8dea2e3ed22a4936f346e6ec9ca8d1f056c60d82; request activation, live run/reminder measurements, and root tasks.patch commit>",
+  "cliExitCode": 1,
+  "receipt": {
+    "code": "MESSAGE_NOT_ACCEPTED",
+    "message": "Message delivery failed: Recipient composer contains unrelated input",
+    "details": {
+      "command": "agent message",
+      "stage": "message",
+      "source": "agent-control.transport",
+      "sourceCode": "MESSAGE_NOT_ACCEPTED",
+      "reason": "Recipient composer contains unrelated input",
+      "received": "main",
+      "expected": "confirmed agent acceptance",
+      "found": null,
+      "completed": [],
+      "pending": ["message-acceptance"],
+      "retrySafe": null
+    },
+    "remediation": [
+      "Перевірте фактичне прийняття повідомлення одержувачем перед повторним викликом.",
+      "raf help agent message"
+    ]
+  },
+  "delivered": false,
+  "nextAction": "Main receives this failed handoff through the atomic report, commits tasks.patch, activates the candidate using its own authority and supplies live agent run RAF overhead plus cold reminder list evidence. The rejected message is not a confirmed delivery or decision."
+}

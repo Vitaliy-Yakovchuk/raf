@@ -1,0 +1,46 @@
+diff --git a/src/app-runtime.ts b/src/app-runtime.ts
+index 55d452d..70440e1 100644
+--- a/src/app-runtime.ts
++++ b/src/app-runtime.ts
+@@ -22,7 +22,7 @@ import type { AdmissionSnapshot } from './admission-snapshot.ts';
+ import type { ResourceReservation } from './resource-admission.ts';
+ import { validateQuotaRunners, type CollectionResult } from './quota-collection.ts';
+ import type { RunnerId } from './runner-protocols.ts';
+-import { bindWorkspaceBoundaries, gitDirectories, rafCommandFor, resolveGitWriteBoundaries, rafSubcommandsFor, type DerivedTaskContext, type KnownTaskResourceEstimate } from './task-context.ts';
++import type { resolveGitWriteBoundaries, DerivedTaskContext, KnownTaskResourceEstimate } from './task-context.ts';
+ import { createReminderHandlers, settleCommandState, type CommandStatePorts, type ReminderCommand } from './reminder-cli.ts';
+ import type { HotfixWorkspace } from './hotfix-worktree.ts';
+ import type { NotifyTarget } from './launcher-notice.ts';
+@@ -216,6 +216,7 @@ export function createAppRuntime(context: RuntimeContext, dependencies: AppRunti
+     return { ...current, runnerEnabled: { ...current.runnerEnabled, ...Object.fromEntries((await config()).models.runners.map(runner => [runner.id, state.getRunnerEnabled(runner.id) ?? runner.initialEnabled])) } };
+   };
+   const launchAgent = async (raw: Record<string, unknown>, handoff?: ModelHandoffLaunch) => {
++      const { bindWorkspaceBoundaries, gitDirectories, rafCommandFor, resolveGitWriteBoundaries, rafSubcommandsFor } = await import('./task-context.ts');
+       const preparationStages: { stage: string; atMs: number }[] = [];
+       const preparedStage = (stage: string) => preparationStages.push({ stage, atMs: Date.now() });
+       const params = raw as unknown as RuntimeRunParameters;
+diff --git a/src/production-runtime.ts b/src/production-runtime.ts
+index 4f4b3e5..3bd8b2d 100644
+--- a/src/production-runtime.ts
++++ b/src/production-runtime.ts
+@@ -82,8 +82,8 @@ import { prepareReportedTaskCheckboxes, type TaskCheckboxOperation } from './tas
+ import { finalizeStartupContextRun, reserveStartupContextReview, cleanupStartupContextCompleted } from './startup-context-lifecycle.ts';
+ import { startupContextRuntimeFiles, startupContextAcceptedReport } from './startup-context-runtime.ts';
+ import { readStartupContextTrace } from './startup-context.ts';
+-import { prepareCodexRafCommandAccess, codexInvocationSandboxMode, type PreparedCodexRafCommandAccess } from './codex-raf-command-access.ts';
+-import { prepareCodexSandbox, CodexSandboxUnavailable, type PreparedCodexSandbox } from './codex-sandbox.ts';
++import type { PreparedCodexRafCommandAccess } from './codex-raf-command-access.ts';
++import type { PreparedCodexSandbox } from './codex-sandbox.ts';
+ import { interruptAgentAction } from './agent-interrupt.ts';
+ 
+ const text = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
+@@ -1769,7 +1769,9 @@ export async function runProductionWorker(
+         }
+       }
+       const hookTrustCacheInvocation = { ...invocation, args: [...invocation.args] };
++      const { prepareCodexRafCommandAccess, codexInvocationSandboxMode } = await import('./codex-raf-command-access.ts');
+       if (settings.runner === 'codex' && codexInvocationSandboxMode(invocation.args) !== null) {
++        const { prepareCodexSandbox, CodexSandboxUnavailable } = await import('./codex-sandbox.ts');
+         try {
+           codexSandbox = await prepareCodexSandbox({ runId: request.runId, invocation, scope, cwd: request.cwd, runDirectory: dirname(session.launchContext.reportPath), temporaryDirectory, writableDirectories: [...writable.directories, ...writable.workspace], readOnlyDirectories: [...runnerReadOnly, ...(hotfix ? [hotfix.commonDirectory, join(hotfix.cwd, '.git')] : [])], environment: process.env });
+         } catch (error) {

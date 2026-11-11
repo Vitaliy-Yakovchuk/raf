@@ -1,0 +1,142 @@
+[
+  {
+    "entry": "app-runtime.ts",
+    "revision": "before",
+    "sample": 1,
+    "durationMs": 172.243269,
+    "modules": 49
+  },
+  {
+    "entry": "app-runtime.ts",
+    "revision": "before",
+    "sample": 2,
+    "durationMs": 169.01916,
+    "modules": 49
+  },
+  {
+    "entry": "app-runtime.ts",
+    "revision": "before",
+    "sample": 3,
+    "durationMs": 171.156427,
+    "modules": 49
+  },
+  {
+    "entry": "app-runtime.ts",
+    "revision": "before",
+    "sample": 4,
+    "durationMs": 169.61282599999998,
+    "modules": 49
+  },
+  {
+    "entry": "app-runtime.ts",
+    "revision": "before",
+    "sample": 5,
+    "durationMs": 180.62659,
+    "modules": 49
+  },
+  {
+    "entry": "app-runtime.ts",
+    "revision": "after",
+    "sample": 1,
+    "durationMs": 127.301652,
+    "modules": 44
+  },
+  {
+    "entry": "app-runtime.ts",
+    "revision": "after",
+    "sample": 2,
+    "durationMs": 136.806725,
+    "modules": 44
+  },
+  {
+    "entry": "app-runtime.ts",
+    "revision": "after",
+    "sample": 3,
+    "durationMs": 114.39273699999998,
+    "modules": 44
+  },
+  {
+    "entry": "app-runtime.ts",
+    "revision": "after",
+    "sample": 4,
+    "durationMs": 114.77362200000002,
+    "modules": 44
+  },
+  {
+    "entry": "app-runtime.ts",
+    "revision": "after",
+    "sample": 5,
+    "durationMs": 109.20376100000001,
+    "modules": 44
+  },
+  {
+    "entry": "production-runtime.ts",
+    "revision": "before",
+    "sample": 1,
+    "durationMs": 371.981218,
+    "modules": 128
+  },
+  {
+    "entry": "production-runtime.ts",
+    "revision": "before",
+    "sample": 2,
+    "durationMs": 336.616164,
+    "modules": 128
+  },
+  {
+    "entry": "production-runtime.ts",
+    "revision": "before",
+    "sample": 3,
+    "durationMs": 339.092803,
+    "modules": 128
+  },
+  {
+    "entry": "production-runtime.ts",
+    "revision": "before",
+    "sample": 4,
+    "durationMs": 353.131133,
+    "modules": 128
+  },
+  {
+    "entry": "production-runtime.ts",
+    "revision": "before",
+    "sample": 5,
+    "durationMs": 385.68271,
+    "modules": 128
+  },
+  {
+    "entry": "production-runtime.ts",
+    "revision": "after",
+    "sample": 1,
+    "durationMs": 253.02584099999999,
+    "modules": 126
+  },
+  {
+    "entry": "production-runtime.ts",
+    "revision": "after",
+    "sample": 2,
+    "durationMs": 239.167714,
+    "modules": 126
+  },
+  {
+    "entry": "production-runtime.ts",
+    "revision": "after",
+    "sample": 3,
+    "durationMs": 228.252229,
+    "modules": 126
+  },
+  {
+    "entry": "production-runtime.ts",
+    "revision": "after",
+    "sample": 4,
+    "durationMs": 232.51652,
+    "modules": 126
+  },
+  {
+    "entry": "production-runtime.ts",
+    "revision": "after",
+    "sample": 5,
+    "durationMs": 245.79995800000003,
+    "modules": 126
+  }
+]

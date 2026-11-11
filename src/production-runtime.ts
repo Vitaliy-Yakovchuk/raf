@@ -82,8 +82,8 @@ import { prepareReportedTaskCheckboxes, type TaskCheckboxOperation } from './tas
 import { finalizeStartupContextRun, reserveStartupContextReview, cleanupStartupContextCompleted } from './startup-context-lifecycle.ts';
 import { startupContextRuntimeFiles, startupContextAcceptedReport } from './startup-context-runtime.ts';
 import { readStartupContextTrace } from './startup-context.ts';
-import { prepareCodexRafCommandAccess, codexInvocationSandboxMode, type PreparedCodexRafCommandAccess } from './codex-raf-command-access.ts';
-import { prepareCodexSandbox, CodexSandboxUnavailable, type PreparedCodexSandbox } from './codex-sandbox.ts';
+import type { PreparedCodexRafCommandAccess } from './codex-raf-command-access.ts';
+import type { PreparedCodexSandbox } from './codex-sandbox.ts';
 import { interruptAgentAction } from './agent-interrupt.ts';
 
 const text = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
@@ -1769,7 +1769,9 @@ export async function runProductionWorker(
         }
       }
       const hookTrustCacheInvocation = { ...invocation, args: [...invocation.args] };
+      const { prepareCodexRafCommandAccess, codexInvocationSandboxMode } = await import('./codex-raf-command-access.ts');
       if (settings.runner === 'codex' && codexInvocationSandboxMode(invocation.args) !== null) {
+        const { prepareCodexSandbox, CodexSandboxUnavailable } = await import('./codex-sandbox.ts');
         try {
           codexSandbox = await prepareCodexSandbox({ runId: request.runId, invocation, scope, cwd: request.cwd, runDirectory: dirname(session.launchContext.reportPath), temporaryDirectory, writableDirectories: [...writable.directories, ...writable.workspace], readOnlyDirectories: [...runnerReadOnly, ...(hotfix ? [hotfix.commonDirectory, join(hotfix.cwd, '.git')] : [])], environment: process.env });
         } catch (error) {

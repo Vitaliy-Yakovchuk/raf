@@ -22,7 +22,7 @@ import type { AdmissionSnapshot } from './admission-snapshot.ts';
 import type { ResourceReservation } from './resource-admission.ts';
 import { validateQuotaRunners, type CollectionResult } from './quota-collection.ts';
 import type { RunnerId } from './runner-protocols.ts';
-import { bindWorkspaceBoundaries, gitDirectories, rafCommandFor, resolveGitWriteBoundaries, rafSubcommandsFor, type DerivedTaskContext, type KnownTaskResourceEstimate } from './task-context.ts';
+import type { resolveGitWriteBoundaries, DerivedTaskContext, KnownTaskResourceEstimate } from './task-context.ts';
 import { createReminderHandlers, settleCommandState, type CommandStatePorts, type ReminderCommand } from './reminder-cli.ts';
 import type { HotfixWorkspace } from './hotfix-worktree.ts';
 import type { NotifyTarget } from './launcher-notice.ts';
@@ -216,6 +216,7 @@ export function createAppRuntime(context: RuntimeContext, dependencies: AppRunti
     return { ...current, runnerEnabled: { ...current.runnerEnabled, ...Object.fromEntries((await config()).models.runners.map(runner => [runner.id, state.getRunnerEnabled(runner.id) ?? runner.initialEnabled])) } };
   };
   const launchAgent = async (raw: Record<string, unknown>, handoff?: ModelHandoffLaunch) => {
+      const { bindWorkspaceBoundaries, gitDirectories, rafCommandFor, resolveGitWriteBoundaries, rafSubcommandsFor } = await import('./task-context.ts');
       const preparationStages: { stage: string; atMs: number }[] = [];
       const preparedStage = (stage: string) => preparationStages.push({ stage, atMs: Date.now() });
       const params = raw as unknown as RuntimeRunParameters;

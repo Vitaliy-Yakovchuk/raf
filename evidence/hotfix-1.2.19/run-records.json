@@ -1,0 +1,419 @@
+[
+  {
+    "artifact": "green-final.TestRunResult.json",
+    "workspaceHead": "0a838f80cb6976e01c9cd64dab373da5a937cc63",
+    "workspacePatch": "workspace.patch",
+    "runId": "ba725b92-d534-45b9-ab13-a3b8d18e8d5c",
+    "group": "adopt-ub-mode-quality-gates/quality-snapshot-storage",
+    "selection": {
+      "files": [
+        "test/quality-snapshot-storage.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "exitCode": 0,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "passedCount": 13
+  },
+  {
+    "artifact": "green-home.TestRunResult.json",
+    "workspaceHead": "0a838f80cb6976e01c9cd64dab373da5a937cc63",
+    "workspacePatch": "workspace.patch",
+    "runId": "19149ce6-8787-432b-8afc-4083b2a40f4e",
+    "group": "adopt-ub-mode-quality-gates/quality-snapshot-storage",
+    "selection": {
+      "files": [
+        "test/quality-snapshot-storage.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "exitCode": 0,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "passedCount": 13
+  },
+  {
+    "artifact": "green.TestRunResult.json",
+    "workspaceHead": "0a838f80cb6976e01c9cd64dab373da5a937cc63",
+    "workspacePatch": "workspace.patch",
+    "runId": "237ea837-d9d6-4894-af1e-2c2eff915a7c",
+    "group": "adopt-ub-mode-quality-gates/quality-snapshot-storage",
+    "selection": {
+      "files": [
+        "test/quality-snapshot-storage.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "exitCode": 0,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "passedCount": 13
+  },
+  {
+    "artifact": "ledger-diagnostic.TestRunResult.json",
+    "workspaceHead": "0a838f80cb6976e01c9cd64dab373da5a937cc63",
+    "workspacePatch": "workspace.patch",
+    "runId": "e46edc38-676d-4151-abbb-5581d6eb5cce",
+    "group": "adopt-ub-mode-quality-gates/quality-overlay-ledger",
+    "selection": {
+      "files": [
+        "test/quality-overlay-ledger.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "assertions-failed",
+    "exitCode": 1,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [
+      {
+        "file": "test/quality-overlay-ledger.test.ts",
+        "name": "generated build output changes do not break baseline provenance"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "fix-implementation",
+    "passedCount": 8
+  },
+  {
+    "artifact": "ledger-digest.TestRunResult.json",
+    "workspaceHead": "0a838f80cb6976e01c9cd64dab373da5a937cc63",
+    "workspacePatch": "workspace.patch",
+    "runId": "db08b8bc-7cdc-44e2-92dc-93a38b15cb4c",
+    "group": "adopt-ub-mode-quality-gates/quality-overlay-ledger",
+    "selection": {
+      "files": [
+        "test/quality-overlay-ledger.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "assertions-failed",
+    "exitCode": 1,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [
+      {
+        "file": "test/quality-overlay-ledger.test.ts",
+        "name": "generated build output changes do not break baseline provenance"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "fix-implementation",
+    "passedCount": 8
+  },
+  {
+    "artifact": "ledger-final.TestRunResult.json",
+    "workspaceHead": "0a838f80cb6976e01c9cd64dab373da5a937cc63",
+    "workspacePatch": "workspace.patch",
+    "runId": "47894696-a41f-4b48-8951-c01c2a88fe21",
+    "group": "adopt-ub-mode-quality-gates/quality-overlay-ledger",
+    "selection": {
+      "files": [
+        "test/quality-overlay-ledger.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "assertions-failed",
+    "exitCode": 1,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [
+      {
+        "file": "test/quality-overlay-ledger.test.ts",
+        "name": "generated build output changes do not break baseline provenance"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "fix-implementation",
+    "passedCount": 8
+  },
+  {
+    "artifact": "ledger-green.TestRunResult.json",
+    "workspaceHead": "0a838f80cb6976e01c9cd64dab373da5a937cc63",
+    "workspacePatch": "workspace.patch",
+    "runId": "e45c9844-d284-4b00-9ebe-ef3c8971a1cf",
+    "group": "adopt-ub-mode-quality-gates/quality-overlay-ledger",
+    "selection": {
+      "files": [
+        "test/quality-overlay-ledger.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "exitCode": 0,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "passedCount": 9
+  },
+  {
+    "artifact": "ledger-mode.TestRunResult.json",
+    "workspaceHead": "0a838f80cb6976e01c9cd64dab373da5a937cc63",
+    "workspacePatch": "workspace.patch",
+    "runId": "1357afab-59da-464e-9a24-067d1cb6d7c1",
+    "group": "adopt-ub-mode-quality-gates/quality-overlay-ledger",
+    "selection": {
+      "files": [
+        "test/quality-overlay-ledger.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "assertions-failed",
+    "exitCode": 1,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [
+      {
+        "file": "test/quality-overlay-ledger.test.ts",
+        "name": "generated build output changes do not break baseline provenance"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "fix-implementation",
+    "passedCount": 8
+  },
+  {
+    "artifact": "ledger-retry.TestRunResult.json",
+    "workspaceHead": "0a838f80cb6976e01c9cd64dab373da5a937cc63",
+    "workspacePatch": "workspace.patch",
+    "runId": "20b3b2b5-d9ed-43da-82db-e90bc6f8ad7d",
+    "group": "adopt-ub-mode-quality-gates/quality-overlay-ledger",
+    "selection": {
+      "files": [
+        "test/quality-overlay-ledger.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "assertions-failed",
+    "exitCode": 1,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [
+      {
+        "file": "test/quality-overlay-ledger.test.ts",
+        "name": "generated build output changes do not break baseline provenance"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "fix-implementation",
+    "passedCount": 8
+  },
+  {
+    "artifact": "ledger-role.TestRunResult.json",
+    "workspaceHead": "0a838f80cb6976e01c9cd64dab373da5a937cc63",
+    "workspacePatch": "workspace.patch",
+    "runId": "b265a2e8-8671-40cc-b361-8a1cb8444c30",
+    "group": "adopt-ub-mode-quality-gates/quality-overlay-ledger",
+    "selection": {
+      "files": [
+        "test/quality-overlay-ledger.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "assertions-failed",
+    "exitCode": 1,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [
+      {
+        "file": "test/quality-overlay-ledger.test.ts",
+        "name": "sealed source and dependency changes still break baseline provenance"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "fix-implementation",
+    "passedCount": 8
+  },
+  {
+    "artifact": "ledger.TestRunResult.json",
+    "workspaceHead": "0a838f80cb6976e01c9cd64dab373da5a937cc63",
+    "workspacePatch": "workspace.patch",
+    "runId": "d5023e4d-11d2-4cbb-82e0-335867fc6c5c",
+    "group": "adopt-ub-mode-quality-gates/quality-overlay-ledger",
+    "selection": {
+      "files": [
+        "test/quality-overlay-ledger.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "assertions-failed",
+    "exitCode": 1,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [
+      {
+        "file": "test/quality-overlay-ledger.test.ts",
+        "name": "generated build output changes do not break baseline provenance"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "fix-implementation",
+    "passedCount": 8
+  },
+  {
+    "artifact": "red-home.TestRunResult.json",
+    "workspaceHead": "0a838f80cb6976e01c9cd64dab373da5a937cc63",
+    "workspacePatch": "workspace.patch",
+    "runId": "c07331cd-1f77-46e7-a905-9b5c0d8d8995",
+    "group": "adopt-ub-mode-quality-gates/quality-snapshot-storage",
+    "selection": {
+      "files": [
+        "test/quality-snapshot-storage.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "assertions-failed",
+    "exitCode": 1,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [
+      {
+        "file": "test/quality-snapshot-storage.test.ts",
+        "name": "overlay reuses the sealed baseline inputs after live dependencies and branch move"
+      },
+      {
+        "file": "test/quality-snapshot-storage.test.ts",
+        "name": "overlay reuses the sealed baseline inputs after live dependencies and branch move with shared-libs"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "implement",
+    "passedCount": 11
+  },
+  {
+    "artifact": "red.TestRunResult.json",
+    "workspaceHead": "0a838f80cb6976e01c9cd64dab373da5a937cc63",
+    "workspacePatch": "workspace.patch",
+    "runId": "d1e817d1-c577-44e9-a1ef-99df9ea5ef4c",
+    "group": "adopt-ub-mode-quality-gates/quality-snapshot-storage",
+    "selection": {
+      "files": [
+        "test/quality-snapshot-storage.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "assertions-failed",
+    "exitCode": 1,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [
+      {
+        "file": "test/quality-snapshot-storage.test.ts",
+        "name": "overlay reuses the sealed baseline inputs after live dependencies and branch move"
+      },
+      {
+        "file": "test/quality-snapshot-storage.test.ts",
+        "name": "overlay reuses the sealed baseline inputs after live dependencies and branch move with shared-libs"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "implement",
+    "passedCount": 11
+  },
+  {
+    "artifact": "vitest.TestRunResult.json",
+    "workspaceHead": "0a838f80cb6976e01c9cd64dab373da5a937cc63",
+    "workspacePatch": "workspace.patch",
+    "runId": "e9c17773-8228-4a36-b886-c56a9d7f067c",
+    "group": "adopt-ub-mode-quality-gates/quality-vitest-runtime",
+    "selection": {
+      "files": [
+        "test/quality-vitest-runtime.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "exitCode": 0,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "passedCount": 14
+  }
+]

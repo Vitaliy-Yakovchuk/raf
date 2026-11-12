@@ -76,8 +76,8 @@ interface SealedQualitySnapshot {
 
 interface DependencyLink { path: string; target: string; directory: boolean }
 
-function qualityInputAtPath(input: QualityInput, path: string): QualityInput {
-  return { path, realpath: input.realpath, role: input.role, mode: input.mode, sha256: input.sha256,
+function qualityInputAtPath(input: QualityInput, path: string, role = input.role): QualityInput {
+  return { path, realpath: input.realpath, role, mode: input.mode, sha256: input.sha256,
     get bytes() { return input.bytes; } };
 }
 
@@ -106,7 +106,7 @@ function copyLinkedQualityInputs(inputs: QualityInput[], root: string, links: De
     const existing = copies.get(canonical);
     if (existing) {
       if (existing.sha256 !== input.sha256) fail('Conflicting dependency snapshot inputs');
-      return qualityInputAtPath(existing, input.path);
+      return qualityInputAtPath(existing, input.path, input.role);
     }
     const copy = copyQualityInput(qualityInputAtPath(input, relative(root, canonical)), root);
     copies.set(canonical, copy);
@@ -235,8 +235,6 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
     if (!quality || quality.siteSelector.id !== 'typescript-function' || quality.siteSelector.version !== '1' || !node && !vitest) fail('Profile has no compatible pinned quality source/selector/coverage adapters');
     if (!plan.command.environment.TMPDIR) fail('Quality execution requires a reserved private run tmp');
     const temporary = plan.command.environment.TMPDIR;
-    const baselineDirectory = join(context.tmpPath, 'quality-baselines', hash(JSON.stringify([plan.request.project, context.workspace, plan.request.group])));
-    mkdirSync(baselineDirectory, { mode: 0o700, recursive: true });
     const git = (...args: string[]) => spawnSync('git', args, { cwd: context.workspace, encoding: 'utf8' });
     const canonicalHead = git('rev-parse', 'HEAD');
     const sourceBelongsToBranch = canonicalHead.status === 0 && git('merge-base', '--is-ancestor', request.source.revision, canonicalHead.stdout.trim()).status === 0;
@@ -260,6 +258,8 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
     const snapshotId = request.baselineRunId ?? runId;
     if (!/^[a-zA-Z0-9_-]+$/.test(snapshotId)) fail('Invalid quality snapshot runId');
     const snapshotDirectory = join(storage, '.raf-baselines', hash(JSON.stringify([qualityContext.owner, plan.request.project, context.workspace, plan.request.group])));
+    const baselineDirectory = snapshotDirectory;
+    mkdirSync(baselineDirectory, { mode: 0o700, recursive: true });
     const sealedRoot = join(snapshotDirectory, snapshotId);
     let snapshotCreated = false;
     let baselineAccepted = false;

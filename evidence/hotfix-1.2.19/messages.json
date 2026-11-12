@@ -1,0 +1,19 @@
+{
+  "initial": {
+    "chunk_id": "279e07",
+    "wall_time_seconds": 0.179500839,
+    "exit_code": 0,
+    "original_token_count": 18,
+    "output": "{\"accepted\":true,\"receiptId\":\"83954ffc-5c75-477d-a823-f63fa39f38e6\"}\n"
+  },
+  "roleFinding": {
+    "chunk_id": "bcec03",
+    "wall_time_seconds": 0.168458965,
+    "exit_code": 0,
+    "original_token_count": 18,
+    "output": "{\"accepted\":true,\"receiptId\":\"828cd794-f734-4680-9c68-0177735b3177\"}\n"
+  },
+  "mainInstructions": [
+    "Виправ fixture в межах 1.2.19, digest production helper з mode, assertions не послаблюй; GREEN обох груп."
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group adopt-ub-mode-quality-gates/quality-overlay-ledger",
+  "chunks": [
+    {
+      "chunk_id": "98e9a9",
+      "wall_time_seconds": 0.150090062,
+      "exit_code": 1,
+      "original_token_count": 3505,
+      "output": "Warning: truncated output (original token count: 3505)\nTotal output lines: 34\n\n{\"testKind\":\"unit\",\"timeoutPolicy\":{\"source\":\"conf/flow.json#/unitTests/timeoutMs\",\"timeoutMs\":1200000},\"callerPhase\":\"hotfix\",\"diagnostics\":[{\"kind\":\"test-failure\",\"test\":{\"file\":\"test/quality-overlay-ledger.test.ts\",\"name\":\"generated build output changes do not break baseline provenance\"},\"errorName\":\"Error\",\"errorCode\":\"QUALITY_REQUEST_INVALID\",\"message\":\"Baseline provenance mismatch: source/test/config/dependency/selection {\\\"source\\\":[\\\"d1f278cc73b1baf92b44419a9ae96343a24cde0e4abfae54058a502f94ad8af3\\\",\\\"d1f278cc73b1baf92b44419a9ae96343a24cde0e4abfae54058a502f94ad8af3\\\"],\\\"selection\\\":[\\\"353793eea8914ab22c0d6826c67c17d1aa73c7602532ce56168a35696d4af88e\\\",\\\"353793eea8914ab22c0d6826c67c17d1aa73c7602532ce56168a35696d4af88e\\\"],\\\"config\\\":[\\\"62c252c5d9a39bd1edfe53da9288774bdf40ebc2ea31eddd2b13500c5d6e33fe\\\",\\\"62c252c5d9a39bd1edfe53da9288774bdf40ebc2ea31eddd2b13500c5d6e33fe\\\"],\\\"dependency\\\":[\\\"471a87200c57a518941dde74b6224a76dc63e765fe4b1029ebfceba282a6766d\\\",\\\"6fffaa70d1736a8a3e6485381…3005 tokens truncated…test-runs.json#/projects/etchly/groups/fix-etchly-owner-bugs-2026-11-08~1code-typography: invalid group or skipped profile; entry skipped\nWarning: conf/test-runs.json#/projects/etchly/groups/fix-etchly-dev1-chats-and-slow-reload~1concept-import-legacy-removal-sqlite: invalid group or skipped profile; entry skipped\nWarning: conf/test-runs.json#/projects/etchly/groups/endpoint-row-budgets~1etchly-admin-prompts: invalid group or skipped profile; entry skipped\nWarning: conf/test-runs.json#/projects/etchly/groups/fix-etchly-dev1-chats-and-slow-reload~1qa-composer-ready/files: group file must belong to profile inventory: scripts/qa-course-composer.test.mjs; entry skipped\nWarning: conf/test-runs.json#/projects/stitchly/groups/improve-stitchly-ui-ux~1qa-row-budgets/files: group file must belong to profile inventory: worker/src/qa-thread-budget.test.ts; entry skipped\nRAF test run result: /home/dev/.raf/tmp/1621e7f6-1f2a-453b-b1a3-3a858372fd78/test-run-2afc3479-1634-4ca9-b1e0-6f126f0b8afd.json\n\n"
+    }
+  ],
+  "exit_code": 1
+}

@@ -1,0 +1,179 @@
+diff --git a/src/test-run-quality-runtime.ts b/src/test-run-quality-runtime.ts
+index f77fb79..de8c399 100644
+--- a/src/test-run-quality-runtime.ts
++++ b/src/test-run-quality-runtime.ts
+@@ -76,8 +76,8 @@ interface SealedQualitySnapshot {
+ 
+ interface DependencyLink { path: string; target: string; directory: boolean }
+ 
+-function qualityInputAtPath(input: QualityInput, path: string): QualityInput {
+-  return { path, realpath: input.realpath, role: input.role, mode: input.mode, sha256: input.sha256,
++function qualityInputAtPath(input: QualityInput, path: string, role = input.role): QualityInput {
++  return { path, realpath: input.realpath, role, mode: input.mode, sha256: input.sha256,
+     get bytes() { return input.bytes; } };
+ }
+ 
+@@ -106,7 +106,7 @@ function copyLinkedQualityInputs(inputs: QualityInput[], root: string, links: De
+     const existing = copies.get(canonical);
+     if (existing) {
+       if (existing.sha256 !== input.sha256) fail('Conflicting dependency snapshot inputs');
+-      return qualityInputAtPath(existing, input.path);
++      return qualityInputAtPath(existing, input.path, input.role);
+     }
+     const copy = copyQualityInput(qualityInputAtPath(input, relative(root, canonical)), root);
+     copies.set(canonical, copy);
+@@ -235,8 +235,6 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
+     if (!quality || quality.siteSelector.id !== 'typescript-function' || quality.siteSelector.version !== '1' || !node && !vitest) fail('Profile has no compatible pinned quality source/selector/coverage adapters');
+     if (!plan.command.environment.TMPDIR) fail('Quality execution requires a reserved private run tmp');
+     const temporary = plan.command.environment.TMPDIR;
+-    const baselineDirectory = join(context.tmpPath, 'quality-baselines', hash(JSON.stringify([plan.request.project, context.workspace, plan.request.group])));
+-    mkdirSync(baselineDirectory, { mode: 0o700, recursive: true });
+     const git = (...args: string[]) => spawnSync('git', args, { cwd: context.workspace, encoding: 'utf8' });
+     const canonicalHead = git('rev-parse', 'HEAD');
+     const sourceBelongsToBranch = canonicalHead.status === 0 && git('merge-base', '--is-ancestor', request.source.revision, canonicalHead.stdout.trim()).status === 0;
+@@ -260,6 +258,8 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
+     const snapshotId = request.baselineRunId ?? runId;
+     if (!/^[a-zA-Z0-9_-]+$/.test(snapshotId)) fail('Invalid quality snapshot runId');
+     const snapshotDirectory = join(storage, '.raf-baselines', hash(JSON.stringify([qualityContext.owner, plan.request.project, context.workspace, plan.request.group])));
++    const baselineDirectory = snapshotDirectory;
++    mkdirSync(baselineDirectory, { mode: 0o700, recursive: true });
+     const sealedRoot = join(snapshotDirectory, snapshotId);
+     let snapshotCreated = false;
+     let baselineAccepted = false;
+diff --git a/test/quality-overlay-ledger.test.ts b/test/quality-overlay-ledger.test.ts
+index b25fef8..5d4cf2c 100644
+--- a/test/quality-overlay-ledger.test.ts
++++ b/test/quality-overlay-ledger.test.ts
+@@ -3,12 +3,12 @@ import test, { type TestContext } from 'node:test';
+ import { execFileSync } from 'node:child_process';
+ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+ import { tmpdir } from 'node:os';
+-import { join } from 'node:path';
++import { dirname, join } from 'node:path';
+ import { createQualityRuntime } from '../src/test-run-quality-runtime.ts';
+ import { qualitySnapshotDigest, recordQualityObservation } from '../src/test-run-quality.ts';
+ import type { QualityGroup, QualityInput, QualityObservation, QualityRequest } from '../src/test-run-quality.ts';
+ import { reconcileTestRunGroup, runTestRun } from '../src/test-runs.ts';
+-import type { TestRunPlan } from '../src/test-runs.ts';
++import type { TestRunPlan, TestRunResult } from '../src/test-runs.ts';
+ import { hash, testId, workspace as qualityWorkspace } from './helpers/quality-fixture.ts';
+ import {
+   alpha, fixtureConfig, fixtureContext, fixtureGroup, fixtureRequest, flushMicrotasks, key, policy, RunHarness,
+@@ -182,7 +182,7 @@ function snapshotFixture(t: TestContext) {
+     workspace, profileId: 'node', selection: { files: ['test/answer.test.ts'], testIds: [] },
+     command: { executable: process.execPath, argv: ['--test'], cwd: workspace, shell: false, environment: { HOME: home, statePath: context.statePath, tmpPath: context.tmpPath, TMPDIR: temporary } },
+   };
+-  const baselineDirectory = join(context.tmpPath, 'quality-baselines', hash(JSON.stringify([plan.request.project, context.workspace, plan.request.group])));
++  const baselineDirectory = join(dirname(context.workspace), '.raf-baselines', hash(JSON.stringify([context.home, plan.request.project, context.workspace, plan.request.group])));
+   async function prepare(mode: 'baseline' | 'mutant', runId: string) {
+     const runTmp = join(temporary, runId);
+     mkdirSync(runTmp, { recursive: true, mode: 0o700 });
+@@ -196,26 +196,29 @@ function snapshotFixture(t: TestContext) {
+   }
+   async function sealBaseline() {
+     const sealed = await prepare('baseline', 'baseline-ledger');
+-    await sealed.prepared.finish({
++    const result = {
+       outcome: 'passed', exitCode: 0, timedOut: false, cleanup: { complete: true, remainingPids: [] },
+       unknown: [], unexecuted: [], startedAt: new Date().toISOString(), failureKinds: [],
+-    } as never, []);
+-    const manifest = JSON.parse(readFileSync(join(baselineDirectory, 'baseline-ledger.manifest.json'), 'utf8')) as { path: string; sha256: string; role: QualityInput['role'] }[];
+-    const inputs = manifest.map(item => ({ path: item.path, sha256: item.sha256, bytes: new Uint8Array(), realpath: item.path, role: item.role }));
++    } as unknown as TestRunResult;
++    await sealed.prepared.finish(result, []);
++    const manifest = JSON.parse(readFileSync(join(baselineDirectory, 'baseline-ledger.manifest.json'), 'utf8')) as { path: string; sha256: string; role: QualityInput['role']; mode: number }[];
++    const inputs = manifest.map(item => ({ path: item.path, sha256: item.sha256, bytes: new Uint8Array(), realpath: item.path, role: item.role, mode: item.mode }));
+     const dependency = inputs.filter(input => input.role === 'dependency' || /(^|\/)(?:package(?:-lock)?\.json|[^/]*lock[^/]*)$/.test(input.path));
+     const baseline = {
+       runId: 'baseline-ledger', owner: context.home,
+       sourceSnapshotDigest: qualitySnapshotDigest(inputs),
+       selectionDigest: hash(JSON.stringify(plan.selection)),
+-      configDigest: hash(JSON.stringify([config.projects.raf.profiles.node, null])),
++      configDigest: result.quality!.provenance!.configDigest,
+       dependencyDigest: qualitySnapshotDigest(dependency),
+       producer: { id: 'node-v8', version: process.version },
+       result: { outcome: 'passed', exitCode: 0, timedOut: false, cleanup: { complete: true, remainingPids: [] }, unknown: [], unexecuted: [] },
+     };
++    assert.equal(baseline.sourceSnapshotDigest, result.quality!.sourceSnapshotDigest, 'fixture source digest matches runtime');
++    assert.equal(baseline.dependencyDigest, result.quality!.provenance!.dependencyDigest, 'fixture dependency digest matches runtime');
+     writeFileSync(join(baselineDirectory, 'baseline-ledger.json'), JSON.stringify(baseline), { mode: 0o600 });
+     return { ...sealed, manifest };
+   }
+-  return { workspace, prepare, sealBaseline };
++  return { workspace, sealedInputs: join(baselineDirectory, 'baseline-ledger', 'inputs'), prepare, sealBaseline };
+ }
+ 
+ test('sealed snapshot omits generated build outputs behind workspace package symlinks', async t => {
+@@ -243,9 +246,9 @@ test('generated build output changes do not break baseline provenance', async t
+ test('sealed source and dependency changes still break baseline provenance', async t => {
+   const fixture = snapshotFixture(t);
+   await fixture.sealBaseline();
+-  writeFileSync(join(fixture.workspace, 'app/src/library.ts'), 'export const library = 2;\n');
+-  await assert.rejects(() => fixture.prepare('mutant', 'mutant-source'), /Baseline provenance mismatch/);
+-  writeFileSync(join(fixture.workspace, 'app/src/library.ts'), library);
+-  writeFileSync(join(fixture.workspace, 'node_modules/left-pad/dist/index.js'), 'module.exports = 2;\n');
+-  await assert.rejects(() => fixture.prepare('mutant', 'mutant-dependency'), /Baseline provenance mismatch/);
++  writeFileSync(join(fixture.sealedInputs, 'app/src/library.ts'), 'export const library = 2;\n');
++  await assert.rejects(() => fixture.prepare('mutant', 'mutant-source'), /Baseline snapshot input changed/);
++  writeFileSync(join(fixture.sealedInputs, 'app/src/library.ts'), library);
++  writeFileSync(join(fixture.sealedInputs, 'node_modules/left-pad/dist/index.js'), 'module.exports = 2;\n');
++  await assert.rejects(() => fixture.prepare('mutant', 'mutant-dependency'), /Baseline snapshot input changed/);
+ });
+diff --git a/test/quality-snapshot-storage.test.ts b/test/quality-snapshot-storage.test.ts
+index 57803a2..25c4f75 100644
+--- a/test/quality-snapshot-storage.test.ts
++++ b/test/quality-snapshot-storage.test.ts
+@@ -12,8 +12,9 @@ import type { TestRunConfig, TestRunContext, TestRunPlan, TestRunResult } from '
+ function fixture() {
+   const root = fs.mkdtempSync(join(tmpdir(), 'quality-storage-test-'));
+   const workspace = join(root, 'workspace');
+-  const temporary = join(root, 'reserved-tmp');
+-  fs.mkdirSync(workspace); fs.mkdirSync(temporary);
++  const home = join(root, 'qa-home');
++  const temporary = join(home, '.raf/tmp');
++  fs.mkdirSync(workspace); fs.mkdirSync(temporary, { recursive: true, mode: 0o700 });
+   const put = (path: string, content: string) => { const target = join(workspace, path); fs.mkdirSync(dirname(target), { recursive: true }); fs.writeFileSync(target, content); };
+   const source = 'export function value() { return true; }';
+   put('.gitignore', 'node_modules/\n');
+@@ -29,8 +30,8 @@ function fixture() {
+   put('request.json', JSON.stringify(request));
+   const profile = { cwd: '.', resultAdapter: 'node-test-events', quality: { sourceAdapter: { id: 'node-source', version: process.version }, siteSelector: { id: 'typescript-function', version: '1' }, coverage: { producer: 'node-v8', version: process.version, adapter: 'v8', format: 'v8' } } };
+   const config = { projects: { fixture: { profiles: { node: profile } } } } as unknown as TestRunConfig;
+-  const context = { workspace, tmpPath: temporary, home: root } as TestRunContext;
+-  const plan = { request: { project: 'fixture', group: 'change/storage' }, profileId: 'node', selection: { files: ['test/value.test.ts'], testIds: [] }, command: { executable: process.execPath, argv: [], cwd: workspace, shell: false, environment: { HOME: root, tmpPath: temporary, statePath: join(root, 'state'), TMPDIR: temporary } } } as unknown as TestRunPlan;
++  const context = { workspace, tmpPath: temporary, home } as TestRunContext;
++  const plan = { request: { project: 'fixture', group: 'change/storage' }, profileId: 'node', selection: { files: ['test/value.test.ts'], testIds: [] }, command: { executable: process.execPath, argv: [], cwd: workspace, shell: false, environment: { HOME: home, tmpPath: temporary, statePath: join(root, 'state'), TMPDIR: temporary } } } as unknown as TestRunPlan;
+   const commitInputs = () => {
+     git('add', '.');
+     git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'runtime fixture');
+@@ -39,7 +40,7 @@ function fixture() {
+     put('request.json', JSON.stringify(request));
+   };
+   const prepare = (runId = 'run-storage') => createQualityRuntime(config)('request.json', plan, context, runId);
+-  return { root, workspace, temporary, put, prepare, commitInputs, git, source, revision, plan, config, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
++  return { root, workspace, home, temporary, put, prepare, commitInputs, git, source, revision, plan, config, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
+ }
+ 
+ test('quality copy uses workspace data volume and omits unread QA evidence without deleting it', async () => {
+@@ -247,6 +248,11 @@ for (const shared of [false, true]) test('overlay reuses the sealed baseline inp
+     await baseline.finish(result, [{ kind: 'complete', expected: [{ file: 'test/value.test.ts', name: 'value' }] }]);
+     assert.equal(result.quality!.reason, null);
+     await baseline.cleanup(true);
++    fs.rmSync(f.home, { recursive: true });
++    const artifacts = result.quality!.provenance!;
++    assert.equal(fs.existsSync(artifacts.manifest.path), true, 'manifest survives QA HOME cleanup');
++    assert.equal(fs.existsSync((result.quality!.coverage as { artifact: { path: string } }).artifact.path), true, 'coverage survives QA HOME cleanup');
++    fs.mkdirSync(f.temporary, { recursive: true, mode: 0o700 });
+     if (shared) fs.rmSync(library, { recursive: true });
+     f.put('node_modules/tool/bin/tool', 'changed dependency');
+     f.put('node_modules/new-package/index.js', 'new dependency');
+@@ -257,9 +263,6 @@ for (const shared of [false, true]) test('overlay reuses the sealed baseline inp
+     const startByte = f.source.indexOf('true');
+     Object.assign(request, { mode: 'mutant', baselineRunId: 'run-storage', mutant: { siteId: `src/value.ts:${startByte}:${startByte + 4}:false`, functionId: 'value', path: 'src/value.ts', startByte, endByte: startByte + 4, beforeBase64: Buffer.from('true').toString('base64'), afterBase64: Buffer.from('false').toString('base64') } });
+     f.put('request.json', JSON.stringify(request));
+-    fs.rmSync(join(f.temporary, 'quality-loads.ndjson'));
+-    fs.rmSync(join(f.temporary, 'quality-settings.json'));
+-    fs.rmSync(join(f.temporary, 'quality-coverage'), { recursive: true });
+     const overlay = await f.prepare('overlay');
+     try {
+       if (shared) assert.equal(fs.readFileSync(join(overlay.command.cwd, 'shared-libs/value.js'), 'utf8'), 'export const value = 7;');

@@ -1,0 +1,15 @@
+# Hotfix 1.2.19
+
+Base: 0a838f80cb6976e01c9cd64dab373da5a937cc63; reviewed revision: own workspace.patch on this base. No main activation or push.
+
+createQualityRuntime (src/test-run-quality-runtime.ts:260): manifest, node/V8 or LCOV coverage and accepted baseline JSON share the existing owner/project/workspace/group snapshot directory on the workspace volume. Removed temporary QA HOME storage. Existing private modes, acceptance, replacement cleanup and provenance checks remain. Files with JSON/LCOV suffixes do not match snapshot-ID cleanup regex; accepted replacement cleans old snapshots and artifacts as before.
+
+qualityInputAtPath/copyLinkedQualityInputs (lines 79,109): deduplicated physical bytes preserve the logical input role. Without this, a workspace source also reached via node_modules lost its dependency role on sealing; source/config/selection fingerprints matched but dependency fingerprint differed. ledger-diagnostic.TestRunResult.json records this isolated mismatch. No buffering or extra copying added.
+
+Test fixture review (test/quality-overlay-ledger.test.ts:197): configDigest comes from production provenance, source/dependency digests use qualitySnapshotDigest with manifest metadata including mode, and additional assertions compare both to runtime. Negative checks corrupt the sealed source and dependency (not the live workspace that the current immutable-snapshot contract no longer reads); both rejections remain mandatory, with the precise sealed-input error. Main explicitly included fixture repair in 1.2.19.
+
+Readability: artifact location and owner boundary are explicit; no new subsystem, policy, limit, timer or UI. Role override names the only distinct metadata needed for aliased input reuse. Inputs, outputs and disk side effects are visible in the affected helpers. No unresolved readability finding. Existing snapshot-storage scenarios still test live branch/dependency changes, selection mismatch and sealed corruption, with/without shared-libs.
+
+Final proof: red-home.TestRunResult.json fails 2 assertions after deleting the full private QA HOME with the old artifact location restored temporarily (role fix retained). green-home.TestRunResult.json passes the same selection after restoring the fix. Initial pre-fix RED and intermediate diagnostic runs are retained. ledger-green.TestRunResult.json and vitest.TestRunResult.json pass their configured groups. All final GREEN runs have complete cleanup, no timeout, empty knownRed/unexecuted/unknown, groupState/nextAction complete. Full immutable TestRunResult files, CLI chunks and separate stderr availability notes are stored here; CLI exitCode is in *command.json, child exitCode in TestRunResult. Tool output is truncated; full result files are not truncated. Commands and base SHA/dirty changes are captured in logs and run-records.json. No production Etchly pilot or activation is claimed.
+
+The assigned defect remains current and consistent with proposal and task 1.2.19. Other change tasks remain open; no archive performed. Task checkboxes are owned by raf.

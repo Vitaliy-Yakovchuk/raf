@@ -12,7 +12,7 @@ function incompleteGroup() {
     outcome: 'setup-failed', failureKinds: ['setup'], errorCode: 'CLEANUP_INCOMPLETE',
     exitCode: 0, passed: [{ file: 'test/fixture.test.ts', name: 'green' }],
     knownRed: [], unexecuted: [], unknown: [],
-    cleanup: { complete: false, remainingPids: [] }, groupState: 'reconcile', nextAction: 'reconcile',
+    cleanup: { complete: false, remainingPids: [42001] }, groupState: 'reconcile', nextAction: 'reconcile',
   });
   return group({ state: 'reconcile', lastResult: saved, knownRed: [], unexecuted: [], unknown: [],
     delivery: { runId: originalRunId, pending: false, receiptId: null, returned: true, forwardedToMain: false } });

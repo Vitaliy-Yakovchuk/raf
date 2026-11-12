@@ -1,0 +1,129 @@
+diff --git a/src/test-run-protocol.ts b/src/test-run-protocol.ts
+index c54a123..39c1c04 100644
+--- a/src/test-run-protocol.ts
++++ b/src/test-run-protocol.ts
+@@ -25,10 +25,11 @@ export class RunnerProtocol {
+   private invalid = false;
+   private reject(): never { this.invalid = true; throw new Error('Invalid runner event'); }
+   accept(event: any): CanonicalRunnerEvent | null {
+-    if (!event || !['compile-failed', 'diagnostic', 'discovered', 'container-complete', 'passed', 'assertion-failed', 'setup-failed', 'file-setup-failed', 'expected', 'complete', 'protocol-error'].includes(event.kind) ||
++    if (!event || !['compile-failed', 'diagnostic', 'discovered', 'container-complete', 'passed', 'assertion-failed', 'setup-failed', 'file-setup-failed', 'file-timeout', 'expected', 'complete', 'protocol-error'].includes(event.kind) ||
+         event.kind === 'compile-failed' && (typeof event.path !== 'string' || !/^[a-f0-9]{64}$/.test(event.inputSha256)) ||
+         event.kind === 'diagnostic' && (!Array.isArray(event.diagnostics) || !Array.isArray(event.evidence) || event.evidence.some((path: unknown) => typeof path !== 'string')) ||
+         ['discovered', 'container-complete', 'passed', 'assertion-failed', 'setup-failed', 'expected'].includes(event.kind) && !isTestId(event.test) ||
++        event.kind === 'file-timeout' && typeof event.file !== 'string' ||
+         event.parent !== undefined && !isTestId(event.parent)) return this.reject();
+     if (event.kind === 'expected') {
+       const key = identity(event.test);
+diff --git a/src/test-run-vitest-reporter.ts b/src/test-run-vitest-reporter.ts
+index f893dc3..ab3b867 100644
+--- a/src/test-run-vitest-reporter.ts
++++ b/src/test-run-vitest-reporter.ts
+@@ -10,6 +10,8 @@ export default class VitestReporter {
+   private root = process.env.RAF_TEST_RUN_WORKSPACE!;
+   private expected = new Map<string, TestId>();
+   private seenErrors = new Set<unknown>();
++  private fileTimers = new Map<string, ReturnType<typeof setTimeout>>();
++  private fileTimeoutMs = 0;
+   private emit(event: RunnerEvent): void { writeSync(3, JSON.stringify(event) + '\n'); }
+   private id(test: any): TestId {
+     const names = [test.name];
+@@ -28,6 +30,7 @@ export default class VitestReporter {
+     else this.emit({ kind: 'file-setup-failed', inlineDiagnostic });
+   }
+   onInit(vitest: any): void {
++    this.fileTimeoutMs = vitest.config.testTimeout;
+     if (typeof vitest.initializeGlobalSetup !== 'function') throw new Error('Compatible Vitest global setup lifecycle required');
+     const initialize = vitest.initializeGlobalSetup.bind(vitest);
+     vitest.initializeGlobalSetup = async (...args: any[]) => {
+@@ -35,6 +38,15 @@ export default class VitestReporter {
+       catch (error) { this.failure(null, 'global-setup', error); throw error; }
+     };
+   }
++  private fileKey(module: any): string { return JSON.stringify([module.project?.name, module.moduleId]); }
++  onTestModuleQueued(module: any): void {
++    const key = this.fileKey(module);
++    const timer = setTimeout(() => {
++      this.fileTimers.delete(key);
++      this.emit({ kind: 'file-timeout', file: relative(this.root, module.moduleId) });
++    }, this.fileTimeoutMs);
++    this.fileTimers.set(key, timer);
++  }
+   onTestModuleCollected(module: any): void {
+     const pattern = module.project?.serializedConfig?.testNamePattern;
+     for (const test of module.children.allTests()) {
+@@ -60,12 +72,17 @@ export default class VitestReporter {
+     }
+   }
+   onTestModuleEnd(module: any): void {
++    const key = this.fileKey(module);
++    clearTimeout(this.fileTimers.get(key));
++    this.fileTimers.delete(key);
+     for (const error of module.errors()) if (!this.seenErrors.has(error)) this.failure(null, ['import', 'fixture-setup'].includes(error.rafTestOrigin) ? error.rafTestOrigin : 'collection', error);
+   }
+   onTestSuiteResult(suite: any): void {
+     for (const error of suite.errors()) if (!this.seenErrors.has(error)) this.failure(null, 'hook', error);
+   }
+   onTestRunEnd(modules: any[], errors: any[], reason: string): void {
++    for (const timer of this.fileTimers.values()) clearTimeout(timer);
++    this.fileTimers.clear();
+     for (const module of modules) this.onTestModuleEnd(module);
+     for (const error of errors) if (!this.seenErrors.has(error)) this.failure(null, 'fixture-setup', error);
+     if (reason === 'interrupted') this.emit({ kind: 'protocol-error', diagnostic: 'Vitest interrupted' });
+diff --git a/src/test-runs.ts b/src/test-runs.ts
+index b26c774..f654f92 100644
+--- a/src/test-runs.ts
++++ b/src/test-runs.ts
+@@ -133,6 +133,7 @@ export interface TestRunPlan {
+ }
+ 
+ export type RunnerEvent =
++  | { kind: 'file-timeout'; file: string }
+   | { kind: 'compile-failed'; path: string; inputSha256: string; diagnostic?: string }
+   | { kind: 'diagnostic'; diagnostics: InlineDiagnostic[]; diagnosticSummary?: DiagnosticAttachment['diagnosticSummary']; evidence: string[] }
+   | { kind: 'discovered'; test: TestId; parent?: TestId }
+@@ -393,6 +394,8 @@ export function classifyRunnerResult(events: readonly RunnerEvent[], exit: Child
+   for (const event of normalizeRunnerEvents(events)) {
+     if (event.kind === 'discovered') {
+       expected = uniqueIds([...expected, event.test]);
++    } else if (event.kind === 'file-timeout') {
++      if (!expected.some(test => test.file === event.file)) expected.push({ file: event.file, name: '' });
+     } else if (event.kind === 'container-complete') completedContainers.push(event.test);
+     else if (event.kind === 'complete') { complete = true; vitest ||= event.adapter === 'vitest-events'; expected = uniqueIds([...expected, ...event.expected]); }
+     else if (event.kind === 'compile-failed') compile = true;
+@@ -557,8 +560,13 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown,
+     if ('diagnostic' in event || 'inlineDiagnostic' in event) { const { diagnostic, inlineDiagnostic, ...facts } = event as any; events.push(facts as CanonicalRunnerEvent); }
+     else events.push(event);
+   };
++  let interrupt: (value: 'interruption' | 'timeout') => void = () => {};
+   const onEvent = (event: RunnerEvent) => {
+-    try { const value = protocol.accept(event); if (value) recordEvent(value); }
++    try {
++      const value = protocol.accept(event);
++      if (value) recordEvent(value);
++      if (value?.kind === 'file-timeout') interrupt('timeout');
++    }
+     catch { recordEvent({ kind: 'protocol-error', diagnostic: 'Invalid JSON runner protocol' }); }
+   };
+   let preparingQuality = false;
+@@ -568,7 +576,6 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown,
+   let exit: ChildExit = { exitCode: null, signal: null, stderr: '' };
+   let reason: 'exit' | 'timeout' | 'interruption' = 'exit';
+   try {
+-    let interrupt!: (value: 'interruption' | 'timeout') => void;
+     const stopped = new Promise<'interruption' | 'timeout'>(resolve => { interrupt = resolve; });
+     cancelDeadline = ports.clock.schedule(deadline, () => {
+       if (result.testKind === 'integration') process.stderr.write(`Warning: integration ${result.runId} group ${request.group} still running after ${ports.clock.now() - started} ms; waiting\n`);
+diff --git a/test/test-run-process-liveness-z448.test.ts b/test/test-run-process-liveness-z448.test.ts
+index 1c04783..65eaa4d 100644
+--- a/test/test-run-process-liveness-z448.test.ts
++++ b/test/test-run-process-liveness-z448.test.ts
+@@ -12,7 +12,7 @@ function incompleteGroup() {
+     outcome: 'setup-failed', failureKinds: ['setup'], errorCode: 'CLEANUP_INCOMPLETE',
+     exitCode: 0, passed: [{ file: 'test/fixture.test.ts', name: 'green' }],
+     knownRed: [], unexecuted: [], unknown: [],
+-    cleanup: { complete: false, remainingPids: [] }, groupState: 'reconcile', nextAction: 'reconcile',
++    cleanup: { complete: false, remainingPids: [42001] }, groupState: 'reconcile', nextAction: 'reconcile',
+   });
+   return group({ state: 'reconcile', lastResult: saved, knownRed: [], unexecuted: [], unknown: [],
+     delivery: { runId: originalRunId, pending: false, receiptId: null, returned: true, forwardedToMain: false } });

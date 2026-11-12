@@ -1,0 +1,31 @@
+{
+  "statePath": "/tmp/raf-unit-1000/74dd05a68558df9432b9d6f5ffe9b0eab3a54d4a33676c061d73d0d7791c60f6/.raf/state.sqlite",
+  "key": {
+    "project": "etchly",
+    "workspace": "/srv/dev/work/orchestrator/etchly-develop",
+    "group": "endpoint-row-budgets/etchly-admin-commands-native"
+  },
+  "state": "incomplete",
+  "inFlight": null,
+  "delivery": {
+    "runId": "8212edc5-98cf-4305-b183-0dbef8b49106",
+    "pending": false,
+    "receiptId": null,
+    "returned": true,
+    "forwardedToMain": false
+  },
+  "lastResult": {
+    "runId": "8212edc5-98cf-4305-b183-0dbef8b49106",
+    "outcome": "setup-failed",
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "errorCode": "CLEANUP_INCOMPLETE",
+    "groupState": "incomplete",
+    "nextAction": "complete-integration",
+    "timedOut": false,
+    "startedAt": "2026-11-12T01:16:40.674Z",
+    "durationMs": 77845
+  }
+}

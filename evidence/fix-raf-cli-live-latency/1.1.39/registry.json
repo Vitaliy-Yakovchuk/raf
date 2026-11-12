@@ -1,0 +1,19 @@
+{
+  "project": "raf",
+  "unitFilesAddition": [
+    "test/test-run-vitest-file-timeout.test.ts"
+  ],
+  "groups": {
+    "fix-raf-cli-live-latency/vitest-file-timeout": {
+      "profileId": "node",
+      "files": [
+        "test/test-run-vitest-file-timeout.test.ts",
+        "test/test-run-unit-deadline-baseline.test.ts",
+        "test/test-run-vitest-soft-z463.test.ts",
+        "test/test-run-vitest-workspace-env.test.ts",
+        "test/test-run-etchly-profiles.test.ts"
+      ]
+    }
+  },
+  "state": "written in-place; already captured by Orchestrator automatic registry commit 26ab6b4826544a30ef49e2c08977d25c4724f11c (not an executor commit)"
+}

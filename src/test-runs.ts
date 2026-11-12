@@ -133,6 +133,7 @@ export interface TestRunPlan {
 }
 
 export type RunnerEvent =
+  | { kind: 'file-timeout'; file: string }
   | { kind: 'compile-failed'; path: string; inputSha256: string; diagnostic?: string }
   | { kind: 'diagnostic'; diagnostics: InlineDiagnostic[]; diagnosticSummary?: DiagnosticAttachment['diagnosticSummary']; evidence: string[] }
   | { kind: 'discovered'; test: TestId; parent?: TestId }
@@ -393,6 +394,8 @@ export function classifyRunnerResult(events: readonly RunnerEvent[], exit: Child
   for (const event of normalizeRunnerEvents(events)) {
     if (event.kind === 'discovered') {
       expected = uniqueIds([...expected, event.test]);
+    } else if (event.kind === 'file-timeout') {
+      if (!expected.some(test => test.file === event.file)) expected.push({ file: event.file, name: '' });
     } else if (event.kind === 'container-complete') completedContainers.push(event.test);
     else if (event.kind === 'complete') { complete = true; vitest ||= event.adapter === 'vitest-events'; expected = uniqueIds([...expected, ...event.expected]); }
     else if (event.kind === 'compile-failed') compile = true;
@@ -557,8 +560,13 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
     if ('diagnostic' in event || 'inlineDiagnostic' in event) { const { diagnostic, inlineDiagnostic, ...facts } = event as any; events.push(facts as CanonicalRunnerEvent); }
     else events.push(event);
   };
+  let interrupt: (value: 'interruption' | 'timeout') => void = () => {};
   const onEvent = (event: RunnerEvent) => {
-    try { const value = protocol.accept(event); if (value) recordEvent(value); }
+    try {
+      const value = protocol.accept(event);
+      if (value) recordEvent(value);
+      if (value?.kind === 'file-timeout') interrupt('timeout');
+    }
     catch { recordEvent({ kind: 'protocol-error', diagnostic: 'Invalid JSON runner protocol' }); }
   };
   let preparingQuality = false;
@@ -568,7 +576,6 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
   let exit: ChildExit = { exitCode: null, signal: null, stderr: '' };
   let reason: 'exit' | 'timeout' | 'interruption' = 'exit';
   try {
-    let interrupt!: (value: 'interruption' | 'timeout') => void;
     const stopped = new Promise<'interruption' | 'timeout'>(resolve => { interrupt = resolve; });
     cancelDeadline = ports.clock.schedule(deadline, () => {
       if (result.testKind === 'integration') process.stderr.write(`Warning: integration ${result.runId} group ${request.group} still running after ${ports.clock.now() - started} ms; waiting\n`);

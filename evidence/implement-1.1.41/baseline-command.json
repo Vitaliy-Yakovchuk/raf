@@ -1,0 +1,16 @@
+{
+  "command": "node --test test/launch-queue-stall.test.ts",
+  "cwd": "/srv/dev/work/a-a3fd32e3/frcl-1-1-41-baseline/raf-develop",
+  "sha": "c964dae8cd5f41d0e7d6c4179137ede25cc8ebd8",
+  "authorization": "main instructed baseline run in separate worktree",
+  "chunks": [
+    {
+      "chunk_id": "074b5c",
+      "wall_time_seconds": 0.336734318,
+      "exit_code": 1,
+      "original_token_count": 237,
+      "output": "✖ launch queue uses actual test and agent reservations before granting permits (3.449222ms)\nℹ tests 1\nℹ suites 0\nℹ pass 0\nℹ fail 1\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 163.305399\n\n✖ failing tests:\n\ntest at test/launch-queue-stall.test.ts:18:1\n✖ launch queue uses actual test and agent reservations before granting permits (3.449222ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + undefined\n  - 'HOTFIX_ONLY'\n  \n      at TestContext.<anonymous> (file:///srv/dev/work/a-a3fd32e3/frcl-1-1-41-baseline/raf-develop/test/launch-queue-stall.test.ts:32:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: undefined,\n    expected: 'HOTFIX_ONLY',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n"
+    }
+  ],
+  "exit_code": 1
+}

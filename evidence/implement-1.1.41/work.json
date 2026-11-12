@@ -1,0 +1,70 @@
+{
+  "item": "fix-raf-cli-live-latency:1.1.41",
+  "base": "c964dae8cd5f41d0e7d6c4179137ede25cc8ebd8",
+  "testedRevision": "cf9783004e479f2d0b1f1ffce1255968abe802ab",
+  "workspaceAtTest": "production/test changes committed; untracked foreign paths untouched; own evidence untracked",
+  "sources": [
+    "db00c975f06c73221fb74168d8f7ddb3b3d7a887",
+    "c4fcfb3e5935c27554bb6c56a646def2ebf3cca3"
+  ],
+  "transfer": "Cherry-pick --no-commit followed by own-path-only commits; automatic merges preserved develop changes; no conflicts",
+  "test": {
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase implement --group fix-raf-cli-live-latency/queued-admission",
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "result": "test-result.json",
+    "runId": "8ccf768c-7b8c-489d-bab7-52ecc4722d6c",
+    "passed": 116,
+    "hotfixRegressionsPassed": 2,
+    "outcome": "assertions-failed",
+    "cleanup": "complete",
+    "timedOut": false,
+    "knownRed": [
+      "test/launch-queue-stall.test.ts::launch queue uses actual test and agent reservations before granting permits"
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "fix-implementation",
+    "stderr": "Combined CLI output received is in command-chunks.json and cli-output-received.txt; tool truncated output; full unmodified TestRunResult copied from actual RAF artifact. Separate complete stderr unavailable from combined exec output.",
+    "selection": "Four selected files in TestRunResult; stable configured group has six files; existing aggregate retained"
+  },
+  "baseline": {
+    "command": "node --test test/launch-queue-stall.test.ts",
+    "sha": "c964dae8cd5f41d0e7d6c4179137ede25cc8ebd8",
+    "exitCode": 1,
+    "actual": "undefined",
+    "expected": "HOTFIX_ONLY",
+    "location": "test/launch-queue-stall.test.ts:32:10",
+    "evidence": "baseline-command.json",
+    "authorization": "main explicitly requested parent run in isolated worktree"
+  },
+  "decision": "Main instructed succeeded for transfer if parent reproduces failure; reproduced. GREEN of full group not claimed; main will create separate item.",
+  "registry": "No changes required: node profile unitFiles and queued-admission group already contain regression.",
+  "readability": {
+    "scope": [
+      "src/resource-wait-protocol.ts::runResourceWaitCommand",
+      "src/sandbox-test-run.ts::runSandboxTestCommand",
+      "src/test-run-runtime.ts::runConfiguredTestRun"
+    ],
+    "conclusion": "Endpoint replacement, epoch fallback and readiness fallback are explicit branches; stderr port streams diagnostics while optional fallback retains collection. Cancellation remains raced through endpoint readiness; newer develop runtime configuration and sandbox validation preserved.",
+    "behavior": "Both hotfix regression tests passed; unrelated knownRed reproduced at parent."
+  },
+  "communications": [
+    {
+      "chunk_id": "2d2eb9",
+      "wall_time_seconds": 0.272128942,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"1ffad5fd-1857-44d4-821e-67a3402fe42f\"}\n"
+    },
+    {
+      "chunk_id": "91bfd5",
+      "wall_time_seconds": 0.293661901,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"c70b019d-4173-430d-a206-47ecbc5f542d\"}\n"
+    }
+  ],
+  "remaining": "Separate item for existing launch-queue-stall failure; no archive while change has open items."
+}

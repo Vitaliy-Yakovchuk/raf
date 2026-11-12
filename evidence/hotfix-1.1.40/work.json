@@ -210,7 +210,8 @@
     "exit_code": 128,
     "error": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
     "patch": "tasks.patch",
-    "delivery": "pending main handoff"
+    "delivery": "Delivered to main, receipt 263525b9-62b2-476f-8d50-5bae0bbbd652; tasks.patch is exact patch; no own root commit claimed."
   },
-  "activation": "Pending main authority: build/targeted green ready; main must run CLI smoke, atomic activation, transfer to develop, and establish outcomes of 3 original processes."
+  "activation": "Confirmed by main and projected activation log in activation.json: c4fcfb3 active in raf-main-b, service epoch c5bb8df3-9cf6-4ce5-a4e9-eb0d63772bd3 ready/resourceWaitReady. Main confirms original PIDs ended and later test admission progresses. Develop transfer delegated to main due write boundaries, receipt in activation.json; no own develop commit claimed.",
+  "completion": "User/main explicitly directs succeeded after activation; transfer to develop requested of main outside executor boundaries. Report records remaining transfer honestly. No checkbox edits or archive: other tasks remain open."
 }

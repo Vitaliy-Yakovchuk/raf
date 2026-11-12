@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { createQualityRuntime } from '../src/test-run-quality-runtime.ts';
@@ -68,6 +68,22 @@ function fixture(t: TestContext, options: { branch?: string; trackedLink?: boole
   }
   return { root, workspace, library, projects, saveProjects, prepare, replaceLibraryLink };
 }
+
+test('quality snapshot preserves package links and sibling imports within its private library tree', async t => {
+  const f = fixture(t);
+  mkdirSync(join(f.library, 'sibling'), { recursive: true });
+  writeFileSync(join(f.library, 'sibling/index.js'), 'export const sibling = 42;');
+  symlinkSync('../sibling/index.js', join(f.library, 'library/alias.js'));
+  writeFileSync(join(f.library, 'library/index.js'), "export { sibling } from './alias.js';");
+  const run = await f.prepare();
+  const packageLink = join(run.settings.executionRoot, 'node_modules/@fixture/library');
+  assert.ok(lstatSync(packageLink).isSymbolicLink());
+  assert.equal(realpathSync(packageLink), realpathSync(join(run.settings.executionRoot, 'shared-libs/library')));
+  assert.ok(lstatSync(join(packageLink, 'alias.js')).isSymbolicLink());
+  writeFileSync(join(f.library, 'sibling/index.js'), 'export const sibling = 0;');
+  const value = execFileSync(process.execPath, ['--input-type=module', '-e', `import { sibling } from ${JSON.stringify(join(packageLink, 'index.js'))}; console.log(sibling)`], { encoding: 'utf8' });
+  assert.equal(value.trim(), '42');
+});
 
 for (const branch of ['main', 'develop']) test(`quality snapshot accepts configured ${branch} shared-libs through node_modules and hashes dependency bytes`, async t => {
   const f = fixture(t, { branch });

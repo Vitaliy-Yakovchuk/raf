@@ -390,6 +390,7 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
       caller, entrypoint, control: async () => ({ ...control, developmentBranches: {
         [args.project]: projectConfiguration.profiles?.[projects[args.project]?.profile]?.development,
       } }),
+      stderr: text => { process.stderr.write(text); },
       communicate: async () => { throw new Error('Unexpected communication request in the test entrypoint'); },
       unitContext: async (key, assignment) => {
         callerRunDirectory = join(controlContext.tmpRoot, assignment.runId);

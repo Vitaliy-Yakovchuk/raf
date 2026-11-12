@@ -453,8 +453,10 @@ export async function runResourceWaitCommand(
           }
           if (incoming.kind === 'closed') {
             if (ready) throw new Error(incoming.reason);
-            endpoint = changed ? (await Promise.race([changed, cancelled])).endpoint
-              : await Promise.race([ports.ensureReady(request.signal), cancelled]);
+            const replacement = ports.refreshEndpoint ? await Promise.race([ports.refreshEndpoint(request.signal), cancelled]) : null;
+            if (replacement) endpoint = replacement;
+            else if (changed) endpoint = (await Promise.race([changed, cancelled])).endpoint;
+            else endpoint = await Promise.race([ports.ensureReady(request.signal), cancelled]);
             break;
           }
           const envelope = incoming.kind === 'offer' ? incoming.offer : incoming.result;

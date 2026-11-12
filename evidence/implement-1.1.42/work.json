@@ -1,0 +1,52 @@
+{
+  "item": "fix-raf-cli-live-latency:1.1.42",
+  "baselineSha": "d66be4b5df6870e030542c89f5ee63a04cc81273",
+  "verifiedSha": "81e9ad3ad6d86a944e7dd871d3f390810990822c",
+  "workspaceChanges": "No own production/test/config changes. Own evidence only; hotfix merge belongs to 1.1.43.",
+  "finding": "Test is correct. Default resource admission threw Invalid flow policy: retention.finishedSessionsMs before evaluating disk. This retired key had been removed from Orchestrator configuration by 227d5fc042, as main confirmed. Hotfix merge removes stale type and validator requirement in src/flow-policy.ts:23,72-73. No configuration key restored.",
+  "independentReview": "Reviewed production evaluateResourceWaitSnapshot, evaluateLaunchAdmissionInTransaction, protocol admission and disk rules before opening prepared test. Initial production calculation was correct; subsequent RED and direct production probe identified unrelated policy validation failure.",
+  "superseded": "Initial evaluator injection was fully reverted at main direction. green-command.json and superseded-evaluator-result.json are diagnostic only, not acceptance. final-command.json/final-result.json are setup-failed during concurrent merge (conflict markers), not acceptance.",
+  "red": {
+    "runId": "d3d8d2b7-8557-48a4-ac82-7edabe94a290",
+    "outcome": "assertions-failed",
+    "result": "red-result.json",
+    "command": "red-command.json"
+  },
+  "green": {
+    "runId": "c019810a-7c46-4f51-ac0a-21338f57ffbc",
+    "result": "merged-result.json",
+    "command": "merged-command.json",
+    "outcome": "passed",
+    "cliExitCode": 0,
+    "childExitCode": 0,
+    "passed": 128,
+    "selection": {
+      "files": [
+        "test/queued-test-orphan-admission.test.ts",
+        "test/test-run-disk-admission.test.ts",
+        "test/launch-queue-stall.test.ts",
+        "test/test-run-admission-progress.test.ts",
+        "test/resource-wait-client.test.ts",
+        "test/sandbox-test-run.test.ts"
+      ],
+      "testIds": []
+    },
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "groupState": "complete",
+    "nextAction": "complete"
+  },
+  "logs": "Command records preserve all returned chunks and CLI exit codes; tool stderr/stdout was truncated. Full immutable TestRunResult copies are preserved separately; dropped log output is not reconstructed.",
+  "readability": {
+    "scope": "src/flow-policy.ts loadFlowPolicy: baseline d66be4b -> verified merge 81e9ad3; no own code changes",
+    "conclusion": "Retired field and corresponding loop removed by merge. Validation now explicitly checks the sole retained retention key, closedRemindersMs, then documents. No hidden effects, fallback, additional layer or altered thresholds. Reservation checks and original queue assertions remain intact; 128 passing tests validate behavior."
+  },
+  "registry": "Existing stable queued-admission group unchanged; all six configured files available after merge. No registry edits or handoff needed.",
+  "remaining": "None for 1.1.42; other change tasks remain outside assignment. Checkbox delegated to raf, no archive."
+}

@@ -1,0 +1,7 @@
+{
+  "command": "npm run build",
+  "qaHome": "/srv/dev/work/a-e9541c3d/frcl-1-1-40-build-home",
+  "exit_code": 0,
+  "stdout": "\n> build\n> node scripts/build.ts\n\nКаталог перевірено та зібрано; доступність операцій визначають їхні обробники.\n",
+  "stderr": "npm notice\nnpm notice New major version of npm available! 11.20.0 -> 12.2.2\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.2\nnpm notice To update run: npm install -g npm@12.2.2\nnpm notice\n"
+}

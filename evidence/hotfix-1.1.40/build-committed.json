@@ -1,0 +1,8 @@
+{
+  "command": "npm run build",
+  "sha": "db00c975f06c73221fb74168d8f7ddb3b3d7a887",
+  "qaHome": "/srv/dev/work/a-e9541c3d/frcl-1-1-40-build-home",
+  "exit_code": 0,
+  "stdout": "\n> build\n> node scripts/build.ts\n\nКаталог перевірено та зібрано; доступність операцій визначають їхні обробники.\n",
+  "stderr": ""
+}

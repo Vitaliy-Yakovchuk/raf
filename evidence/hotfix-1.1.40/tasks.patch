@@ -1,0 +1,13 @@
+diff --git a/openspec/changes/fix-raf-cli-live-latency/tasks.md b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+index 9697a14f38..f8774de9d9 100644
+--- a/openspec/changes/fix-raf-cli-live-latency/tasks.md
++++ b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+@@ -192,3 +192,8 @@ GREEN: та сама група з `--phase hotfix` без `--files`; додат
+ ### Перевірка 1.1.39
+ 
+ Група `fix-raf-cli-live-latency/vitest-file-timeout`, profileId `node`; регресія `test/test-run-vitest-file-timeout.test.ts`. RED: `raf test run --project raf --phase red --group fix-raf-cli-live-latency/vitest-file-timeout --files test/test-run-vitest-file-timeout.test.ts`; GREEN: та сама команда з `--phase hotfix`. Докази: `raf-hotfix/evidence/fix-raf-cli-live-latency/1.1.39/`.
++
++
++## Перевірка 1.1.40
++
++Стабільна група `fix-raf-cli-live-latency/queued-admission`; RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/queued-admission --files test/test-run-admission-progress.test.ts`, runId `a086d90f-2682-4265-99c0-9b04371972e0`, два assertion failures, cleanup complete, timeout=false. Повний незмінений результат: `raf-hotfix/evidence/hotfix-1.1.40/red-result.json`; вивід CLI обрізаний інструментом, результат повний. GREEN коміту `db00c975f06c73221fb74168d8f7ddb3b3d7a887`: та сама команда з `--phase hotfix` без `--files`, усі 6 файлів групи; повний результат `raf-hotfix/evidence/hotfix-1.1.40/green-committed-result.json`, 128 passed, CLI/child 0, cleanup complete, timeout=false, knownRed/unexecuted/unknown=[], complete/complete. Первинна жива причина — нестача диска після резервування; додатково виправлено приховані stderr очікування та closed-before-ready, який чекав лише зміни epoch. Живу втрату socket історичними логами не доведено; сценарій доведено RED. Докази й самоперевірка: `raf-hotfix/evidence/hotfix-1.1.40/work.json`. Активацію й перенесення в develop виконує main; галочку виконавець не змінює.

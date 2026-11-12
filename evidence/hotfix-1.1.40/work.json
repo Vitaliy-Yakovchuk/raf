@@ -1,0 +1,216 @@
+{
+  "assignment": "fix-raf-cli-live-latency:1.1.40",
+  "baseCommit": "7dc27159293f510e7dc2ded84063e213797e4cf4",
+  "codeCommit": "db00c975f06c73221fb74168d8f7ddb3b3d7a887",
+  "group": "fix-raf-cli-live-latency/queued-admission",
+  "runs": [
+    {
+      "phase": "red",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/queued-admission --files test/test-run-admission-progress.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "runId": "a086d90f-2682-4265-99c0-9b04371972e0",
+      "resultFile": "red-result.json",
+      "resultSha256": "f734bd4816cbefbee129f93ff6d0441ea72d864d0e7c8b5ef0c6eb7b1a137c61",
+      "outcome": "assertions-failed",
+      "selection": {
+        "files": [
+          "test/test-run-admission-progress.test.ts"
+        ],
+        "testIds": []
+      },
+      "passedCount": 0,
+      "knownRed": [
+        {
+          "file": "test/test-run-admission-progress.test.ts",
+          "name": "resource wait reconnects after pre-ready EOF while the service epoch stays ready"
+        },
+        {
+          "file": "test/test-run-admission-progress.test.ts",
+          "name": "sandbox test run streams admission reason before the queued invocation completes"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "idle",
+      "groupSnapshot": "loaded",
+      "nextAction": "implement",
+      "stderrTruncatedByTool": true,
+      "stderrEvidence": "red-stderr-received.txt",
+      "stderrCaptureNote": "PTY tool merges streams; saved non-result lines. Truncated data cannot be recovered from chunks.",
+      "workspaceSha": "7dc27159293f510e7dc2ded84063e213797e4cf4",
+      "workspaceChanges": [
+        "test/test-run-admission-progress.test.ts (uncommitted regression)"
+      ]
+    },
+    {
+      "phase": "green-attempt",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/queued-admission",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "runId": "10a8bc45-7752-48b3-a1d8-40f7288c3be9",
+      "resultFile": "green-attempt-result.json",
+      "resultSha256": "bdb5489dfe23262c7f331719c496a3980f0efe08aed67b1f474c0a15a555c969",
+      "outcome": "assertions-failed",
+      "selection": {
+        "files": [
+          "test/queued-test-orphan-admission.test.ts",
+          "test/test-run-disk-admission.test.ts",
+          "test/launch-queue-stall.test.ts",
+          "test/test-run-admission-progress.test.ts",
+          "test/resource-wait-client.test.ts",
+          "test/sandbox-test-run.test.ts"
+        ],
+        "testIds": []
+      },
+      "passedCount": 126,
+      "knownRed": [
+        {
+          "file": "test/resource-wait-client.test.ts",
+          "name": "[resource-wait/client] agent survives stop then generation swap then start (closed)"
+        },
+        {
+          "file": "test/resource-wait-client.test.ts",
+          "name": "[resource-wait/client] test survives stop then generation swap then start (closed)"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "idle",
+      "groupSnapshot": "loaded",
+      "nextAction": "fix-implementation",
+      "stderrTruncatedByTool": true,
+      "stderrEvidence": "green-attempt-stderr-received.txt",
+      "stderrCaptureNote": "PTY tool merges streams; saved non-result lines. Truncated data cannot be recovered from chunks.",
+      "workspaceSha": "7dc27159293f510e7dc2ded84063e213797e4cf4",
+      "workspaceChanges": [
+        "Own source and regression changes; see code commit."
+      ]
+    },
+    {
+      "phase": "green",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/queued-admission",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "176168fe-2352-4b51-8add-7c144524f4ff",
+      "resultFile": "green-result.json",
+      "resultSha256": "322951109edef59334d399d546ee15d582885c52b99184a99696d591cbba7d9b",
+      "outcome": "passed",
+      "selection": {
+        "files": [
+          "test/queued-test-orphan-admission.test.ts",
+          "test/test-run-disk-admission.test.ts",
+          "test/launch-queue-stall.test.ts",
+          "test/test-run-admission-progress.test.ts",
+          "test/resource-wait-client.test.ts",
+          "test/sandbox-test-run.test.ts"
+        ],
+        "testIds": []
+      },
+      "passedCount": 128,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "complete",
+      "groupSnapshot": "loaded",
+      "nextAction": "complete",
+      "stderrTruncatedByTool": false,
+      "stderrEvidence": "green-stderr-received.txt",
+      "stderrCaptureNote": "PTY tool merges streams; saved all non-result lines.",
+      "workspaceSha": "7dc27159293f510e7dc2ded84063e213797e4cf4",
+      "workspaceChanges": [
+        "Own source and regression changes; see code commit."
+      ]
+    },
+    {
+      "phase": "green-committed",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/queued-admission",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "99ed94dd-419d-4a0a-b29c-4b50e5518f85",
+      "resultFile": "green-committed-result.json",
+      "resultSha256": "fd34d89731f536b3a90528d35b560f9678e5cf79eb6cb43e21d2f3396d2fb3bf",
+      "outcome": "passed",
+      "selection": {
+        "files": [
+          "test/queued-test-orphan-admission.test.ts",
+          "test/test-run-disk-admission.test.ts",
+          "test/launch-queue-stall.test.ts",
+          "test/test-run-admission-progress.test.ts",
+          "test/resource-wait-client.test.ts",
+          "test/sandbox-test-run.test.ts"
+        ],
+        "testIds": []
+      },
+      "passedCount": 128,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "complete",
+      "groupSnapshot": "loaded",
+      "nextAction": "complete",
+      "stderrTruncatedByTool": false,
+      "stderrEvidence": "green-committed-stderr-received.txt",
+      "stderrCaptureNote": "PTY tool merges streams; saved all non-result lines.",
+      "workspaceSha": "db00c975f06c73221fb74168d8f7ddb3b3d7a887",
+      "workspaceChanges": []
+    }
+  ],
+  "diagnosis": {
+    "provenLiveCause": "Insufficient /srv disk after requested 10 GiB reservation and unused agent reservations. Original RED waited 1393871 ms and progressed after main freed disk. Six admission_reservations were runtime agents, not orphan test reservations.",
+    "additionalProvenRegression": "EOF before ready with same ready epoch waited only for epoch change. Deterministic RED reproduces no reconnection; no historical service socket close is proven.",
+    "visibility": "Sandbox buffered queue stderr until command completion. Optional streaming stderr sink now wired to process.stderr in production; buffered library fallback retained; no duplicate replay.",
+    "normalDiskBudget": "All 3 Etchly profiles request 10737418240 disk bytes; normal minDiskFraction 0.1 of 190143823872 = 19014382387.2 after reservations. 26 GB may remain insufficient for normal even though hotfix (0.05) can run. No admission policy changed.",
+    "liveEvidence": [
+      "/srv/dev/work/orchestrator/openspec/changes/fix-raf-cli-live-latency/evidence/hotfix-1.1.40/stalled-test-runs-ps.txt",
+      "/srv/dev/work/orchestrator/openspec/changes/fix-raf-cli-live-latency/evidence/hotfix-1.1.40/state-extract.json",
+      "/srv/dev/work/orchestrator/openspec/changes/fix-raf-cli-live-latency/evidence/hotfix-1.1.40/service-state.txt"
+    ]
+  },
+  "readability": {
+    "base": "7dc27159293f510e7dc2ded84063e213797e4cf4",
+    "reviewed": "db00c975f06c73221fb74168d8f7ddb3b3d7a887",
+    "scope": [
+      "src/resource-wait-protocol.ts:runResourceWaitCommand",
+      "src/sandbox-test-run.ts:runSandboxTestCommand, SandboxTestRunPorts",
+      "src/test-run-runtime.ts:runConfiguredTestRun",
+      "test/test-run-admission-progress.test.ts"
+    ],
+    "findings": [
+      "Pre-ready EOF reads verified endpoint: ready replacement reconnects; absent endpoint keeps the existing generation watcher. Explicit branches preserve stop/swap/start behavior. Post-ready EOF still errors without retry.",
+      "Sandbox stderr dispatch explicitly streams when supplied, otherwise retains prior capture behavior. Production supplies process.stderr; result stdout and cleanup unchanged.",
+      "Tests exercise same-epoch reconnect and observable waiting before grant; existing client stop/swap and uncertain-ready tests included. Nested receive conditional simplified to explicit branches.",
+      "No new thresholds, timers, queue state, user-facing statuses, or dependencies."
+    ],
+    "validation": "128 tests passed, complete cleanup, no timeouts or remainder; build passed."
+  },
+  "rootCommitBlocker": {
+    "command": "git commit --only -m 'docs: record admission hotfix regression evidence for 1.1.40' -- openspec/changes/fix-raf-cli-live-latency/tasks.md",
+    "cwd": "/srv/dev/work/orchestrator",
+    "exit_code": 128,
+    "error": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+    "patch": "tasks.patch",
+    "delivery": "pending main handoff"
+  },
+  "activation": "Pending main authority: build/targeted green ready; main must run CLI smoke, atomic activation, transfer to develop, and establish outcomes of 3 original processes."
+}

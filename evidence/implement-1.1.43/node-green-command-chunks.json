@@ -1,0 +1,20 @@
+{
+  "command": "node --test --test-reporter=tap --test-reporter-destination=evidence/implement-1.1.43/node-conflicts-green.tap test/app-runtime.test.ts test/database-query-regressions.test.ts test/quality-group-accounting.test.ts test/quality-transport-runtime.integration.test.ts test/startup-context-lifecycle.test.ts test/production-runtime.test.ts test/message-delivery-busy-main.test.ts test/message-delivery-claude-queue.test.ts test/message-delivery-draft-z449.test.ts test/test-run-protocol.test.ts test/test-runs.test.ts test/quality-vitest-runtime.test.ts test/quality-transport.test.ts",
+  "chunks": [
+    {
+      "chunk_id": "34cd42",
+      "wall_time_seconds": 30.000964268,
+      "session_id": 71491,
+      "original_token_count": 0,
+      "output": ""
+    },
+    {
+      "chunk_id": "8e9290",
+      "wall_time_seconds": 24.233441536,
+      "exit_code": 1,
+      "original_token_count": 0,
+      "output": ""
+    }
+  ],
+  "exit_code": 1
+}

@@ -1,0 +1,5 @@
+{
+  "command": "node --test --test-reporter=tap --test-reporter-destination=evidence/implement-1.1.43/node-conflicts-green.tap test/app-runtime.test.ts test/database-query-regressions.test.ts test/quality-group-accounting.test.ts test/quality-transport-runtime.integration.test.ts test/startup-context-lifecycle.test.ts test/production-runtime.test.ts test/message-delivery-busy-main.test.ts test/message-delivery-claude-queue.test.ts test/message-delivery-draft-z449.test.ts test/test-run-protocol.test.ts test/test-runs.test.ts test/quality-vitest-runtime.test.ts test/quality-transport.test.ts",
+  "cliExitCode": 1,
+  "outputTruncated": false
+}

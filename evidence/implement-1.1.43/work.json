@@ -1,0 +1,71 @@
+{
+  "assignment": "fix-raf-cli-live-latency:1.1.43",
+  "base": "d66be4b5df6870e030542c89f5ee63a04cc81273",
+  "hotfix": "39a6710bcf24ec20c9111c59f2440da200f766da",
+  "merge": "81e9ad3ad6d86a944e7dd871d3f390810990822c",
+  "audit": "Assignment current: 157 hotfix commits absent at start. All now ancestors; git rev-list HEAD..hotfix = 0. Existing fd8db56/cf97830 retained, not cherry-picked again.",
+  "conflictDecisions": [
+    "Preserved develop optional features and question scope, added hotfix stage tracking and fresh launch configuration.",
+    "Preserved develop pending native mode hints and hotfix stable redraw comparison in message delivery.",
+    "Preserved develop unit selection event validation and confirmed collection; retained hotfix file timeout, group owner recovery, removed-selection recovery and mutant timeout accounting.",
+    "Hotfix quality snapshot/dependency transport includes pinned Vitest adapter support; preserved develop source map return alongside hotfix project plugin injection.",
+    "Hotfix removes SQLite read guard; retained query optimizations and test-only read observer. Deleted retired real-copy integration test as intended by db2328f.",
+    "Main decision: assigned-only context-review reserve from develop; keep hotfix cleanup/delivery. Tests updated to spec, including ambiguous assignment remaining unbound and preserved legacy package payload order.",
+    "Main decision: retain production bug subcommands and develop agentPsFailure masking; stale tests now assert approved codes with masked error facts."
+  ],
+  "readability": {
+    "base": "d66be4b5df6870e030542c89f5ee63a04cc81273",
+    "revision": "81e9ad3ad6d86a944e7dd871d3f390810990822c",
+    "scope": [
+      "src/app-runtime.ts launchAgent and handler wrapper",
+      "src/message-delivery.ts deliverCheckedMessage",
+      "src/production-runtime.ts readiness",
+      "src/startup-context-lifecycle.ts reserveStartupContextReview",
+      "src/test-run-protocol.ts RunnerProtocol",
+      "src/test-runs.ts event validation and group recovery",
+      "src/test-run-runtime.ts child temporary environment",
+      "src/test-run-quality*.ts snapshot and Vitest adapters"
+    ],
+    "conclusion": "Explicit launch preparation, assigned package lookup and transaction binding, frame comparison, event validation and timeout interruption remain visible. Reused existing quality modules, retained both branch behaviors except obsolete batching explicitly rejected by main. No new limits or UI labels. Source/resolved-test diff --check passes."
+  },
+  "validation": {
+    "queued": {
+      "evidence": "queued-result.json",
+      "sha256": "dfd32c4bff4a5e4a12013e4c874dfda1c1585ba41c0a2fbe841c54d55f998d2b",
+      "runId": "f2af1eed-0945-47f4-a7c2-a84fd74c10f8",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "passed": 128,
+      "outcome": "passed",
+      "cleanupComplete": true,
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "workspaceState": "Uncommitted merge of stated parents before final context-review resolution and fresh configuration fix; these later independent changes covered by final node run. Test stderr/tool output truncated; full TestRunResult unchanged."
+    },
+    "node": {
+      "evidence": "node-final.tap",
+      "commandEvidence": "node-final-command-chunks.json",
+      "exitCode": 0,
+      "tests": 246,
+      "passed": 246,
+      "failed": 0,
+      "workspaceState": "Final merge production and test tree before commit; no further code changes. Full TAP saved by native reporter destination. Initial failures retained in prior TAP files."
+    },
+    "scope": "Main confirmed no full node group in registry: queued-admission plus node --test conflict files and related components. Existing queued-admission registry complete; no config changes.",
+    "whitespace": "Imported evidence patches and native terminal screen fixtures contain existing intentional whitespace; source and resolved tests clean."
+  },
+  "communications": {
+    "mainDecision": "Main approved assigned-only packages, production bug subcommands, masking and native merge commit without --only because Git forbids partial merge commits. Initial tracked/index clean; staged allowlist check 2346 paths, unexpected=[], unstaged tracked=0.",
+    "resultReceipt": "fd979171-dde7-470b-8aaf-edd96d620303",
+    "failedAttempt": {
+      "cliExitCode": 1,
+      "code": "CALLER_UNVERIFIED",
+      "reason": "Accidentally batched git log and raf message into one shell; sandbox could not verify registered caller and readonly database refused writes. No delivery. Corrected to standalone allowed command; accepted receipt recorded."
+    }
+  },
+  "limitations": "No full node suite claimed. No archive: other change tasks remain open. Tasks checkboxes left to raf. No push."
+}

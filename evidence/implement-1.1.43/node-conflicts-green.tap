@@ -1,0 +1,1573 @@
+TAP version 13
+# Subtest: registry is lazy and binds catalog handler names including delegated commands
+ok 1 - registry is lazy and binds catalog handler names including delegated commands
+  ---
+  duration_ms: 5.200061
+  type: 'test'
+  ...
+# Subtest: bootstrap help and invalid arguments never initialize runtime dependencies
+ok 2 - bootstrap help and invalid arguments never initialize runtime dependencies
+  ---
+  duration_ms: 7.381535
+  type: 'test'
+  ...
+# Subtest: agent run without optional features launches with empty activity and brief features
+ok 3 - agent run without optional features launches with empty activity and brief features
+  ---
+  duration_ms: 20.146027
+  type: 'test'
+  ...
+# Subtest: run groups normalized task pairs once and resolves branch from task context
+ok 4 - run groups normalized task pairs once and resolves branch from task context
+  ---
+  duration_ms: 13.339319
+  type: 'test'
+  ...
+# Subtest: malformed assignment rejects whole launch: change-a:1.1 missing-colon
+ok 5 - malformed assignment rejects whole launch: change-a:1.1 missing-colon
+  ---
+  duration_ms: 2.746507
+  type: 'test'
+  ...
+# Subtest: malformed assignment rejects whole launch: change-a:
+ok 6 - malformed assignment rejects whole launch: change-a:
+  ---
+  duration_ms: 1.047161
+  type: 'test'
+  ...
+# Subtest: malformed assignment rejects whole launch: :1.1
+ok 7 - malformed assignment rejects whole launch: :1.1
+  ---
+  duration_ms: 0.530801
+  type: 'test'
+  ...
+# Subtest: malformed assignment rejects whole launch: change-a:1.1:extra
+ok 8 - malformed assignment rejects whole launch: change-a:1.1:extra
+  ---
+  duration_ms: 0.706066
+  type: 'test'
+  ...
+# Subtest: invalid item in any change prevents all launch effects
+ok 9 - invalid item in any change prevents all launch effects
+  ---
+  duration_ms: 1.140962
+  type: 'test'
+  ...
+# Subtest: task failure stops before reservation and spawn
+ok 10 - task failure stops before reservation and spawn
+  ---
+  duration_ms: 1.121353
+  type: 'test'
+  ...
+# Subtest: route failure stops before reservation and spawn
+ok 11 - route failure stops before reservation and spawn
+  ---
+  duration_ms: 0.648639
+  type: 'test'
+  ...
+# Subtest: select failure stops before reservation and spawn
+ok 12 - select failure stops before reservation and spawn
+  ---
+  duration_ms: 9.425841
+  type: 'test'
+  ...
+# Subtest: compose failure stops before reservation and spawn
+ok 13 - compose failure stops before reservation and spawn
+  ---
+  duration_ms: 3.791545
+  type: 'test'
+  ...
+# Subtest: waiting model is a failed launch with owner reason, never running
+ok 14 - waiting model is a failed launch with owner reason, never running
+  ---
+  duration_ms: 0.942443
+  type: 'test'
+  ...
+# Subtest: agent run implement respects available bound models while Claude is enabled
+ok 15 - agent run implement respects available bound models while Claude is enabled
+  ---
+  duration_ms: 2.593636
+  type: 'test'
+  ...
+# Subtest: agent run implement respects disabled bound models while Claude is enabled
+ok 16 - agent run implement respects disabled bound models while Claude is enabled
+  ---
+  duration_ms: 3.72174
+  type: 'test'
+  ...
+# Subtest: agent run implement respects exhausted bound models while Claude is enabled
+ok 17 - agent run implement respects exhausted bound models while Claude is enabled
+  ---
+  duration_ms: 1.824636
+  type: 'test'
+  ...
+# Subtest: agent run spec respects available bound models while Claude is enabled
+ok 18 - agent run spec respects available bound models while Claude is enabled
+  ---
+  duration_ms: 2.249216
+  type: 'test'
+  ...
+# Subtest: agent run spec respects disabled bound models while Claude is enabled
+ok 19 - agent run spec respects disabled bound models while Claude is enabled
+  ---
+  duration_ms: 1.025447
+  type: 'test'
+  ...
+# Subtest: agent run spec respects exhausted bound models while Claude is enabled
+ok 20 - agent run spec respects exhausted bound models while Claude is enabled
+  ---
+  duration_ms: 1.581528
+  type: 'test'
+  ...
+# Subtest: agent run test-scaffold respects available bound models while Claude is enabled
+ok 21 - agent run test-scaffold respects available bound models while Claude is enabled
+  ---
+  duration_ms: 2.374696
+  type: 'test'
+  ...
+# Subtest: agent run test-scaffold respects disabled bound models while Claude is enabled
+ok 22 - agent run test-scaffold respects disabled bound models while Claude is enabled
+  ---
+  duration_ms: 0.942102
+  type: 'test'
+  ...
+# Subtest: agent run test-scaffold respects exhausted bound models while Claude is enabled
+ok 23 - agent run test-scaffold respects exhausted bound models while Claude is enabled
+  ---
+  duration_ms: 1.190608
+  type: 'test'
+  ...
+# Subtest: an existing runtime refreshes model policy before a new decision launch
+ok 24 - an existing runtime refreshes model policy before a new decision launch
+  ---
+  duration_ms: 2.428647
+  type: 'test'
+  ...
+# Subtest: coordinator brief receives the exact raf command of this raf checkout; executor briefs receive approved message, test and bug commands
+ok 25 - coordinator brief receives the exact raf command of this raf checkout; executor briefs receive approved message, test and bug commands
+  ---
+  duration_ms: 5.081802
+  type: 'test'
+  ...
+# Subtest: selected model, literal brief, child paths and immutable assignment reach owners unchanged
+ok 26 - selected model, literal brief, child paths and immutable assignment reach owners unchanged
+  ---
+  duration_ms: 2.29224
+  type: 'test'
+  ...
+# Subtest: admission denial does not spawn and disposes only unstarted report context
+ok 27 - admission denial does not spawn and disposes only unstarted report context
+  ---
+  duration_ms: 4.198129
+  type: 'test'
+  ...
+# Subtest: concurrent launches submit address and resources to the same atomic reservation owner
+ok 28 - concurrent launches submit address and resources to the same atomic reservation owner
+  ---
+  duration_ms: 2.956093
+  type: 'test'
+  ...
+# Subtest: start failure confirms own process stopped before abort and cleanup
+ok 29 - start failure confirms own process stopped before abort and cleanup
+  ---
+  duration_ms: 2.383989
+  type: 'test'
+  ...
+# Subtest: verify failure confirms own process stopped before abort and cleanup
+ok 30 - verify failure confirms own process stopped before abort and cleanup
+  ---
+  duration_ms: 2.338049
+  type: 'test'
+  ...
+# Subtest: commit failure confirms own process stopped before abort and cleanup
+ok 31 - commit failure confirms own process stopped before abort and cleanup
+  ---
+  duration_ms: 2.107493
+  type: 'test'
+  ...
+# Subtest: unconfirmed process cleanup retains reservation and report context for recovery
+ok 32 - unconfirmed process cleanup retains reservation and report context for recovery
+  ---
+  duration_ms: 2.840379
+  type: 'test'
+  ...
+# (node:8) Warning: Cannot read properties of undefined (reading 'domain')
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:8) Warning: Invalid conf/raf.json\#/health/summaryIntervalMs
+# (node:8) Warning: Invalid conf/raf.json\#/health/summaryIntervalMs
+# Subtest: compensation error cannot replace primary startup failure or release reservation
+ok 33 - compensation error cannot replace primary startup failure or release reservation
+  ---
+  duration_ms: 3.405201
+  type: 'test'
+  ...
+# Subtest: ps delegates reconciliation instead of reading stale repository records
+ok 34 - ps delegates reconciliation instead of reading stale repository records
+  ---
+  duration_ms: 0.845206
+  type: 'test'
+  ...
+# Subtest: update passes only provided activity fields and trusted caller to atomic owner
+ok 35 - update passes only provided activity fields and trusted caller to atomic owner
+  ---
+  duration_ms: 0.467525
+  type: 'test'
+  ...
+# Subtest: message preserves literal text and uses trusted caller rather than supplied identity
+ok 36 - message preserves literal text and uses trusted caller rather than supplied identity
+  ---
+  duration_ms: 0.380574
+  type: 'test'
+  ...
+# Subtest: negative delivery receipt is not a successful command
+ok 37 - negative delivery receipt is not a successful command
+  ---
+  duration_ms: 0.753528
+  type: 'test'
+  ...
+# Subtest: close denial and interrupt are separate owner operations with caller verification
+ok 38 - close denial and interrupt are separate owner operations with caller verification
+  ---
+  duration_ms: 1.017266
+  type: 'test'
+  ...
+# Subtest: runner enable mutates persisted switch without controlling active agents
+ok 39 - runner enable mutates persisted switch without controlling active agents
+  ---
+  duration_ms: 0.417891
+  type: 'test'
+  ...
+# Subtest: runner disable mutates persisted switch without controlling active agents
+ok 40 - runner disable mutates persisted switch without controlling active agents
+  ---
+  duration_ms: 0.2055
+  type: 'test'
+  ...
+# Subtest: runner list preserves saved switches and unknown quota without probing
+ok 41 - runner list preserves saved switches and unknown quota without probing
+  ---
+  duration_ms: 0.317759
+  type: 'test'
+  ...
+# Subtest: command stats reads canonical command paths and does not invent zero measurements
+ok 42 - command stats reads canonical command paths and does not invent zero measurements
+  ---
+  duration_ms: 6.270187
+  type: 'test'
+  ...
+# Subtest: duration includes configuration and open from entry timestamp with configured alpha
+ok 43 - duration includes configuration and open from entry timestamp with configured alpha
+  ---
+  duration_ms: 0.453625
+  type: 'test'
+  ...
+# Subtest: resource wait delegated handler never contributes duration statistics
+ok 44 - resource wait delegated handler never contributes duration statistics
+  ---
+  duration_ms: 0.329167
+  type: 'test'
+  ...
+# Subtest: agent ps masks operation and timing errors without exposing secrets
+not ok 45 - agent ps masks operation and timing errors without exposing secrets
+  ---
+  duration_ms: 9.178217
+  type: 'test'
+  location: '/srv/dev/work/orchestrator/raf-develop/test/app-runtime.test.ts:417:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(!result.stderr.includes(value))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///srv/dev/work/orchestrator/raf-develop/test/app-runtime.test.ts:423:109)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: unavailable explicit state path is never replaced by working home database
+ok 46 - unavailable explicit state path is never replaced by working home database
+  ---
+  duration_ms: 0.48387
+  type: 'test'
+  ...
+# Subtest: run type main is rejected by existing CLI before any runtime side effects
+ok 47 - run type main is rejected by existing CLI before any runtime side effects
+  ---
+  duration_ms: 0.47719
+  type: 'test'
+  ...
+# Subtest: closing invocation releases shared handle while successful wrapper survives
+ok 48 - closing invocation releases shared handle while successful wrapper survives
+  ---
+  duration_ms: 9.870442
+  type: 'test'
+  ...
+# Subtest: unresolved trusted caller prevents control mutation even with forged caller parameter
+ok 49 - unresolved trusted caller prevents control mutation even with forged caller parameter
+  ---
+  duration_ms: 0.799527
+  type: 'test'
+  ...
+# Subtest: unknown reconciliation evidence is preserved and not relabeled confirmed alive
+ok 50 - unknown reconciliation evidence is preserved and not relabeled confirmed alive
+  ---
+  duration_ms: 2.206552
+  type: 'test'
+  ...
+# Subtest: failed preflight cleanup does not replace original brief failure
+ok 51 - failed preflight cleanup does not replace original brief failure
+  ---
+  duration_ms: 2.015583
+  type: 'test'
+  ...
+# Subtest: ARA 2.1 agent run fails closed on state-store open failure without fallback or runner
+ok 52 - ARA 2.1 agent run fails closed on state-store open failure without fallback or runner
+  ---
+  duration_ms: 0.446183
+  type: 'test'
+  ...
+# Subtest: ARA 2.1 agent message fails closed on state-store open failure without fallback or runner
+ok 53 - ARA 2.1 agent message fails closed on state-store open failure without fallback or runner
+  ---
+  duration_ms: 0.275866
+  type: 'test'
+  ...
+# Subtest: ARA 2.1 agent ps fails closed on state-store open failure without fallback or runner
+ok 54 - ARA 2.1 agent ps fails closed on state-store open failure without fallback or runner
+  ---
+  duration_ms: 0.23098
+  type: 'test'
+  ...
+# Subtest: ARA 2.1 reservation write failure cannot start tmux or commit a session
+ok 55 - ARA 2.1 reservation write failure cannot start tmux or commit a session
+  ---
+  duration_ms: 2.29843
+  type: 'test'
+  ...
+# Subtest: ARA 2.1 approved type hotfix reaches launch unchanged from the shared catalog
+ok 56 - ARA 2.1 approved type hotfix reaches launch unchanged from the shared catalog
+  ---
+  duration_ms: 2.30449
+  type: 'test'
+  ...
+# Subtest: ARA 2.1 approved type spec reaches launch unchanged from the shared catalog
+ok 57 - ARA 2.1 approved type spec reaches launch unchanged from the shared catalog
+  ---
+  duration_ms: 1.340193
+  type: 'test'
+  ...
+# Subtest: ARA 2.1 approved type design reaches launch unchanged from the shared catalog
+ok 58 - ARA 2.1 approved type design reaches launch unchanged from the shared catalog
+  ---
+  duration_ms: 3.310498
+  type: 'test'
+  ...
+# Subtest: ARA 2.1 approved type test-scaffold reaches launch unchanged from the shared catalog
+ok 59 - ARA 2.1 approved type test-scaffold reaches launch unchanged from the shared catalog
+  ---
+  duration_ms: 2.058007
+  type: 'test'
+  ...
+# Subtest: ARA 2.1 approved type implement reaches launch unchanged from the shared catalog
+ok 60 - ARA 2.1 approved type implement reaches launch unchanged from the shared catalog
+  ---
+  duration_ms: 5.373943
+  type: 'test'
+  ...
+# Subtest: ARA 2.1 approved type coordinator reaches launch unchanged from the shared catalog
+ok 61 - ARA 2.1 approved type coordinator reaches launch unchanged from the shared catalog
+  ---
+  duration_ms: 4.026058
+  type: 'test'
+  ...
+# Subtest: ARA 2.1 approved type qa reaches launch unchanged from the shared catalog
+ok 62 - ARA 2.1 approved type qa reaches launch unchanged from the shared catalog
+  ---
+  duration_ms: 2.697423
+  type: 'test'
+  ...
+# Subtest: ARA 2.1 hotfix address remains distinct from runId and tmux session
+ok 63 - ARA 2.1 hotfix address remains distinct from runId and tmux session
+  ---
+  duration_ms: 2.643832
+  type: 'test'
+  ...
+# Subtest: run without optional features records and composes an empty list
+ok 64 - run without optional features records and composes an empty list
+  ---
+  duration_ms: 3.17897
+  type: 'test'
+  ...
+# Subtest: update allows clearing features while omission preserves them
+ok 65 - update allows clearing features while omission preserves them
+  ---
+  duration_ms: 0.55626
+  type: 'test'
+  ...
+# Subtest: runtime passes independent role and phase to brief composition for hotfix/implement
+ok 66 - runtime passes independent role and phase to brief composition for hotfix/implement
+  ---
+  duration_ms: 2.690131
+  type: 'test'
+  ...
+# Subtest: runtime passes independent role and phase to brief composition for hotfix/hotfix
+ok 67 - runtime passes independent role and phase to brief composition for hotfix/hotfix
+  ---
+  duration_ms: 2.305732
+  type: 'test'
+  ...
+# Subtest: runtime passes independent role and phase to brief composition for implement/implement
+ok 68 - runtime passes independent role and phase to brief composition for implement/implement
+  ---
+  duration_ms: 1.720638
+  type: 'test'
+  ...
+# Subtest: QA fixture initializes the lazy startup-context schema before seeding completions
+ok 69 - QA fixture initializes the lazy startup-context schema before seeding completions
+  ---
+  duration_ms: 154.81565
+  type: 'test'
+  ...
+# Subtest: bug v1 migration preserves 120 bugs with indexed paged reads
+ok 70 - bug v1 migration preserves 120 bugs with indexed paged reads
+  ---
+  duration_ms: 1195.402472
+  type: 'test'
+  ...
+# Subtest: result notice listing removes only delivered orphans using paged reads
+ok 71 - result notice listing removes only delivered orphans using paged reads
+  ---
+  duration_ms: 920.228877
+  type: 'test'
+  ...
+# Subtest: test-run group lists preserve project and workspace selection at representative volume
+ok 72 - test-run group lists preserve project and workspace selection at representative volume
+  ---
+  duration_ms: 1210.982305
+  type: 'test'
+  ...
+# Subtest: health event accounting reads a large schema catalog using an indexed schema lookup
+ok 73 - health event accounting reads a large schema catalog using an indexed schema lookup
+  ---
+  duration_ms: 278.08411
+  type: 'test'
+  ...
+# Subtest: schema 10 migration preserves 0 reservations with paged reads
+ok 74 - schema 10 migration preserves 0 reservations with paged reads
+  ---
+  duration_ms: 331.260636
+  type: 'test'
+  ...
+# Subtest: schema 10 migration preserves 120 reservations with paged reads
+ok 75 - schema 10 migration preserves 120 reservations with paged reads
+  ---
+  duration_ms: 815.114004
+  type: 'test'
+  ...
+# Subtest: idle main accepts a collapsed raf event whose paste hint replaces the mode line
+ok 76 - idle main accepts a collapsed raf event whose paste hint replaces the mode line
+  ---
+  duration_ms: 3.66297
+  type: 'test'
+  ...
+# Subtest: busy main accepts a collapsed raf event under the paste hint before it is queued
+ok 77 - busy main accepts a collapsed raf event under the paste hint before it is queued
+  ---
+  duration_ms: 0.715069
+  type: 'test'
+  ...
+# Subtest: busy main still refuses a collapsed paste of a different length under the paste hint
+ok 78 - busy main still refuses a collapsed paste of a different length under the paste hint
+  ---
+  duration_ms: 0.979829
+  type: 'test'
+  ...
+# Subtest: busy main accepts its own wrapped agent message while it is still in the composer
+ok 79 - busy main accepts its own wrapped agent message while it is still in the composer
+  ---
+  duration_ms: 0.751444
+  type: 'test'
+  ...
+# Subtest: main preserves a foreign draft then accepts its wrapped message when the footer changes
+ok 80 - main preserves a foreign draft then accepts its wrapped message when the footer changes
+  ---
+  duration_ms: 1.052599
+  type: 'test'
+  ...
+# Subtest: changed main footer does not authorize submitting a foreign wrapped message
+ok 81 - changed main footer does not authorize submitting a foreign wrapped message
+  ---
+  duration_ms: 1.357058
+  type: 'test'
+  ...
+# Subtest: main observes an incomplete composer redraw until the queue confirms acceptance
+ok 82 - main observes an incomplete composer redraw until the queue confirms acceptance
+  ---
+  duration_ms: 0.703572
+  type: 'test'
+  ...
+# Subtest: main keeps a horizontal divider inside the wrapped message body
+ok 83 - main keeps a horizontal divider inside the wrapped message body
+  ---
+  duration_ms: 0.831876
+  type: 'test'
+  ...
+# Subtest: busy main accepts its own multi-line raf event while it is still in the composer
+ok 84 - busy main accepts its own multi-line raf event while it is still in the composer
+  ---
+  duration_ms: 2.050255
+  type: 'test'
+  ...
+# Subtest: busy main still refuses a foreign draft shown with the same mode line
+ok 85 - busy main still refuses a foreign draft shown with the same mode line
+  ---
+  duration_ms: 0.696892
+  type: 'test'
+  ...
+# Subtest: busy screen-reader agent queues the event above its spinner with an empty composer
+ok 86 - busy screen-reader agent queues the event above its spinner with an empty composer
+  ---
+  duration_ms: 0.282025
+  type: 'test'
+  ...
+# Subtest: a raf event accepted by busy main is pasted once across settles
+ok 87 - a raf event accepted by busy main is pasted once across settles
+  ---
+  duration_ms: 1344.568532
+  type: 'test'
+  ...
+# Subtest: a raf event accepted by idle main is pasted once across settles
+ok 88 - a raf event accepted by idle main is pasted once across settles
+  ---
+  duration_ms: 1173.120922
+  type: 'test'
+  ...
+# Subtest: main waits for the recorded Claude queue to clear before inserting another message
+ok 89 - main waits for the recorded Claude queue to clear before inserting another message
+  ---
+  duration_ms: 6.644632
+  type: 'test'
+  ...
+# Subtest: main accepts the recorded Claude queue after insertion without submitting it again
+ok 90 - main accepts the recorded Claude queue after insertion without submitting it again
+  ---
+  duration_ms: 0.547748
+  type: 'test'
+  ...
+# Subtest: queued main event stays accepted even if the next frame cannot confirm delivery
+ok 91 - queued main event stays accepted even if the next frame cannot confirm delivery
+  ---
+  duration_ms: 0.384209
+  type: 'test'
+  ...
+# Subtest: a queued result notice is completed once, releases its claim and is pruned after session cleanup
+ok 92 - a queued result notice is completed once, releases its claim and is pruned after session cleanup
+  ---
+  duration_ms: 1483.421682
+  type: 'test'
+  ...
+# Warning: another delivery owns the recipient composer; waiting
+# Warning: another delivery owns the recipient composer; waiting
+# Warning: another delivery owns the recipient composer; waiting
+# Warning: agent acceptance still pending after 20 ms; waiting
+# Subtest: Z449 main waits for an existing draft without submitting or replacing it, beyond delivery verification budget
+ok 93 - Z449 main waits for an existing draft without submitting or replacing it, beyond delivery verification budget
+  ---
+  duration_ms: 7.266381
+  type: 'test'
+  ...
+# Subtest: Z449 native acceptance retries the complete wrapped pending message, including multiline input
+ok 94 - Z449 native acceptance retries the complete wrapped pending message, including multiline input
+  ---
+  duration_ms: 14.010503
+  type: 'test'
+  ...
+# Subtest: Z449 queued main delivery aborts on identity loss without touching the draft
+ok 95 - Z449 queued main delivery aborts on identity loss without touching the draft
+  ---
+  duration_ms: 0.381536
+  type: 'test'
+  ...
+# Subtest: Z449 a queued draft does not authorize shell or permission input
+ok 96 - Z449 a queued draft does not authorize shell or permission input
+  ---
+  duration_ms: 3.117848
+  type: 'test'
+  ...
+# Subtest: Z449 receipt does not accept or submit a wrapped foreign draft after insertion
+ok 97 - Z449 receipt does not accept or submit a wrapped foreign draft after insertion
+  ---
+  duration_ms: 0.529971
+  type: 'test'
+  ...
+# Subtest: Z449 existing non-main callers retain refusal before inserting into a draft
+ok 98 - Z449 existing non-main callers retain refusal before inserting into a draft
+  ---
+  duration_ms: 4.926668
+  type: 'test'
+  ...
+# Subtest: Z449 main waits for a competing delivery lease and releases it only after acceptance
+ok 99 - Z449 main waits for a competing delivery lease and releases it only after acceptance
+  ---
+  duration_ms: 7.857874
+  type: 'test'
+  ...
+# Subtest: Z449 queued lock acquisition rechecks identity and does not paste after recipient replacement
+ok 100 - Z449 queued lock acquisition rechecks identity and does not paste after recipient replacement
+  ---
+  duration_ms: 0.427856
+  type: 'test'
+  ...
+# Subtest: Z449 receipt failure and transport exceptions both release the owned delivery lease
+ok 101 - Z449 receipt failure and transport exceptions both release the owned delivery lease
+  ---
+  duration_ms: 0.988753
+  type: 'test'
+  ...
+# Subtest: timeout warning: non-main delivery queues behind another delivery lease
+ok 102 - timeout warning: non-main delivery queues behind another delivery lease
+  ---
+  duration_ms: 6.686716
+  type: 'test'
+  ...
+# Subtest: timeout warning: slow native acceptance is observed beyond transitionMs
+ok 103 - timeout warning: slow native acceptance is observed beyond transitionMs
+  ---
+  duration_ms: 0.758936
+  type: 'test'
+  ...
+# Subtest: [production-factory] default factory returns the existing RuntimeServices without launching a runner
+ok 104 - [production-factory] default factory returns the existing RuntimeServices without launching a runner
+  ---
+  duration_ms: 1815.373171
+  type: 'test'
+  ...
+# Subtest: [production-factory] assignment uses authoritative OpenSpec argv and the configured root
+ok 105 - [production-factory] assignment uses authoritative OpenSpec argv and the configured root
+  ---
+  duration_ms: 2133.768313
+  type: 'test'
+  ...
+# (node:18) [RAF_GIT_CALLS] Warning: raf process 18 made 51 git calls, above conf/raf.json\#/git/warnCallsPerProcess 50; last: git --no-optional-locks -C /srv/dev/work/a-58c795ea/raf-prod-bNGHjW -c
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: [production-factory] compose reuses runner, stage and completion templates with the exact report path
+ok 106 - [production-factory] compose reuses runner, stage and completion templates with the exact report path
+  ---
+  duration_ms: 1503.334535
+  type: 'test'
+  ...
+# Subtest: [production-factory] task context is derived from parameters, OpenSpec snapshot and conf instead of a trusted file
+ok 107 - [production-factory] task context is derived from parameters, OpenSpec snapshot and conf instead of a trusted file
+  ---
+  duration_ms: 1706.184459
+  type: 'test'
+  ...
+# (node:18) [RAF_GIT_CALLS] Warning: raf process 18 made 102 git calls, above conf/raf.json\#/git/warnCallsPerProcess 50; last: git --no-optional-locks -C /srv/dev/work/a-58c795ea/raf-prod-zmxQbQ --git-dir=/srv/dev/work/a-58c795ea/raf-prod-zmxQbQ/.git/modules/raf-main/raf-hotfix/main.git.e4a6c088-7958-4a97-85c9-5d569687d757
+# Subtest: [production-factory] invalid resource estimate (negative RAM) fails before any run directory or process
+ok 108 - [production-factory] invalid resource estimate (negative RAM) fails before any run directory or process
+  ---
+  duration_ms: 1798.359333
+  type: 'test'
+  ...
+# Subtest: [production-factory] invalid resource estimate (missing disk estimate) fails before any run directory or process
+ok 109 - [production-factory] invalid resource estimate (missing disk estimate) fails before any run directory or process
+  ---
+  duration_ms: 1698.417891
+  type: 'test'
+  ...
+# (node:18) [RAF_GIT_CALLS] Warning: raf process 18 made 153 git calls, above conf/raf.json\#/git/warnCallsPerProcess 50; last: git --no-optional-locks -C /srv/dev/work/a-58c795ea/raf-prod-2qbnor --git-dir=/srv/dev/work/a-58c795ea/raf-prod-2qbnor/.git/modules/raf-main/raf-hotfix/main.git.a39cfc78-dfb3-4ae8-98e9-7544b35b7fe9
+# Subtest: [production-factory] explicit zero resource estimate is known independently of positive thresholds
+ok 110 - [production-factory] explicit zero resource estimate is known independently of positive thresholds
+  ---
+  duration_ms: 1669.82288
+  type: 'test'
+  ...
+# Subtest: [production-factory] absent and opaque quota stay unknown and selection reuses model-routing
+ok 111 - [production-factory] absent and opaque quota stay unknown and selection reuses model-routing
+  ---
+  duration_ms: 1782.783237
+  type: 'test'
+  ...
+# (node:18) [RAF_GIT_CALLS] Warning: raf process 18 made 204 git calls, above conf/raf.json\#/git/warnCallsPerProcess 50; last: git --no-optional-locks -C /srv/dev/work/a-58c795ea/raf-prod-Qoex9W --git-dir=/srv/dev/work/a-58c795ea/raf-prod-Qoex9W/.git/modules/raf-main/raf-hotfix/main.git.106d5f26-ad29-44a8-af8b-c4bb7e59594b
+# Subtest: [production-factory] forged main and system claims do not authorize protected mutations or messages
+ok 112 - [production-factory] forged main and system claims do not authorize protected mutations or messages
+  ---
+  duration_ms: 1801.562889
+  type: 'test'
+  ...
+# Subtest: [production-factory] prepared reports belong to distinct run directories and cleanup touches only its own run
+ok 113 - [production-factory] prepared reports belong to distinct run directories and cleanup touches only its own run
+  ---
+  duration_ms: 1922.00426
+  type: 'test'
+  ...
+# (node:18) [RAF_GIT_CALLS] Warning: raf process 18 made 255 git calls, above conf/raf.json\#/git/warnCallsPerProcess 50; last: git --no-optional-locks -C /srv/dev/work/a-58c795ea/raf-prod-4cDhdS --git-dir=/srv/dev/work/a-58c795ea/raf-prod-4cDhdS/.git/modules/raf-main/raf-hotfix/main.git.4874e2c0-8271-4ff6-bdaa-3379ba8d84d1
+# Subtest: [production-factory] impossible resource demand refuses without a session, reservation or tmux spawn
+ok 114 - [production-factory] impossible resource demand refuses without a session, reservation or tmux spawn
+  ---
+  duration_ms: 1955.361624
+  type: 'test'
+  ...
+# Subtest: [production-factory] unknown process scan does not release an existing owner or report it as live
+ok 115 - [production-factory] unknown process scan does not release an existing owner or report it as live
+  ---
+  duration_ms: 1966.078495
+  type: 'test'
+  ...
+# (node:18) [RAF_GIT_CALLS] Warning: raf process 18 made 306 git calls, above conf/raf.json\#/git/warnCallsPerProcess 50; last: git --no-optional-locks -C /srv/dev/work/a-58c795ea/raf-prod-uCvtMn/raf-main remote
+# Subtest: [production-launch] default service composition starts the persistent worker and survives the command process exit
+ok 116 - [production-launch] default service composition starts the persistent worker and survives the command process exit
+  ---
+  duration_ms: 6956.988052
+  type: 'test'
+  ...
+# Subtest: [production-worker] persistent child commits the actual native process before returning the handshake
+ok 117 - [production-worker] persistent child commits the actual native process before returning the handshake
+  ---
+  duration_ms: 6112.253085
+  type: 'test'
+  ...
+# (node:18) [RAF_GIT_CALLS] Warning: raf process 18 made 357 git calls, above conf/raf.json\#/git/warnCallsPerProcess 50; last: git --no-optional-locks -C /srv/dev/work/a-58c795ea/raf-prod-e1ZZMI --git-dir=/srv/dev/work/a-58c795ea/raf-prod-e1ZZMI/.git/modules/raf-main/raf-hotfix/main.git.6db412b8-d6b2-4250-9f19-5dc5eeaa8a67
+# Subtest: [production-worker] missing launch runner path refuses before the runner process starts
+ok 118 - [production-worker] missing launch runner path refuses before the runner process starts
+  ---
+  duration_ms: 2449.955539
+  type: 'test'
+  ...
+# Subtest: [production-worker] different launch runner path refuses before the runner process starts
+ok 119 - [production-worker] different launch runner path refuses before the runner process starts
+  ---
+  duration_ms: 2480.25843
+  type: 'test'
+  ...
+# (node:18) [RAF_GIT_CALLS] Warning: raf process 18 made 408 git calls, above conf/raf.json\#/git/warnCallsPerProcess 50; last: git --no-optional-locks -C /srv/dev/work/a-58c795ea/raf-prod-R5Iy0M --git-dir=/srv/dev/work/a-58c795ea/raf-prod-R5Iy0M/.git/modules/raf-main/raf-hotfix/main.git.1ffe6dbb-3009-4a85-8404-e6e5d7495cd6
+# Subtest: [production-worker] unconfirmed OpenSpec success becomes failed after exit and never auto-resumes
+ok 120 - [production-worker] unconfirmed OpenSpec success becomes failed after exit and never auto-resumes
+  ---
+  duration_ms: 5478.078434
+  type: 'test'
+  ...
+# Subtest: [production-worker] crash without a report records failed in the same SQLite and does not launch a replacement
+ok 121 - [production-worker] crash without a report records failed in the same SQLite and does not launch a replacement
+  ---
+  duration_ms: 5295.198762
+  type: 'test'
+  ...
+# (node:18) [RAF_GIT_CALLS] Warning: raf process 18 made 459 git calls, above conf/raf.json\#/git/warnCallsPerProcess 50; last: git --no-optional-locks -C /srv/dev/work/a-58c795ea/raf-prod-C9aIJN/orchestrator --git-dir=/srv/dev/work/a-58c795ea/raf-prod-C9aIJN/orchestrator/.git/modules/raf-main/raf-hotfix/main.git.4bb46202-8106-4ec3-bdc9-d98ad8452cb5
+# Subtest: [production-factory] disk admission checks development and HOME without reserving HOME or checking state and temporary volumes
+ok 122 - [production-factory] disk admission checks development and HOME without reserving HOME or checking state and temporary volumes
+  ---
+  duration_ms: 2741.06081
+  type: 'test'
+  ...
+# Subtest: T10 mutant assertion IDs are retained separately from canonical baseline knownRed
+ok 123 - T10 mutant assertion IDs are retained separately from canonical baseline knownRed
+  ---
+  duration_ms: 4.35154
+  type: 'test'
+  ...
+# Subtest: T10 baseline facts do not inherit prior mutant assertion failure
+ok 124 - T10 baseline facts do not inherit prior mutant assertion failure
+  ---
+  duration_ms: 0.601448
+  type: 'test'
+  ...
+# Subtest: T10 changing mutant, agent or phase preserves one canonical timeout count
+ok 125 - T10 changing mutant, agent or phase preserves one canonical timeout count
+  ---
+  duration_ms: 0.552264
+  type: 'test'
+  ...
+# Subtest: T10 replaying one durable observation does not count a timeout twice
+ok 126 - T10 replaying one durable observation does not count a timeout twice
+  ---
+  duration_ms: 0.339042
+  type: 'test'
+  ...
+# Subtest: T10 quality observations cannot reset reached unit remainder policy
+ok 127 - T10 quality observations cannot reset reached unit remainder policy
+  ---
+  duration_ms: 0.428256
+  type: 'test'
+  ...
+# Subtest: T10 another execution root cannot replace in-flight ownership
+ok 128 - T10 another execution root cannot replace in-flight ownership
+  ---
+  duration_ms: 0.729452
+  type: 'test'
+  ...
+# Subtest: T09 recovery without full quality facts cannot invent a kill
+ok 129 - T09 recovery without full quality facts cannot invent a kill
+  ---
+  duration_ms: 0.31074
+  type: 'test'
+  ...
+# Subtest: T02/T03/T07/T11 actual relative load executes private mutant through test run CLI
+ok 130 - T02/T03/T07/T11 actual relative load executes private mutant through test run CLI
+  ---
+  duration_ms: 3101.083609
+  type: 'test'
+  ...
+# Subtest: T02/T03/T07/T11 actual alias load executes private mutant through test run CLI
+ok 131 - T02/T03/T07/T11 actual alias load executes private mutant through test run CLI
+  ---
+  duration_ms: 3046.405817
+  type: 'test'
+  ...
+# Subtest: T02/T03/T07/T11 actual dynamic load executes private mutant through test run CLI
+ok 132 - T02/T03/T07/T11 actual dynamic load executes private mutant through test run CLI
+  ---
+  duration_ms: 3129.205107
+  type: 'test'
+  ...
+# Subtest: T08 real invalid mutant is compile-failed, never behavioral kill
+ok 133 - T08 real invalid mutant is compile-failed, never behavioral kill
+  ---
+  duration_ms: 1983.305894
+  type: 'test'
+  ...
+# Subtest: dirty test bytes and a parallel branch commit preserve the requested baseline and overlay
+ok 134 - dirty test bytes and a parallel branch commit preserve the requested baseline and overlay
+  ---
+  duration_ms: 1921.837189
+  type: 'test'
+  ...
+# Subtest: T11 actual private run spawn preserves canonical and foreign artifacts
+ok 135 - T11 actual private run spawn preserves canonical and foreign artifacts
+  ---
+  duration_ms: 205.116564
+  type: 'test'
+  ...
+# Subtest: T11 actual private run interruption preserves canonical and foreign artifacts
+ok 136 - T11 actual private run interruption preserves canonical and foreign artifacts
+  ---
+  duration_ms: 262.943492
+  type: 'test'
+  ...
+# Subtest: committed test changes invalidate a baseline when requesting the newer commit
+ok 137 - committed test changes invalidate a baseline when requesting the newer commit
+  ---
+  duration_ms: 1332.690549
+  type: 'test'
+  ...
+# Subtest: Vitest quality preserves pinned profile, exact selection and private nested execution cwd
+ok 138 - Vitest quality preserves pinned profile, exact selection and private nested execution cwd
+  ---
+  duration_ms: 114.806614
+  type: 'test'
+  ...
+# Subtest: Vitest V8-provider LCOV maps changed function with 0 hits and fresh provenance
+ok 139 - Vitest V8-provider LCOV maps changed function with 0 hits and fresh provenance
+  ---
+  duration_ms: 91.352173
+  type: 'test'
+  ...
+# Subtest: Vitest V8-provider LCOV maps changed function with 1 hits and fresh provenance
+ok 140 - Vitest V8-provider LCOV maps changed function with 1 hits and fresh provenance
+  ---
+  duration_ms: 93.735983
+  type: 'test'
+  ...
+# Subtest: Vitest missing coverage remains unavailable rather than numerical zero
+ok 141 - Vitest missing coverage remains unavailable rather than numerical zero
+  ---
+  duration_ms: 104.123585
+  type: 'test'
+  ...
+# Subtest: Vitest assertion-failed baseline cannot authorize a mutant
+ok 142 - Vitest assertion-failed baseline cannot authorize a mutant
+  ---
+  duration_ms: 155.8617
+  type: 'test'
+  ...
+# Subtest: Vitest setup-failed baseline cannot authorize a mutant
+ok 143 - Vitest setup-failed baseline cannot authorize a mutant
+  ---
+  duration_ms: 187.05214
+  type: 'test'
+  ...
+# Subtest: Vitest structured passed classifies actual overlay, preserving canonical bytes
+ok 144 - Vitest structured passed classifies actual overlay, preserving canonical bytes
+  ---
+  duration_ms: 161.288883
+  type: 'test'
+  ...
+# Subtest: Vitest structured assertion-failed classifies actual overlay, preserving canonical bytes
+ok 145 - Vitest structured assertion-failed classifies actual overlay, preserving canonical bytes
+  ---
+  duration_ms: 198.465262
+  type: 'test'
+  ...
+# Subtest: Vitest structured setup-failed classifies actual overlay, preserving canonical bytes
+ok 146 - Vitest structured setup-failed classifies actual overlay, preserving canonical bytes
+  ---
+  duration_ms: 179.477144
+  type: 'test'
+  ...
+# Subtest: Vitest not loaded cannot certify an overlay survivor or kill
+ok 147 - Vitest not loaded cannot certify an overlay survivor or kill
+  ---
+  duration_ms: 156.609417
+  type: 'test'
+  ...
+# Subtest: Vitest canonical bytes cannot certify an overlay survivor or kill
+ok 148 - Vitest canonical bytes cannot certify an overlay survivor or kill
+  ---
+  duration_ms: 148.741449
+  type: 'test'
+  ...
+# Subtest: Vitest no transformed hash cannot certify an overlay survivor or kill
+ok 149 - Vitest no transformed hash cannot certify an overlay survivor or kill
+  ---
+  duration_ms: 151.188614
+  type: 'test'
+  ...
+# Subtest: Vitest no mapping cannot certify an overlay survivor or kill
+ok 150 - Vitest no mapping cannot certify an overlay survivor or kill
+  ---
+  duration_ms: 165.533491
+  type: 'test'
+  ...
+# Subtest: Vitest incomplete protocol cannot certify an overlay survivor or kill
+ok 151 - Vitest incomplete protocol cannot certify an overlay survivor or kill
+  ---
+  duration_ms: 144.881642
+  type: 'test'
+  ...
+# Subtest: finalize does not collect while the native runner is still alive
+ok 152 - finalize does not collect while the native runner is still alive
+  ---
+  duration_ms: 127.420308
+  type: 'test'
+  ...
+# Subtest: finalize waits for report acceptance and collects before committing and removing the run directory
+ok 153 - finalize waits for report acceptance and collects before committing and removing the run directory
+  ---
+  duration_ms: 203.337899
+  type: 'test'
+  ...
+# Subtest: recovery uses persisted exited state with a freshly reopened SQLite connection
+ok 154 - recovery uses persisted exited state with a freshly reopened SQLite connection
+  ---
+  duration_ms: 173.647612
+  type: 'test'
+  ...
+# Subtest: repeated finalize and replay from exited state do not count a run twice
+ok 155 - repeated finalize and replay from exited state do not count a run twice
+  ---
+  duration_ms: 172.440559
+  type: 'test'
+  ...
+# Subtest: missing transcript still records a completion with explained null fields and accepted report context
+ok 156 - missing transcript still records a completion with explained null fields and accepted report context
+  ---
+  duration_ms: 171.842757
+  type: 'test'
+  ...
+# Subtest: internal collection error closes the session without counting it or leaking journal contents in diagnostics
+ok 157 - internal collection error closes the session without counting it or leaking journal contents in diagnostics
+  ---
+  duration_ms: 183.582783
+  type: 'test'
+  ...
+# Subtest: completion stages context-review.due for main with stable package ID and runIds in pending queue
+ok 158 - completion stages context-review.due for main with stable package ID and runIds in pending queue
+  ---
+  duration_ms: 276.809045
+  type: 'test'
+  ...
+# Subtest: reservation binds and closes only the assigned package among several open packages
+ok 159 - reservation binds and closes only the assigned package among several open packages
+  ---
+  duration_ms: 331.384694
+  type: 'test'
+  ...
+# Subtest: reservation accepts repeated references to one assigned package
+ok 160 - reservation accepts repeated references to one assigned package
+  ---
+  duration_ms: 194.447185
+  type: 'test'
+  ...
+# Subtest: review reservation preserves stored payloads and package order including null reasons for production export
+not ok 161 - review reservation preserves stored payloads and package order including null reasons for production export
+  ---
+  duration_ms: 265.118424
+  type: 'test'
+  location: '/srv/dev/work/orchestrator/raf-develop/test/startup-context-lifecycle.test.ts:261:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    -   'assigned-z',
+        'assigned-a'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'assigned-z'
+    1: 'assigned-a'
+  actual:
+    0: 'assigned-a'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///srv/dev/work/orchestrator/raf-develop/test/startup-context-lifecycle.test.ts:274:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: successful reviewer finalize closes its bound package and excludes its run from new review events
+ok 162 - successful reviewer finalize closes its bound package and excludes its run from new review events
+  ---
+  duration_ms: 265.405478
+  type: 'test'
+  ...
+# Subtest: failed reviewer with failed report releases binding and retains package for retry
+ok 163 - failed reviewer with failed report releases binding and retains package for retry
+  ---
+  duration_ms: 269.623406
+  type: 'test'
+  ...
+# Subtest: failed reviewer without report releases binding and retains package for retry
+ok 164 - failed reviewer without report releases binding and retains package for retry
+  ---
+  duration_ms: 286.021113
+  type: 'test'
+  ...
+# Subtest: cleanupCompleted prunes only traces of successfully closed packages with the same now
+ok 165 - cleanupCompleted prunes only traces of successfully closed packages with the same now
+  ---
+  duration_ms: 267.132245
+  type: 'test'
+  ...
+# Subtest: new packages wait without new events during a reviewer and become due on completion
+ok 166 - new packages wait without new events during a reviewer and become due on completion
+  ---
+  duration_ms: 211.580353
+  type: 'test'
+  ...
+# Subtest: one reviewer can cover an assignment referencing several open package events
+not ok 167 - one reviewer can cover an assignment referencing several open package events
+  ---
+  duration_ms: 189.105
+  type: 'test'
+  location: '/srv/dev/work/orchestrator/raf-develop/test/startup-context-lifecycle.test.ts:356:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + undefined
+    - [
+    -   'first-1',
+    -   'second-1'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'first-1'
+    1: 'second-1'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///srv/dev/work/orchestrator/raf-develop/test/startup-context-lifecycle.test.ts:361:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: recovery after incomplete timeout cleanup counts the reserved run only once
+ok 168 - recovery after incomplete timeout cleanup counts the reserved run only once
+  ---
+  duration_ms: 9.619474
+  type: 'test'
+  ...
+# Subtest: discovery retains a pending parent after a child completes
+ok 169 - discovery retains a pending parent after a child completes
+  ---
+  duration_ms: 1.087612
+  type: 'test'
+  ...
+# Subtest: recovery of incomplete interrupted cleanup does not turn it into a timeout
+ok 170 - recovery of incomplete interrupted cleanup does not turn it into a timeout
+  ---
+  duration_ms: 2.78157
+  type: 'test'
+  ...
+# Subtest: structured pass ignores FAIL in stderr and records stable IDs
+ok 171 - structured pass ignores FAIL in stderr and records stable IDs
+  ---
+  duration_ms: 0.205319
+  type: 'test'
+  ...
+# Subtest: assertion and setup in separate files both survive classification
+ok 172 - assertion and setup in separate files both survive classification
+  ---
+  duration_ms: 0.298311
+  type: 'test'
+  ...
+# Subtest: incomplete evidence cannot pass: missing output
+ok 173 - incomplete evidence cannot pass: missing output
+  ---
+  duration_ms: 0.221184
+  type: 'test'
+  ...
+# Subtest: incomplete evidence cannot pass: truncated output
+ok 174 - incomplete evidence cannot pass: truncated output
+  ---
+  duration_ms: 0.147602
+  type: 'test'
+  ...
+# Subtest: incomplete evidence cannot pass: invalid protocol
+ok 175 - incomplete evidence cannot pass: invalid protocol
+  ---
+  duration_ms: 0.082244
+  type: 'test'
+  ...
+# Subtest: incomplete evidence cannot pass: nonzero exit without assertion
+ok 176 - incomplete evidence cannot pass: nonzero exit without assertion
+  ---
+  duration_ms: 0.101633
+  type: 'test'
+  ...
+# Subtest: incomplete evidence cannot pass: signal without complete
+ok 177 - incomplete evidence cannot pass: signal without complete
+  ---
+  duration_ms: 0.12597
+  type: 'test'
+  ...
+# Subtest: incomplete evidence cannot pass: expected test without outcome
+ok 178 - incomplete evidence cannot pass: expected test without outcome
+  ---
+  duration_ms: 0.164829
+  type: 'test'
+  ...
+# Subtest: an import or broken fixture is setup rather than a confirmed assertion red
+ok 179 - an import or broken fixture is setup rather than a confirmed assertion red
+  ---
+  duration_ms: 0.150748
+  type: 'test'
+  ...
+# Subtest: test names in different files remain distinct IDs
+ok 180 - test names in different files remain distinct IDs
+  ---
+  duration_ms: 0.141403
+  type: 'test'
+  ...
+# Subtest: environment failure runtimeAvailable stops before state access and spawn
+ok 181 - environment failure runtimeAvailable stops before state access and spawn
+  ---
+  duration_ms: 2.384751
+  type: 'test'
+  ...
+# Subtest: environment failure localRunnerAvailable stops before state access and spawn
+ok 182 - environment failure localRunnerAvailable stops before state access and spawn
+  ---
+  duration_ms: 0.669941
+  type: 'test'
+  ...
+# Subtest: environment failure dependenciesAvailable stops before state access and spawn
+ok 183 - environment failure dependenciesAvailable stops before state access and spawn
+  ---
+  duration_ms: 0.508608
+  type: 'test'
+  ...
+# Subtest: environment failure resultAdapterAvailable stops before state access and spawn
+ok 184 - environment failure resultAdapterAvailable stops before state access and spawn
+  ---
+  duration_ms: 0.498032
+  type: 'test'
+  ...
+# Subtest: environment failure artifactsWritable stops before state access and spawn
+ok 185 - environment failure artifactsWritable stops before state access and spawn
+  ---
+  duration_ms: 0.500216
+  type: 'test'
+  ...
+# Subtest: environment failure treeControlSupported stops before state access and spawn
+ok 186 - environment failure treeControlSupported stops before state access and spawn
+  ---
+  duration_ms: 0.433765
+  type: 'test'
+  ...
+# Subtest: environment failure isolatedHome stops before state access and spawn
+ok 187 - environment failure isolatedHome stops before state access and spawn
+  ---
+  duration_ms: 0.56917
+  type: 'test'
+  ...
+# Subtest: environment failure stateOriginAllowed stops before state access and spawn
+ok 188 - environment failure stateOriginAllowed stops before state access and spawn
+  ---
+  duration_ms: 0.643241
+  type: 'test'
+  ...
+# Subtest: environment failure stateAliasesOperational stops before state access and spawn
+ok 189 - environment failure stateAliasesOperational stops before state access and spawn
+  ---
+  duration_ms: 0.428767
+  type: 'test'
+  ...
+# Subtest: environment failure tmpAliasesOperational stops before state access and spawn
+ok 190 - environment failure tmpAliasesOperational stops before state access and spawn
+  ---
+  duration_ms: 0.501286
+  type: 'test'
+  ...
+# Subtest: environment failure inheritedOperationalChannel stops before state access and spawn
+ok 191 - environment failure inheritedOperationalChannel stops before state access and spawn
+  ---
+  duration_ms: 0.512905
+  type: 'test'
+  ...
+# Subtest: changing HOME alone cannot bypass an operational state or inherited channel alias
+ok 192 - changing HOME alone cannot bypass an operational state or inherited channel alias
+  ---
+  duration_ms: 0.507607
+  type: 'test'
+  ...
+# Subtest: preflight failure is setup and never opens state or installs dependencies
+ok 193 - preflight failure is setup and never opens state or installs dependencies
+  ---
+  duration_ms: 0.618744
+  type: 'test'
+  ...
+# Subtest: spawn ENOENT is setup and releases the reservation without a unit timeout
+ok 194 - spawn ENOENT is setup and releases the reservation without a unit timeout
+  ---
+  duration_ms: 1.146402
+  type: 'test'
+  ...
+# Subtest: reservation transaction ends before spawn, and normal completion cleans descendants
+ok 195 - reservation transaction ends before spawn, and normal completion cleans descendants
+  ---
+  duration_ms: 1.410871
+  type: 'test'
+  ...
+# Subtest: deadline kills the whole process tree within the original budget and records timeout
+ok 196 - deadline kills the whole process tree within the original budget and records timeout
+  ---
+  duration_ms: 1.601948
+  type: 'test'
+  ...
+# Subtest: interruption cleans children and grandchildren without incrementing timeout count
+ok 197 - interruption cleans children and grandchildren without incrementing timeout count
+  ---
+  duration_ms: 0.892959
+  type: 'test'
+  ...
+# Subtest: cleanup that leaves a grandchild prevents success even when runner passed
+ok 198 - cleanup that leaves a grandchild prevents success even when runner passed
+  ---
+  duration_ms: 0.938016
+  type: 'test'
+  ...
+# Subtest: changed conf budget and executable take effect without new code or per-phase budget
+ok 199 - changed conf budget and executable take effect without new code or per-phase budget
+  ---
+  duration_ms: 1.439564
+  type: 'test'
+  ...
+# Subtest: phase, agent, SHA and optimized files preserve the group counter: red
+ok 200 - phase, agent, SHA and optimized files preserve the group counter: red
+  ---
+  duration_ms: 0.964597
+  type: 'test'
+  ...
+# Subtest: phase, agent, SHA and optimized files preserve the group counter: implement
+ok 201 - phase, agent, SHA and optimized files preserve the group counter: implement
+  ---
+  duration_ms: 0.711374
+  type: 'test'
+  ...
+# Subtest: phase, agent, SHA and optimized files preserve the group counter: qa
+ok 202 - phase, agent, SHA and optimized files preserve the group counter: qa
+  ---
+  duration_ms: 0.626405
+  type: 'test'
+  ...
+# Subtest: phase, agent, SHA and optimized files preserve the group counter: hotfix
+ok 203 - phase, agent, SHA and optimized files preserve the group counter: hotfix
+  ---
+  duration_ms: 0.616069
+  type: 'test'
+  ...
+# Subtest: the optimization threshold requests optimization and keeps the same group identity
+ok 204 - the optimization threshold requests optimization and keeps the same group identity
+  ---
+  duration_ms: 0.859087
+  type: 'test'
+  ...
+# Subtest: at the timeout limit the group still runs and keeps its timeout count
+ok 205 - at the timeout limit the group still runs and keeps its timeout count
+  ---
+  duration_ms: 0.817254
+  type: 'test'
+  ...
+# Subtest: --only confirms exact known IDs with metacharacters rather than matching neighbors
+ok 206 - --only confirms exact known IDs with metacharacters rather than matching neighbors
+  ---
+  duration_ms: 1.018538
+  type: 'test'
+  ...
+# Subtest: CLI --only resolves stable file/name IDs rather than accepting a test-name regex
+ok 207 - CLI --only resolves stable file/name IDs rather than accepting a test-name regex
+  ---
+  duration_ms: 1.493945
+  type: 'test'
+  ...
+# Subtest: confirmation refuses unsupported exact selection without falling back to the whole file
+ok 208 - confirmation refuses unsupported exact selection without falling back to the whole file
+  ---
+  duration_ms: 0.526655
+  type: 'test'
+  ...
+# Subtest: confirmation refuses files and only without falling back to the whole file
+ok 209 - confirmation refuses files and only without falling back to the whole file
+  ---
+  duration_ms: 0.455407
+  type: 'test'
+  ...
+# Subtest: confirmation timeout retains all unconfirmed known reds and uses the original deadline
+ok 210 - confirmation timeout retains all unconfirmed known reds and uses the original deadline
+  ---
+  duration_ms: 0.90666
+  type: 'test'
+  ...
+# Subtest: complete collection retains IDs from an existing unselected file
+ok 211 - complete collection retains IDs from an existing unselected file
+  ---
+  duration_ms: 0.991858
+  type: 'test'
+  ...
+# Subtest: complete collection removes stale IDs no longer collected in a selected file
+ok 212 - complete collection removes stale IDs no longer collected in a selected file
+  ---
+  duration_ms: 0.639085
+  type: 'test'
+  ...
+# Subtest: exact confirmation cannot remove IDs outside its selection
+ok 213 - exact confirmation cannot remove IDs outside its selection
+  ---
+  duration_ms: 0.926349
+  type: 'test'
+  ...
+# Subtest: truncated output and setup errors cannot erase prior known reds
+ok 214 - truncated output and setup errors cannot erase prior known reds
+  ---
+  duration_ms: 2.019579
+  type: 'test'
+  ...
+# Subtest: two agents racing the same group reserve at most one process
+ok 215 - two agents racing the same group reserve at most one process
+  ---
+  duration_ms: 1.793317
+  type: 'test'
+  ...
+# Subtest: unreconciled in-flight state blocks a repeat without resetting the counter
+ok 216 - unreconciled in-flight state blocks a repeat without resetting the counter
+  ---
+  duration_ms: 0.821981
+  type: 'test'
+  ...
+# Subtest: recovery is idempotent and counts only a confirmed deadline: false
+ok 217 - recovery is idempotent and counts only a confirmed deadline: false
+  ---
+  duration_ms: 0.365712
+  type: 'test'
+  ...
+# Subtest: recovery is idempotent and counts only a confirmed deadline: true
+ok 218 - recovery is idempotent and counts only a confirmed deadline: true
+  ---
+  duration_ms: 0.280383
+  type: 'test'
+  ...
+# Subtest: recovery cannot release the reservation while a process remains alive
+ok 219 - recovery cannot release the reservation while a process remains alive
+  ---
+  duration_ms: 0.247324
+  type: 'test'
+  ...
+# Subtest: closing a change removes only its inactive aggregates without creating run history
+ok 220 - closing a change removes only its inactive aggregates without creating run history
+  ---
+  duration_ms: 0.323098
+  type: 'test'
+  ...
+# Subtest: successful confirmation removes only executed known reds and keeps the untouched remainder
+ok 221 - successful confirmation removes only executed known reds and keeps the untouched remainder
+  ---
+  duration_ms: 0.885658
+  type: 'test'
+  ...
+# Subtest: setup errors on an existing aggregate preserve its previous timeout count
+ok 222 - setup errors on an existing aggregate preserve its previous timeout count
+  ---
+  duration_ms: 0.841991
+  type: 'test'
+  ...
+# Subtest: a late duplicate deadline notification cannot apply one run twice
+ok 223 - a late duplicate deadline notification cannot apply one run twice
+  ---
+  duration_ms: 1.057306
+  type: 'test'
+  ...
+# Subtest: state-port failure cannot silently fall back to a separate project or session database
+ok 224 - state-port failure cannot silently fall back to a separate project or session database
+  ---
+  duration_ms: 0.818084
+  type: 'test'
+  ...
+# Subtest: a mixed setup/assertion red cannot authorize implementation
+ok 225 - a mixed setup/assertion red cannot authorize implementation
+  ---
+  duration_ms: 1.741419
+  type: 'test'
+  ...
+# Subtest: assertion failure selects the phase action: red
+ok 226 - assertion failure selects the phase action: red
+  ---
+  duration_ms: 0.643932
+  type: 'test'
+  ...
+# Subtest: assertion failure selects the phase action: implement
+ok 227 - assertion failure selects the phase action: implement
+  ---
+  duration_ms: 0.62346
+  type: 'test'
+  ...
+# Subtest: assertion failure selects the phase action: hotfix
+ok 228 - assertion failure selects the phase action: hotfix
+  ---
+  duration_ms: 0.513876
+  type: 'test'
+  ...
+# Subtest: saved temporary fixture ec7abc10 with remainingPids=[] completes cleanup and lets tests decide passed
+ok 229 - saved temporary fixture ec7abc10 with remainingPids=[] completes cleanup and lets tests decide passed
+  ---
+  duration_ms: 1.11974
+  type: 'test'
+  ...
+# Subtest: saved temporary fixture ec7abc10 with remainingPids=[] completes cleanup and lets tests decide assertions-failed
+ok 230 - saved temporary fixture ec7abc10 with remainingPids=[] completes cleanup and lets tests decide assertions-failed
+  ---
+  duration_ms: 0.708529
+  type: 'test'
+  ...
+# Subtest: saved temporary fixture 8444cabc with remainingPids=[] completes cleanup and lets tests decide passed
+ok 231 - saved temporary fixture 8444cabc with remainingPids=[] completes cleanup and lets tests decide passed
+  ---
+  duration_ms: 0.579596
+  type: 'test'
+  ...
+# Subtest: saved temporary fixture 8444cabc with remainingPids=[] completes cleanup and lets tests decide assertions-failed
+ok 232 - saved temporary fixture 8444cabc with remainingPids=[] completes cleanup and lets tests decide assertions-failed
+  ---
+  duration_ms: 0.594938
+  type: 'test'
+  ...
+# Subtest: unverified temporary directory ownership (inode) with remainingPids=[] emits warning while tests decide passed
+ok 233 - unverified temporary directory ownership (inode) with remainingPids=[] emits warning while tests decide passed
+  ---
+  duration_ms: 1.05945
+  type: 'test'
+  ...
+# Subtest: unverified temporary directory ownership (inode) with remainingPids=[] emits warning while tests decide assertions-failed
+ok 234 - unverified temporary directory ownership (inode) with remainingPids=[] emits warning while tests decide assertions-failed
+  ---
+  duration_ms: 0.742471
+  type: 'test'
+  ...
+# Subtest: unverified temporary directory ownership (device) with remainingPids=[] emits warning while tests decide passed
+ok 235 - unverified temporary directory ownership (device) with remainingPids=[] emits warning while tests decide passed
+  ---
+  duration_ms: 0.579826
+  type: 'test'
+  ...
+# Subtest: unverified temporary directory ownership (device) with remainingPids=[] emits warning while tests decide assertions-failed
+ok 236 - unverified temporary directory ownership (device) with remainingPids=[] emits warning while tests decide assertions-failed
+  ---
+  duration_ms: 0.750102
+  type: 'test'
+  ...
+# Subtest: unverified temporary directory ownership (uid) with remainingPids=[] emits warning while tests decide passed
+ok 237 - unverified temporary directory ownership (uid) with remainingPids=[] emits warning while tests decide passed
+  ---
+  duration_ms: 0.674878
+  type: 'test'
+  ...
+# Subtest: unverified temporary directory ownership (uid) with remainingPids=[] emits warning while tests decide assertions-failed
+ok 238 - unverified temporary directory ownership (uid) with remainingPids=[] emits warning while tests decide assertions-failed
+  ---
+  duration_ms: 0.818646
+  type: 'test'
+  ...
+# Subtest: unverified temporary directory ownership (mode) with remainingPids=[] emits warning while tests decide passed
+ok 239 - unverified temporary directory ownership (mode) with remainingPids=[] emits warning while tests decide passed
+  ---
+  duration_ms: 0.757493
+  type: 'test'
+  ...
+# Subtest: unverified temporary directory ownership (mode) with remainingPids=[] emits warning while tests decide assertions-failed
+ok 240 - unverified temporary directory ownership (mode) with remainingPids=[] emits warning while tests decide assertions-failed
+  ---
+  duration_ms: 0.704723
+  type: 'test'
+  ...
+# Subtest: unverified temporary directory ownership (run-id) with remainingPids=[] emits warning while tests decide passed
+ok 241 - unverified temporary directory ownership (run-id) with remainingPids=[] emits warning while tests decide passed
+  ---
+  duration_ms: 0.686187
+  type: 'test'
+  ...
+# Subtest: unverified temporary directory ownership (run-id) with remainingPids=[] emits warning while tests decide assertions-failed
+ok 242 - unverified temporary directory ownership (run-id) with remainingPids=[] emits warning while tests decide assertions-failed
+  ---
+  duration_ms: 0.685005
+  type: 'test'
+  ...
+# Subtest: unverified temporary directory ownership (missing-run-id) with remainingPids=[] emits warning while tests decide passed
+ok 243 - unverified temporary directory ownership (missing-run-id) with remainingPids=[] emits warning while tests decide passed
+  ---
+  duration_ms: 0.58317
+  type: 'test'
+  ...
+# Subtest: unverified temporary directory ownership (missing-run-id) with remainingPids=[] emits warning while tests decide assertions-failed
+ok 244 - unverified temporary directory ownership (missing-run-id) with remainingPids=[] emits warning while tests decide assertions-failed
+  ---
+  duration_ms: 0.706816
+  type: 'test'
+  ...
+# Subtest: unverified temporary directory ownership (remove-error) with remainingPids=[] emits warning while tests decide passed
+ok 245 - unverified temporary directory ownership (remove-error) with remainingPids=[] emits warning while tests decide passed
+  ---
+  duration_ms: 0.68251
+  type: 'test'
+  ...
+# Subtest: unverified temporary directory ownership (remove-error) with remainingPids=[] emits warning while tests decide assertions-failed
+ok 246 - unverified temporary directory ownership (remove-error) with remainingPids=[] emits warning while tests decide assertions-failed
+  ---
+  duration_ms: 1.637222
+  type: 'test'
+  ...
+1..246
+# tests 246
+# suites 0
+# pass 243
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 53853.66189

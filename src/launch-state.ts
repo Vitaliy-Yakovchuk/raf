@@ -62,7 +62,12 @@ export function evaluateLaunchAdmissionInTransaction(
     }
     if (reservation.resourceBundle.machineId !== measured.measurement.machineId) continue;
     if (reservation.testRun) {
-      const observed = observeReservedTestTree(reservation.testRun.claim.processIdentity);
+      const testRun = reservation.testRun;
+      const observed = observeReservedTestTree(testRun.claim.processIdentity, testRun.claim.diskScope);
+      if (!testRun.spawning) {
+        if (observed.state === 'dead') continue;
+        if (!testRun.claim.processIdentity && observeReservedTestTree(testRun.ownerIdentity).state === 'dead') continue;
+      }
       const requested = reservation.resourceBundle.resources;
       unusedReservations.push({ ramBytes: Math.max(0, requested.ramBytes - (observed.consumed?.ramBytes ?? 0)),
         diskBytes: Object.fromEntries(Object.entries(requested.diskBytes).map(([id, bytes]) => [id, Math.max(0, bytes - (observed.consumed?.diskBytes[id] ?? 0))])) });

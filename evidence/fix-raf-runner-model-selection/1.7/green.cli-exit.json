@@ -1,0 +1,5 @@
+{
+  "cliExitCode": 0,
+  "childExitCode": 0,
+  "stderrSource": "exec_command returned combined output: stdout JSON first line, following stderr; untruncated capture retained"
+}

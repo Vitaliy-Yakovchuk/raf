@@ -1,7 +1,8 @@
-import { guardDatabase, readDatabaseTable, withDatabaseReadQuery } from './database-read-limit.ts';
+import { readDatabaseTable } from './database-table.ts';
+import { recordReminderDeliveryAttempt, type ReminderDeliveryAttempt } from './reminder-delivery-diagnostics.ts';
 import { initializeHealthSummary, readHealthSummary, saveHealthSummary, readHealthSources, recordHealthEvent, recordHealthRefusal } from './health-summary-storage.ts';
 import type { HealthSummaryTransaction, HealthSummaryEvent, HealthSummaryDeliveryIssue } from './health-summary.ts';
-import { initializeHealthCpu, readHealthCpu, saveHealthCpu, recordHealthCpuCoverage, healthCpuReading, resetHealthCpuWindow } from './health-cpu-storage.ts';
+import { initializeHealthCpu, readHealthCpu, saveHealthCpu, recordHealthCpuCoverage, recordHealthCpuCoverageBatch, healthCpuReading, resetHealthCpuWindow } from './health-cpu-storage.ts';
 import type { RafHealthCpuProfileReading, RafHealthCpuTransaction } from './health-cpu.ts';
 import { aggregateRafCostSample, mergeRafCostRows, type RafCostProfileRepository, type RafCostSample, type RafCostProfileSnapshot, type RafCostRow } from './raf-cost-profile.ts';
 import { initializeForcedCloseMetricsInTransaction, recordForcedCloseFinalizationInTransaction, recordForcedCloseRefusalInTransaction, readForcedCloseMetrics, type ForcedCloseMetricsSnapshot } from './forced-close-metrics.ts';
@@ -57,23 +58,25 @@ export interface StateStore {
     stageReportDiagnostic(runId: string, reason: string): void;
     stageReportRejection(runId: string, snapshot: ReportRejectionSnapshot): void;
     list(): ResultNotice[];
+    delete(ids: readonly string[]): void;
     claim(id: string, owner: DeliveryClaimOwner, claimedAt: string, isOwnerAlive: DeliveryOwnerProbe): ResultNotice | undefined;
     complete(id: string, token: string, error: string | null): void;
   };
   reminderDeliveries: {
+    recordAttempt(value: ReminderDeliveryAttempt): void;
     get(reminderId: string): ReminderDeliveryMark | undefined;
     mark(value: ReminderDeliveryMark): boolean;
     claim(reminderId: string, owner: DeliveryClaimOwner, claimedAt: string, isOwnerAlive: DeliveryOwnerProbe): { reminder: Reminder; key: string } | undefined;
     confirm(value: ReminderDeliveryMark, token: string): boolean;
     release(reminderId: string, token: string): void;
   };
-  eventRepository: { transaction<T>(action: (tx: LaunchQueueTransaction) => T): T };
+  eventRepository: { transaction<T>(action: (tx: LaunchQueueTransaction) => T, mode?: 'read'): T };
   claimResourceWaitEpoch(epoch: string): void;
   readResourceWaitGrant(): ResourceWaitLastGrant | null;
   commitResourceWaitGrant(change: { expectedEpoch: string; previous: ResourceWaitLastGrant | null; next: ResourceWaitLastGrant }): 'committed' | 'not-committed';
   getResourceWaitLastGrant(): number | null;
   saveResourceWaitLastGrant(at: number): void;
-  taskReservationRepository: { transaction<T>(action: (tx: TaskReservationTransaction) => T): T };
+  taskReservationRepository: { transaction<T>(action: (tx: TaskReservationTransaction) => T, mode?: 'read'): T };
   sessionRepository: SessionRepository;
   reminderRepository: ReminderRepository;
   close(): void;
@@ -100,6 +103,7 @@ export interface StateStore {
     coverage(startedAt: string | null): void;
   };
   healthSummary: {
+    readState(): import('./health-summary.ts').HealthSummaryState;
     transaction<T>(action: (tx: HealthSummaryTransaction) => T): T;
     claim(key: string, owner: DeliveryClaimOwner, at: string, alive: DeliveryOwnerProbe): { event: HealthSummaryEvent; recipientRunId: string } | undefined;
     complete(key: string, token: string, accepted: boolean): void;
@@ -110,8 +114,8 @@ export interface StateStore {
   recordForcedCloseRefusal(code: string, observedAt: string): void;
 }
 
-export const STATE_SCHEMA_VERSION = 18;
-export const STATE_SCHEMA_SUPPORTED_VERSIONS = [17, 18] as const;
+export const STATE_SCHEMA_VERSION = 20;
+export const STATE_SCHEMA_SUPPORTED_VERSIONS = [17, 18, 19, 20] as const;
 
 export async function retryStateOperation<T>(action: () => T, budget: { transitionMs: number; pollMs: number }): Promise<T> {
   if (![budget.transitionMs, budget.pollMs].every(value => Number.isFinite(value) && value > 0)) throw new Error('SQLite retry requires a positive transition and polling budget');
@@ -217,7 +221,7 @@ export function openStateStore(path: string, options?: import('./state-migration
       if (owner) lockWait = undefined;
     }
   }
-  const db = operation("open", () => guardDatabase(new DatabaseSync(path, { timeout: contention.timeoutMs })));
+  const db = operation("open", () => new DatabaseSync(path, { timeout: contention.timeoutMs }));
   try {
     checkContext();
     checkSchema(db);
@@ -453,12 +457,8 @@ export function openStateStore(path: string, options?: import('./state-migration
                 insertReservation.run(row.project, row.change_instance, row.task_id, row.change_id, row.fingerprint, row.run_id);
               }
             } finally { insertReservation.close(); }
-            withDatabaseReadQuery(db, { queryId: 'state.migration.v16.drop', callsite: 'state-store.ts:migration-v16', rowsReadLimit: 512,
-              justification: 'SQLite DROP TABLE validates the fixed state schema catalog and its declared indices/triggers; this shares the existing v16 DDL catalog budget, independently of reservation row count.' },
-              () => db.exec('DROP TABLE task_reservations'));
-            withDatabaseReadQuery(db, { queryId: 'state.migration.v16.rename', callsite: 'state-store.ts:migration-v16', rowsReadLimit: 512,
-              justification: 'SQLite ALTER RENAME traverses the fixed state schema multiple times; 512 permits catalog validation of the declared tables and indices, independently of task row count.' },
-              () => db.exec('ALTER TABLE task_reservations_v16 RENAME TO task_reservations'));
+            db.exec('DROP TABLE task_reservations');
+            db.exec('ALTER TABLE task_reservations_v16 RENAME TO task_reservations');
             db.exec('CREATE INDEX task_reservations_run ON task_reservations(run_id); PRAGMA user_version = 16;');
             options?.afterMigrationStep?.(16);
           }
@@ -481,10 +481,18 @@ export function openStateStore(path: string, options?: import('./state-migration
             db.exec('PRAGMA user_version = 18');
             options?.afterMigrationStep?.(18);
           }
+          if (current < 19) {
+            db.exec('CREATE INDEX IF NOT EXISTS result_notices_run_id ON result_notices(run_id); PRAGMA user_version = 19;');
+            options?.afterMigrationStep?.(19);
+          }
+          if (current < 20) {
+            db.exec('CREATE INDEX IF NOT EXISTS sessions_address_state ON sessions(address_id, state); PRAGMA user_version = 20;');
+            options?.afterMigrationStep?.(20);
+          }
         });
       }
       if (version() >= 18) {
-        try { transaction(() => { initializeHealthCpu(db); initializeHealthSummary(db); }); } catch (error) { if ((error as { code?: string })?.code === 'DB_ROWS_READ_LIMIT_EXCEEDED') throw error; process.emitWarning(String(error)); }
+        try { transaction(() => { initializeHealthCpu(db); initializeHealthSummary(db); }); } catch (error) { process.emitWarning(String(error)); }
       }
       for (;;) {
         try {
@@ -516,7 +524,7 @@ export function openStateStore(path: string, options?: import('./state-migration
   }
   const recordCoverage = (startedAt: string | null, row?: RafCostRow, samples = 0) => {
     if (Number(db.prepare('PRAGMA user_version').get()?.user_version) < 18) return;
-    try { transaction(() => recordHealthCpuCoverage(db, startedAt, row, samples)); } catch (error) { if ((error as { code?: string })?.code === 'DB_ROWS_READ_LIMIT_EXCEEDED') throw error; process.emitWarning(String(error)); }
+    try { transaction(() => recordHealthCpuCoverage(db, startedAt, row, samples)); } catch (error) { process.emitWarning(String(error)); }
   };
   const costProfileRepository: RafCostProfileRepository = {
     recordSample(sample) {
@@ -561,7 +569,8 @@ export function openStateStore(path: string, options?: import('./state-migration
         db.prepare("DELETE FROM delivery_claims WHERE target = ?").run(`reminder:${id}`);
       }),
       session: address => access(() => {
-        const row = db.prepare("SELECT state FROM sessions WHERE address_id = ? ORDER BY state = 'finished' LIMIT 1").get(address);
+        const row = db.prepare("SELECT state FROM sessions WHERE address_id = ? AND state != 'finished' LIMIT 1").get(address)
+          ?? db.prepare("SELECT state FROM sessions WHERE address_id = ? AND state = 'finished' LIMIT 1").get(address);
         return row ? { active: row.state !== 'finished' } : undefined;
       }),
       emit: event => access(() => {
@@ -577,7 +586,7 @@ export function openStateStore(path: string, options?: import('./state-migration
   }
 
   const reminderRepository: ReminderRepository = {
-    transaction: action => operation("reminderTransaction", () => transaction(() => withReminderTransaction(action))),
+    transaction: (action, mode) => operation("reminderTransaction", () => transaction(() => withReminderTransaction(action), mode !== 'read')),
   };
 
   function withSessionTransaction<T>(action: (tx: TaskReservationTransaction) => T): T {
@@ -587,18 +596,26 @@ export function openStateStore(path: string, options?: import('./state-migration
       return operation();
     };
     const tx: TaskReservationTransaction = {
-      listTaskReservations: () => access(() => db.prepare("SELECT * FROM task_reservation_runs ORDER BY run_id").all().map(row => ({
-        lease: { owner: { runId: row.run_id as string, addressId: row.address_id as string, fence: row.fence as string }, revision: row.revision as number },
-        boot: { machineId: row.machine_id as string, bootId: row.boot_id as string },
-        stage: row.stage as TaskReservationSet["stage"],
-        starter: JSON.parse(row.starter as string),
-        ...(row.wrapper === null ? {} : { wrapper: JSON.parse(row.wrapper as string) }),
-        ...(row.agent === null ? {} : { agent: JSON.parse(row.agent as string) }),
-        tasks: db.prepare("SELECT * FROM task_reservations WHERE run_id = ? ORDER BY project, change_instance, task_id").all(row.run_id).map(task => ({
-          key: { project: task.project as string, changeId: task.change_id as string, taskId: task.task_id as string },
-          changeInstance: task.change_instance as string, fingerprint: task.fingerprint as string,
-        })),
-      }))),
+      listTaskReservations: () => access(() => {
+        const compare = (a: unknown, b: unknown) => Buffer.compare(Buffer.from(String(a)), Buffer.from(String(b)));
+        const tasksByRun = new Map<string, Array<TaskReservationSet['tasks'][number]>>();
+        for (const task of readDatabaseTable(db, 'task_reservations').sort((a, b) =>
+          compare(a.project, b.project) || compare(a.change_instance, b.change_instance) || compare(a.task_id, b.task_id))) {
+          const tasks = tasksByRun.get(task.run_id) ?? [];
+          tasks.push({ key: { project: task.project, changeId: task.change_id, taskId: task.task_id },
+            changeInstance: task.change_instance, fingerprint: task.fingerprint });
+          tasksByRun.set(task.run_id, tasks);
+        }
+        return readDatabaseTable(db, 'task_reservation_runs').sort((a, b) => compare(a.run_id, b.run_id)).map(row => ({
+          lease: { owner: { runId: row.run_id as string, addressId: row.address_id as string, fence: row.fence as string }, revision: row.revision as number },
+          boot: { machineId: row.machine_id as string, bootId: row.boot_id as string },
+          stage: row.stage as TaskReservationSet["stage"],
+          starter: JSON.parse(row.starter as string),
+          ...(row.wrapper === null ? {} : { wrapper: JSON.parse(row.wrapper as string) }),
+          ...(row.agent === null ? {} : { agent: JSON.parse(row.agent as string) }),
+          tasks: tasksByRun.get(row.run_id) ?? [],
+        }));
+      }),
       putTaskReservation: reservation => access(() => {
         const { owner, revision } = reservation.lease;
         const session = tx.getSession(owner.runId);
@@ -619,7 +636,70 @@ export function openStateStore(path: string, options?: import('./state-migration
         return row ? JSON.parse(row.payload as string) as SessionRecord : undefined;
       }),
       listSessions: () => access(() => readDatabaseTable(db, 'sessions').map(row => JSON.parse(row.payload as string) as SessionRecord)),
-      listActiveSessions: () => access(() => readDatabaseTable(db, 'sessions').filter(row => row.state !== 'finished').map(row => JSON.parse(row.payload as string) as SessionRecord)),
+      listActiveSessions: () => access(() => {
+        const rows: { rowid: number; address_id: string; payload: string }[] = [];
+        let after: string | undefined;
+        for (;;) {
+          const statement = db.prepare(`SELECT rowid, address_id, payload FROM sessions INDEXED BY sessions_active_address
+            WHERE state != 'finished' ${after === undefined ? '' : 'AND address_id > ?'} ORDER BY address_id LIMIT 50`);
+          let page;
+          try { page = (after === undefined ? statement.all() : statement.all(after)) as typeof rows; }
+          finally { statement.close(); }
+          rows.push(...page);
+          if (page.length < 50) break;
+          after = page.at(-1)!.address_id;
+        }
+        return rows.sort((a, b) => a.rowid - b.rowid).map(row => JSON.parse(row.payload) as SessionRecord);
+      }),
+      findRunningSession: addressId => access(() => {
+        const row = db.prepare("SELECT payload FROM sessions WHERE address_id = ? AND state = 'running' ORDER BY rowid LIMIT 1").get(addressId);
+        return row ? JSON.parse(row.payload as string) as SessionRecord : undefined;
+      }),
+      listModelHandoffCandidates: () => access(() => {
+        const sessions: SessionRecord[] = [];
+        let after = 0;
+        for (;;) {
+          const statement = db.prepare(`SELECT rowid, payload FROM sessions WHERE state = 'finished'
+            AND json_extract(payload, '$.modelHandoff') IS NOT NULL
+            AND COALESCE(json_extract(payload, '$.successorRunId'), '') = '' AND rowid > ? ORDER BY rowid LIMIT 50`);
+          let page;
+          try { page = statement.all(after); }
+          finally { statement.close(); }
+          for (const row of page) sessions.push(JSON.parse(row.payload as string) as SessionRecord);
+          if (page.length < 50) return sessions;
+          after = Number(page.at(-1)!.rowid);
+        }
+      }),
+      listSessionsByRunIds: runIds => access(() => {
+        const rows: SessionRecord[] = [];
+        const ids = JSON.stringify(runIds);
+        let after = 0;
+        for (;;) {
+          const statement = db.prepare(`SELECT rowid, payload FROM sessions
+            WHERE run_id IN (SELECT value FROM json_each(?)) AND rowid > ? ORDER BY rowid LIMIT 50`);
+          let page;
+          try { page = statement.all(ids, after); }
+          finally { statement.close(); }
+          for (const row of page) rows.push(JSON.parse(row.payload as string) as SessionRecord);
+          if (page.length < 50) return rows;
+          after = Number(page.at(-1)!.rowid);
+        }
+      }),
+      nextCompletedSession: after => access(() => {
+        const row = after
+          ? db.prepare(`SELECT payload FROM sessions WHERE state='finished' AND finished_at IS NOT NULL
+              AND (finished_at > ? OR finished_at = ? AND run_id > ?) ORDER BY finished_at, run_id LIMIT 1`).get(after.finishedAt, after.finishedAt, after.runId)
+          : db.prepare("SELECT payload FROM sessions WHERE state='finished' AND finished_at IS NOT NULL ORDER BY finished_at, run_id LIMIT 1").get();
+        return row ? JSON.parse(row.payload as string) as SessionRecord : undefined;
+      }),
+      hasUnfinishedSessionEffects: runId => access(() => {
+        if (db.prepare('SELECT 1 FROM pending_intents WHERE run_id=? LIMIT 1').get(runId)) return true;
+        if (db.prepare('SELECT 1 FROM admission_reservations WHERE run_id=? LIMIT 1').get(runId)) return true;
+        const notice = db.prepare(`SELECT 1 FROM result_notices AS notice WHERE notice.run_id=? AND
+          (json_extract(notice.payload, '$.state') != 'delivered' OR EXISTS
+            (SELECT 1 FROM delivery_claims WHERE target='result:' || notice.id)) LIMIT 1`).get(runId);
+        return !!notice;
+      }),
       putSession: session => access(() => {
         const previous = tx.getSession(session.runId);
         if (session.state === 'finished' && previous && previous.state !== 'finished' && Number(db.prepare('PRAGMA user_version').get()?.user_version) >= 18) {
@@ -643,6 +723,7 @@ export function openStateStore(path: string, options?: import('./state-migration
       }),
       deleteSession: runId => access(() => {
         if (Number(db.prepare("PRAGMA user_version").get()?.user_version) >= 15) db.prepare("DELETE FROM resource_usage WHERE kind = 'agent' AND run_id = ?").run(runId);
+        db.prepare("DELETE FROM result_notices WHERE run_id=? AND json_extract(payload, '$.state')='delivered'").run(runId);
         db.prepare("DELETE FROM sessions WHERE run_id = ?").run(runId);
       }),
       listReservations: () => access(() => readDatabaseTable(db, 'admission_reservations').map(row => JSON.parse(row.payload as string) as AdmissionReservation)),
@@ -689,14 +770,14 @@ export function openStateStore(path: string, options?: import('./state-migration
     }),
   };
   const taskReservationRepository: StateStore["taskReservationRepository"] = {
-    transaction: action => operation("taskReservationTransaction", () => transaction(() => withSessionTransaction(action))),
+    transaction: (action, mode) => operation("taskReservationTransaction", () => transaction(() => withSessionTransaction(action), mode !== 'read')),
   };
 
   const requireQueueSchema = () => {
     if (Number(db.prepare('PRAGMA user_version').get()?.user_version) < 14) throw stateFailure('STATE_MIGRATION_REQUIRED', 'Launch queue events require explicit state schema migration to 14');
   };
   const eventRepository: StateStore['eventRepository'] = {
-    transaction: action => operation("eventTransaction", () => transaction(() => {
+    transaction: (action, mode) => operation("eventTransaction", () => transaction(() => {
       let active = true;
       const access = <R>(operation: () => R): R => {
         if (!active) throw new Error("Event transaction is closed");
@@ -755,7 +836,7 @@ export function openStateStore(path: string, options?: import('./state-migration
         }),
       };
       try { return action(tx); } finally { active = false; }
-    })),
+    }, mode !== 'read')),
   };
 
   const claimOwner = (row: Record<string, unknown>): DeliveryClaimOwner => ({ token: row.token as string, pid: row.pid as number, processStart: row.process_start as string | null });
@@ -772,6 +853,7 @@ export function openStateStore(path: string, options?: import('./state-migration
     return !!held && held.token === token && (key === undefined || held.delivery_key === key);
   };
   const reminderDeliveries: StateStore['reminderDeliveries'] = {
+    recordAttempt: value => operation('recordReminderDeliveryAttempt', () => transaction(() => recordReminderDeliveryAttempt(db, value))),
     get: reminderId => operation("getReminderDelivery", () => {
       const row = db.prepare("SELECT delivery_key, receipt_id, delivered_at FROM reminder_deliveries WHERE reminder_id = ?").get(reminderId);
       return row ? { reminderId, key: row.delivery_key as string, receiptId: row.receipt_id as string, deliveredAt: row.delivered_at as string } : undefined;
@@ -831,18 +913,32 @@ export function openStateStore(path: string, options?: import('./state-migration
       const session = sessionRepository.transaction(tx => tx.getSession(runId), 'read');
       if (session?.launchContext) resultNotices.stageReportRejection(runId, { reportPath: session.launchContext.reportPath, bytes: null, reason });
     },
-    list: () => operation("listResultNotices", () => transaction(() => {
+    list: () => operation("listResultNotices", () => {
       const notices: ResultNotice[] = [];
+      const orphaned: string[] = [];
       const session = db.prepare('SELECT 1 FROM sessions WHERE run_id = ?');
-      const remove = db.prepare('DELETE FROM result_notices WHERE id = ?');
       try {
         for (const row of readDatabaseTable(db, 'result_notices')) {
           const notice = JSON.parse(row.payload as string) as ResultNotice;
-          if (notice.state === 'delivered' && !session.get(row.run_id)) remove.run(row.id);
+          if (notice.state === 'delivered' && !session.get(row.run_id)) orphaned.push(String(row.id));
           else notices.push(notice);
         }
+        if (orphaned.length) transaction(() => {
+          for (const id of orphaned) {
+            const notice = readResultNotice(id);
+            if (notice?.state === 'delivered' && !session.get(notice.runId)) db.prepare('DELETE FROM result_notices WHERE id = ?').run(id);
+          }
+        });
         return notices;
-      } finally { session.close(); remove.close(); }
+      } finally { session.close(); }
+    }),
+    delete: ids => operation("deleteResultNotices", () => transaction(() => {
+      const claim = db.prepare("DELETE FROM delivery_claims WHERE target = ?");
+      const notice = db.prepare("DELETE FROM result_notices WHERE id = ?");
+      for (const id of ids) {
+        claim.run(`result:${id}`);
+        notice.run(id);
+      }
     })),
     claim: (id, owner, claimedAt, isOwnerAlive) => operation("claimResultNotice", () => transaction(() => {
       const notice = readResultNotice(id);
@@ -852,20 +948,19 @@ export function openStateStore(path: string, options?: import('./state-migration
         const row = db.prepare("SELECT run_id FROM sessions WHERE address_id = ? AND state = 'running'").get(notice.recipient);
         notice.recipientRunId = row?.run_id as string ?? null;
       }
-      db.prepare("UPDATE result_notices SET payload = ? WHERE id = ?").run(JSON.stringify(notice), id);
+      db.prepare("UPDATE result_notices SET payload = json_set(payload, '$.attempts', ?, '$.recipientRunId', ?) WHERE id = ?").run(notice.attempts, notice.recipientRunId, id);
       return notice;
     })),
     complete: (id, token, error) => operation("completeResultNotice", () => transaction(() => {
       if (!holds(`result:${id}`, token)) return;
-      const notice = readResultNotice(id);
+      const notice = db.prepare("SELECT json_extract(payload, '$.recipientRunId') AS recipientRunId, json_extract(payload, '$.recipient') AS recipient FROM result_notices WHERE id = ?").get(id);
       if (notice) {
-        notice.state = error === null ? 'delivered' : 'pending';
+        let state = error === null ? 'delivered' : 'pending';
         if (error !== null && notice.recipientRunId !== null) {
           const recipient = db.prepare("SELECT state FROM sessions WHERE run_id = ? AND address_id = ?").get(notice.recipientRunId, notice.recipient);
-          if (!recipient || recipient.state === 'exited' || recipient.state === 'finished') notice.state = 'undelivered';
+          if (!recipient || recipient.state === 'exited' || recipient.state === 'finished') state = 'undelivered';
         }
-        notice.lastError = error;
-        db.prepare("UPDATE result_notices SET payload = ? WHERE id = ?").run(JSON.stringify(notice), id);
+        db.prepare("UPDATE result_notices SET payload = json_set(payload, '$.state', ?, '$.lastError', ?) WHERE id = ?").run(state, error, id);
       }
       db.prepare("DELETE FROM delivery_claims WHERE target = ? AND token = ?").run(`result:${id}`, token);
     })),
@@ -926,10 +1021,15 @@ export function openStateStore(path: string, options?: import('./state-migration
       });
     },
     initializeRunners(entries) {
-      operation("initializeRunners", () => transaction(() => {
-        const insert = db.prepare("INSERT INTO runners (id, enabled) VALUES (?, ?) ON CONFLICT(id) DO NOTHING");
-        for (const entry of entries) insert.run(entry.id, entry.initialEnabled ? 1 : 0);
-      }));
+      operation("initializeRunners", () => {
+        const exists = db.prepare("SELECT 1 FROM runners WHERE id = ?");
+        const missing = entries.filter(entry => !exists.get(entry.id));
+        if (!missing.length) return;
+        transaction(() => {
+          const insert = db.prepare("INSERT INTO runners (id, enabled) VALUES (?, ?) ON CONFLICT(id) DO NOTHING");
+          for (const entry of missing) insert.run(entry.id, entry.initialEnabled ? 1 : 0);
+        });
+      });
     },
     setRunnerEnabled(id, enabled) {
       operation("setRunnerEnabled", () => {
@@ -1003,6 +1103,7 @@ export function openStateStore(path: string, options?: import('./state-migration
       })),
     },
     healthSummary: {
+      readState: () => operation('healthSummary.readState', () => readHealthSummary(db)),
       transaction: action => operation('healthSummary.transaction', () => transaction(() => {
         const state = readHealthSummary(db);
         const previous = state.boundary;
@@ -1085,10 +1186,13 @@ export function openStateStore(path: string, options?: import('./state-migration
     },
     mergeCostContributions(rows) {
       operation('costProfile.merge', () => transaction(() => {
-        for (const row of rows) {
+        const contributions = rows.map(row => {
           const next = updateCostRow(row, previous => mergeRafCostRows(previous, row));
-          recordCoverage(row.firstSampleStartedAt, next, row.samples);
-        }
+          return { startedAt: row.firstSampleStartedAt, row: next, addedSamples: row.samples };
+        });
+        if (Number(db.prepare('PRAGMA user_version').get()?.user_version) < 18) return;
+        try { recordHealthCpuCoverageBatch(db, contributions); }
+        catch (error) { process.emitWarning(String(error)); }
       }));
     },
     recordCostSample(sample) {

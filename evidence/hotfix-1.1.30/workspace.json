@@ -1,0 +1,9 @@
+{
+  "baseCommit": "17afa75e86a8b401139712857fabe427929c27b0",
+  "uncommittedFiles": {
+    "src/hotfix-activation.ts": "23fa0faaf2ffcc59977385dff7e0eb098352b98e84ebb5396810f45ff8171cec",
+    "scripts/hotfix-message-smoke.ts": "2bffdebd9ce85c2afc41c30cabee3d8c0b23bb6dd9979b0a31d194ccdc36f982",
+    "test/hotfix-activation-message.test.ts": "c1e278c389168f0a5c1c270ba21c5d92e01e1accb7239529b308c22bb338c2eb",
+    "test/hotfix-activation.test.ts": "75240153fd1b90bd5885327b41e349e1dc8b54133966bd0ce1dd8978e5b1bb11"
+  }
+}

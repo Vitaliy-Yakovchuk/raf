@@ -1,0 +1,8 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'fix-raf-cli-live-latency:1.1.38: працюю над src/message-delivery.ts і регресією test/message-delivery-busy-main.test.ts. Початкове очікування чужої чернетки вже є; перевіряю хибну відмову після paste через змінний footer Claude. Додаю in-place групу fix-raf-cli-live-latency/main-composer-delivery з message-delivery-busy-main, message-delivery-claude-queue, message-delivery-draft-z449 (усі вже unitFiles); conf/test-runs.json комітить main. Активацію не виконую.'",
+  "chunk_id": "c7cc40",
+  "wall_time_seconds": 0.161125728,
+  "exit_code": 0,
+  "original_token_count": 18,
+  "output": "{\"accepted\":true,\"receiptId\":\"2e71c8df-9ea3-49c5-a31b-484eef0245fd\"}\n"
+}

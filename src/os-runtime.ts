@@ -1,3 +1,4 @@
+import { temporaryQuotaDiagnostic } from './run-temporary-storage.ts';
 import { activeRafCost, rafCostBoundary } from './raf-cost-runtime.ts';
 import { basename } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -10,6 +11,7 @@ import type { WorkspaceRoutingDependencies } from './workspace-routing.ts';
 import type { ResourceMeasurement } from './resource-admission.ts';
 import type { ProcessIdentity, ProcessObservation } from './session-state.ts';
 import { admitGit } from './git.ts';
+import { nodeHelperEnvironment } from './node-helper-environment.ts';
 
 export const executeCommand: AdapterCommandExecutor = async command => {
   if (basename(command.executable) === 'git') admitGit(command.args);
@@ -17,7 +19,7 @@ export const executeCommand: AdapterCommandExecutor = async command => {
   const helper = profile?.helperExecutables.includes(basename(command.executable));
   const start = helper ? rafCostBoundary() : undefined;
   const execute = () => new Promise<import('./agent-adapters.ts').AdapterCommandResult>((resolve, reject) => {
-  const child = spawn(command.executable, [...command.args], { cwd: command.cwd, shell: false, stdio: ['pipe', 'pipe', 'pipe'], env: { ...(command.environment ?? process.env), LC_ALL: 'C' } });
+  const child = spawn(command.executable, [...command.args], { cwd: command.cwd, shell: false, stdio: ['pipe', 'pipe', 'pipe'], env: { ...nodeHelperEnvironment(command.environment ?? process.env), LC_ALL: 'C', ...(basename(command.executable) === 'openspec' ? { OPENSPEC_TELEMETRY: '0' } : {}) } });
   let stdout = '';
   let stderr = '';
   child.stdout.setEncoding('utf8').on('data', data => { stdout += data; });
@@ -135,16 +137,22 @@ export async function observeProcessSnapshot(dependencies: ProcessScanDependenci
       if (!match) return identities => identities.map(() => unknown('Malformed process scan'));
       rows.set(Number(match[1]), { start: match[2].replace(/\s+/g, ' '), command: match[3] });
     }
-    return identities => identities.map(identity => {
-      const expected = identity.evidence.command;
-      if (!Number.isInteger(identity.pid) || identity.pid <= 0 || !expected || !Number.isFinite(Date.parse(identity.startedAt))) return unknown('Missing process identity evidence');
-      if (Date.parse(observedAt) < Date.parse(identity.startedAt)) return unknown('Process snapshot predates process start; take a fresh process scan');
-      const row = rows.get(identity.pid);
-      if (!row) return { state: 'exited', observedAt, exitCode: null, evidence: 'PID absent from successful process scan' };
-      if (Date.parse(row.start) !== Date.parse(identity.startedAt) || row.command !== expected) return { state: 'exited', observedAt, exitCode: null, evidence: 'Process identity mismatch: PID reused' };
-      return { state: 'alive', observedAt, identity };
-    });
+    return processSnapshotObserver([...rows].map(([pid, row]) => ({ pid, startedAt: new Date(row.start).toISOString(), command: row.command })), observedAt);
   } catch { return identities => identities.map(() => unknown('Process scan failed')); }
+}
+
+export function processSnapshotObserver(rows: readonly { pid: number; startedAt: string; command: string }[], observedAt: string): (identities: readonly ProcessIdentity[]) => ProcessObservation[] {
+  const byPid = new Map(rows.map(row => [row.pid, row]));
+  const unknown = (error: string): ProcessObservation => ({ state: 'unknown', observedAt, error });
+  return identities => identities.map(identity => {
+    const expected = identity.evidence.command;
+    if (!Number.isInteger(identity.pid) || identity.pid <= 0 || !expected || !Number.isFinite(Date.parse(identity.startedAt))) return unknown('Missing process identity evidence');
+    if (Date.parse(observedAt) < Date.parse(identity.startedAt)) return unknown('Process snapshot predates process start; take a fresh process scan');
+    const row = byPid.get(identity.pid);
+    if (!row) return { state: 'exited', observedAt, exitCode: null, evidence: 'PID absent from successful process scan' };
+    if (Date.parse(row.startedAt) !== Date.parse(identity.startedAt) || row.command !== expected) return { state: 'exited', observedAt, exitCode: null, evidence: 'Process identity mismatch: PID reused' };
+    return { state: 'alive', observedAt, identity };
+  });
 }
 
 export async function observeProcesses(identities: readonly ProcessIdentity[], dependencies: ProcessScanDependencies = {}): Promise<ProcessObservation[]> {
@@ -169,6 +177,10 @@ export function createResourceSnapshotReader(options: ResourceSnapshotOptions, d
   let inflight: Promise<ResourceSnapshot> | undefined;
   async function probe(): Promise<ResourceSnapshot> {
     const reasons: string[] = [];
+    if (deps.platform() === 'linux') {
+      const temporaryDiagnostic = await temporaryQuotaDiagnostic();
+      if (temporaryDiagnostic) reasons.push(temporaryDiagnostic);
+    }
     const measurement: ResourceMeasurement = { machineId: options.machineId, loadAverage1m: NaN, availableCores: NaN, totalRamBytes: NaN, availableRamBytes: NaN, memoryPressure: 'unknown', fileSystems: [] };
     const fileSystemByPath: Record<string, string> = {};
     const command = async (executable: string, args: string[]) => { const result = await deps.execute({ executable, args }); if (result.exitCode !== 0) throw new Error(`${executable} probe failed`); return result.stdout; };

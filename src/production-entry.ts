@@ -1,5 +1,6 @@
 import { runGitFreeCommand } from './git.ts';
-import { loadCompiledCatalog } from './compiled-catalog.ts';
+import { recordLaunchStage } from './launch-timeline.ts';
+import { loadCompiledCatalog, readCatalogArtifact, validateCompiledCatalog } from './compiled-catalog.ts';
 import { productionBindings } from './production-bindings.ts';
 import { settleRuntimeHealthCpu } from './health-cpu-runtime.ts';
 import { RafCostRuntime, rafCostBoundary, type RafCostBoundary } from './raf-cost-runtime.ts';
@@ -7,8 +8,6 @@ import { commandTimingFailure, recordCommandTiming, validateCommandTiming } from
 import { storedLaunchQueueIdentity, validateStoredQueueId } from './stored-launch-queue-events.ts';
 import { readMachineBootIdentity } from './os-runtime.ts';
 import { productionStateContext, type StateContext } from './state-migration-guard.ts';
-import { createServiceHandlers } from './service-entry.ts';
-import { createProductionServices, rafSystemCaller } from './production-runtime.ts';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, basename, join } from 'node:path';
@@ -29,7 +28,12 @@ import type { RuntimeServices } from './app-runtime.ts';
 
 export { prepareOwnedAgySessionStartChannel as prepareProductionSessionStartChannel } from './agy-session-start-channel.ts';
 
+async function createProductionServices(...args: Parameters<typeof import('./production-runtime.ts').createProductionServices>) {
+  return (await import('./production-runtime.ts')).createProductionServices(...args);
+}
+
 export interface ProductionEntryOptions {
+  catalog?: CompiledCatalog;
   orchestratorRoot: string;
   homeDirectory: string;
   artifactPath: string;
@@ -45,7 +49,7 @@ function failure(code: string, reason: string, source = 'production-entry'): Err
     remediation: ['Перевірте конфігурацію та доступність потрібного компонента.'] });
 }
 
-export function readConfiguration(root: string, catalog: CompiledCatalog): { models: ModelCatalog; commandTiming: { emaAlpha: number; sqliteOnlyMeanBudgetMs: number }; fileName: string } {
+export function readConfiguration(root: string, _catalog: CompiledCatalog): { models: ModelCatalog; commandTiming: { emaAlpha: number; sqliteOnlyMeanBudgetMs: number }; fileName: string } {
   const object = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object' && !Array.isArray(value);
   const text = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
   const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(text);
@@ -61,7 +65,7 @@ export function readConfiguration(root: string, catalog: CompiledCatalog): { mod
     throw failure('CONFIGURATION_INVALID', 'Invalid raf.json version or state.fileName', 'raf.json');
   }
   validateCommandTiming(settings.commandTiming);
-  const models = catalog.models;
+  const models = read('models.json');
   if (!object(models) || models.version !== 1 || !Array.isArray(models.runners) || !models.runners.length ||
       models.runners.some((runner: unknown) => !object(runner) || !text(runner.id) || !/^[A-Za-z0-9_-]+$/.test(runner.id) || typeof runner.initialEnabled !== 'boolean') ||
       new Set(models.runners.map((runner: any) => runner.id)).size !== models.runners.length ||
@@ -120,22 +124,23 @@ function commandState(orchestratorRoot: string, catalog: CompiledCatalog, homeDi
   return (store, services) => ({
     store, orchestratorRoot, ...(homeDirectory ? { homeDirectory } : {}), now: Date.now, nextReminderId: randomUUID, catalog: loadEventCatalog(orchestratorRoot, catalog),
     validateResourceQueueId: async id => validateStoredQueueId(store, storedLaunchQueueIdentity(store, (await readMachineBootIdentity()).machineId), id),
+    deliveryReady: async request => (await services()).deliveryReady?.(request) ?? true,
     deliver: async (request, sender) => {
       if (sender.kind !== 'system') return { accepted: false, reason: 'Command state delivers only system messages' };
-      try { return await (await services()).control.message(request, rafSystemCaller); }
+      try { return await (await services()).control.message(request, (await import('./production-runtime.ts')).rafSystemCaller); }
       catch (error) { return { accepted: false, reason: error instanceof Error ? error.message : String(error) }; }
     },
   });
 }
 
-function openProductionRuntime(options: ProductionEntryOptions, orchestratorRoot: string, commandStartedAtMs: number, resolveCaller: () => Promise<unknown>, additionalHandlers: Record<string, Handler> = {}, commandTimingOwner?: 'production', sharedState?: { store: StateStore; context: StateContext }): AppRuntime {
+function openProductionRuntime(options: ProductionEntryOptions, orchestratorRoot: string, commandStartedAtMs: number, resolveCaller: () => Promise<unknown>, additionalHandlers: Record<string, Handler> = {}, commandTimingOwner?: 'production', sharedState?: { store: StateStore; context: StateContext; catalog: CompiledCatalog; configuration: ReturnType<typeof readConfiguration> }): AppRuntime {
   const now = clock(options);
-  const catalog = loadCompiledCatalog(options.artifactPath);
-  const loaded = readConfiguration(orchestratorRoot, catalog);
+  const catalog = sharedState?.catalog ?? loadCompiledCatalog(options.artifactPath);
+  const loaded = sharedState?.configuration ?? readConfiguration(orchestratorRoot, catalog);
   const context = { ...productionContext(options, orchestratorRoot, loaded.fileName, commandStartedAtMs, resolveCaller, sharedState?.context), commandTimingOwner };
   return createAppRuntime(context, {
     additionalHandlers,
-    now, loadConfiguration: async () => ({ catalog, models: loaded.models, commandTiming: loaded.commandTiming }),
+    now, loadConfiguration: async () => ({ catalog, ...loaded }),
     openStore: async path => sharedState ? { ...sharedState.store, close() {} } : openStateStore(path, { context: context.stateContext }), nextRunIdentity: () => options.runIdentity ?? ({ runId: randomUUID(), tmuxSession: randomUUID() }),
     createServices: createProductionServices, commandState: commandState(orchestratorRoot, catalog, options.homeDirectory),
   });
@@ -149,7 +154,10 @@ export async function withProductionRuntime<T>(options: ProductionEntryOptions, 
 }
 
 export async function runProductionCli(argv: readonly string[], options: ProductionEntryOptions): Promise<ExecutionResult> {
-  return runGitFreeCommand(argv.slice(0, 2).join(' ') || 'raf', () => runScopedProductionCli(argv, options));
+  const command = argv.slice(0, 2).join(' ') || 'raf';
+  const run = () => runGitFreeCommand(command, () => runScopedProductionCli(argv, options));
+  return ['agent ps', 'reminder list'].includes(command) && !argv.includes('--help')
+    ? (await import('./production-runtime.ts')).withProcessObservations(run) : run();
 }
 
 async function runScopedProductionCli(argv: readonly string[], options: ProductionEntryOptions): Promise<ExecutionResult> {
@@ -158,6 +166,8 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
   const startedAtMs = options.costStartedAt?.monotonicMs ?? (options.now ? now() : costStartedAt.monotonicMs);
   let runtime: AppRuntime | undefined;
   let testExecution: ExecutionResult | undefined;
+  let launchTimeline: { tmpRoot: string; runId: string } | undefined;
+  let invocationCatalog: CompiledCatalog;
   const bindings = productionBindings(async (name, params) => {
         let profileStore: StateStore | undefined;
         let profile: RafCostRuntime | undefined;
@@ -168,11 +178,11 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
         try {
           const commandStartedAtMs = startedAtMs;
           const orchestratorRoot = validatedRoot(options);
-          const catalog = executionCatalog = loadCompiledCatalog(options.artifactPath);
+          const catalog = executionCatalog = validateCompiledCatalog(invocationCatalog, options.artifactPath);
           loaded = readConfiguration(orchestratorRoot, catalog);
           command = catalog.commands.find(candidate => candidate.handlerName === name);
           const profileContext = productionStateContext(orchestratorRoot, fileURLToPath(import.meta.url), options.homeDirectory, 'cli');
-          const serviceHandlers = name.startsWith('service ') ? createServiceHandlers({
+          const serviceHandlers = name.startsWith('service ') ? (await import('./service-entry.ts')).createServiceHandlers({
             orchestratorRoot, homeDirectory: options.homeDirectory,
             service: JSON.parse(readFileSync(join(orchestratorRoot, 'conf', 'raf.json'), 'utf8')).service,
             hostModulePath: options.serviceHostModulePath ?? fileURLToPath(new URL('./production-service-ports.ts', import.meta.url)),
@@ -185,7 +195,7 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
             const { runConfiguredTestRun } = await import('./test-run-runtime.ts');
             let services: Promise<RuntimeServices> | undefined;
             testExecution = await runConfiguredTestRun(argv.slice(2), { ...options, costStartedAt, commandTimingOwner: 'production', settle: async store => {
-              const context = productionContext(options, orchestratorRoot, loaded!.fileName, commandStartedAtMs, async () => rafSystemCaller);
+              const context = productionContext(options, orchestratorRoot, loaded!.fileName, commandStartedAtMs, async () => (await import('./production-runtime.ts')).rafSystemCaller);
               await settleCommandState(commandState(orchestratorRoot, catalog, options.homeDirectory)(store, () => services ??= createProductionServices(store, {
                 catalog, models: loaded!.models, commandTiming: loaded!.commandTiming,
               }, context)));
@@ -209,8 +219,12 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
             return result;
           }
           if (serviceHandlers) return await serviceHandlers.handlers[name as keyof typeof serviceHandlers.handlers](params);
-          runtime = openProductionRuntime(options, orchestratorRoot, commandStartedAtMs, async () => undefined, { 'runner limits': runnerLimits(options, orchestratorRoot, commandStartedAtMs) }, 'production', { store: profileStore, context: profileContext });
+          runtime = openProductionRuntime(options, orchestratorRoot, commandStartedAtMs, async () => undefined, { 'runner limits': runnerLimits(options, orchestratorRoot, commandStartedAtMs) }, 'production', { store: profileStore, context: profileContext, catalog, configuration: loaded });
           const result = await runtime.handlers[name](params);
+          if (name === 'agent run' && result && typeof result === 'object' && 'runId' in result && typeof result.runId === 'string') {
+            launchTimeline = { tmpRoot: profileContext.tmpRoot, runId: result.runId };
+            recordLaunchStage(launchTimeline, 'handler-end');
+          }
           await runtime.close();
           return result;
         } catch (error) {
@@ -226,7 +240,7 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
           if (profileStore) await settleRuntimeHealthCpu(profileStore, options.orchestratorRoot);
           if (profileStore && loaded && executionCatalog && !runtime && name !== 'test run' && !name.startsWith('service ')) {
             try {
-              const context = productionContext(options, options.orchestratorRoot, loaded.fileName, startedAtMs, async () => rafSystemCaller);
+              const context = productionContext(options, options.orchestratorRoot, loaded.fileName, startedAtMs, async () => (await import('./production-runtime.ts')).rafSystemCaller);
               let services: Promise<RuntimeServices> | undefined;
               const catalog = executionCatalog;
               await settleCommandState(commandState(options.orchestratorRoot, catalog, options.homeDirectory)(profileStore, () => services ??= createProductionServices(profileStore!, {
@@ -247,7 +261,15 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
   });
   const handlers: Record<string, Handler> = Object.fromEntries(bindings.map(binding => [binding.path.join(' '), async (params: Record<string, unknown>) => (await binding.load())(params)]));
   try {
-    const result = await runCli(argv, options.artifactPath, handlers);
+    const result = await runCli(argv, options.artifactPath, handlers, path => invocationCatalog = options.catalog ?? readCatalogArtifact(path));
+    if (launchTimeline && result.exitCode === 0) {
+      const launch = launchTimeline;
+      recordLaunchStage(launch, 'cli-response-ready');
+      return { ...result, afterDelivery: async () => {
+        await result.afterDelivery?.();
+        recordLaunchStage(launch, 'cli-response-flushed');
+      } };
+    }
     return result.exitCode === 0 && testExecution ? testExecution : result;
   }
   finally { await runtime?.close(); }

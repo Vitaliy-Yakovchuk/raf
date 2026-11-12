@@ -1,0 +1,5 @@
+{
+  "command": "git -C /srv/dev/work/orchestrator commit --only -m 'docs: record hotfix 1.1.24 regression evidence' -- openspec/changes/fix-raf-cli-live-latency/tasks.md",
+  "cliExitCode": 128,
+  "stderr": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system\n"
+}

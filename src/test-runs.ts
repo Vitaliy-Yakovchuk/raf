@@ -1,15 +1,17 @@
+import { testRunGroupInFlightError, type TestRunGroupOwner, type ObserveGroupProcess } from './test-run-group-holder.ts';
 import { unavailableQualityEvidence } from './test-run-quality.ts';
 import type { QualityEvidence, QualityRequest } from './test-run-quality.ts';
 import { normalizeRunnerEvents, RunnerProtocol, type CanonicalRunnerEvent } from './test-run-protocol.ts';
 import type { StateAccessFailure, RecoveryDelivery } from './test-run-state-recovery.ts';
 import { profileFiles, profileTestKind, prepareTestRunProfile, testRunTimeoutPolicy, validateProfileInventories } from './test-run-integration-profiles.ts';
-import type { TestKind, TimeoutPolicy } from './test-run-integration-profiles.ts';
+import type { ProfileSelection, TestKind, TimeoutPolicy } from './test-run-integration-profiles.ts';
 import type { ResourceEstimateValues } from './resource-estimates.ts';
 import { TestRunDiagnostics, diagnosticConfigurationFailure, rejectTestRunConfiguration, validateDiagnosticLimits, validateRunTemporaryConfiguration } from './test-run-diagnostics.ts';
 import type { DiagnosticLimits, DiagnosticAttachment, InlineDiagnostic, DiagnosticEnvironmentSummary, RunTemporaryConfiguration, RunTemporaryReservation } from './test-run-diagnostics.ts';
 import { parseCommandArguments } from './cli-arguments.ts';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { existsSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 
 export type TestRunOutcome = 'passed' | 'assertions-failed' | 'compile-failed' | 'setup-failed' | 'timed-out' | 'interrupted' | 'refused' | 'unverified-remainder';
 export type TestRunFailureKind = 'refusal' | 'setup' | 'compile' | 'assertions' | 'timeout' | 'interruption';
@@ -131,6 +133,7 @@ export interface TestRunPlan {
 }
 
 export type RunnerEvent =
+  | { kind: 'file-timeout'; file: string }
   | { kind: 'compile-failed'; path: string; inputSha256: string; diagnostic?: string }
   | { kind: 'diagnostic'; diagnostics: InlineDiagnostic[]; diagnosticSummary?: DiagnosticAttachment['diagnosticSummary']; evidence: string[] }
   | { kind: 'discovered'; test: TestId; parent?: TestId }
@@ -170,6 +173,7 @@ export interface TestRunResult extends RunnerClassification {
   callerPhase: string | null;
   resourceUsage?: import('./resource-usage.ts').ResourceUsageRecord | null;
   removed: TestId[];
+  removalReasons?: { test: TestId; reason: 'outside-configured-selection' | 'not-collected' }[];
   diagnostics: InlineDiagnostic[];
   diagnosticSummary: DiagnosticAttachment['diagnosticSummary'];
   environmentSummary: DiagnosticEnvironmentSummary;
@@ -195,7 +199,7 @@ export interface TestRunResult extends RunnerClassification {
   hintIds: string[];
   hints: string[];
   evidence: string[];
-  inFlight?: { runId: string; deadlineMs: number; processIdentity: string | null };
+  inFlight?: TestRunGroupOwner;
   errorCode?: string;
 }
 
@@ -217,7 +221,7 @@ export interface TestRunGroup {
   knownRed: TestId[];
   unexecuted: TestId[];
   unknown?: TestId[];
-  inFlight: { runId: string; deadlineMs: number; startedAtMs?: number; timeoutPolicy?: TimeoutPolicy; callerPhase?: string | null; processIdentity: string | null; wrapperIdentity?: string; ownerIdentity?: string | null; recoveryReleasePending?: boolean; phase?: string | null; selection?: TestRunPlan['selection']; command?: TestRunCommand | null; testKind?: TestKind | null; startedAt?: string | null; finishedAtMs?: number | null; deadlineObservedAtMs?: number | null; temporary?: RunTemporaryReservation } | null;
+  inFlight: { runId: string; agentId?: string | null; deadlineMs: number; startedAtMs?: number; timeoutPolicy?: TimeoutPolicy; callerPhase?: string | null; processIdentity: string | null; wrapperIdentity?: string; ownerIdentity?: string | null; recoveryReleasePending?: boolean; phase?: string | null; selection?: TestRunPlan['selection']; command?: TestRunCommand | null; testKind?: TestKind | null; startedAt?: string | null; finishedAtMs?: number | null; deadlineObservedAtMs?: number | null; temporary?: RunTemporaryReservation; qualityMode?: 'baseline' | 'mutant' } | null;
   lastResult: TestRunResult | null;
 }
 
@@ -244,6 +248,7 @@ export interface ManagedTestProcess {
 }
 
 export interface TestRunPorts {
+  observeGroupProcess?: ObserveGroupProcess;
   prepareQuality?: (path: string, plan: TestRunPlan, context: TestRunContext, runId: string) => Promise<{ request: QualityRequest; command: TestRunCommand; finish(result: TestRunResult, events: readonly RunnerEvent[]): Promise<void>; cleanup(terminated: boolean): Promise<void> }>;
   reservedPlan?: () => { configuration: TestRunConfig; plan: TestRunPlan };
   deferDelivery?: boolean;
@@ -270,6 +275,21 @@ const uniqueIds = (ids: readonly TestId[]) => [...new Map(ids.map(id => [idKey(i
 const containsId = (ids: readonly TestId[], id: TestId) => ids.some(other => idKey(other) === idKey(id));
 const kinds: TestRunFailureKind[] = ['refusal', 'setup', 'assertions', 'timeout', 'interruption'];
 
+function reconcileLegacyPlaywrightIds(group: TestRunGroup, collected: readonly TestId[]): TestRunGroup {
+  const canonicalIds = new Map(collected.map(id => [idKey(id), id]));
+  const canonicalize = (ids: readonly TestId[]) => uniqueIds(ids.map(id => {
+    if (!id.name.startsWith(` > ${id.file} > `)) return id;
+    const canonical = { ...id, name: id.name.slice(3) };
+    return canonicalIds.get(idKey(canonical)) ?? id;
+  }));
+  return {
+    ...group,
+    knownRed: canonicalize(group.knownRed),
+    unexecuted: canonicalize(group.unexecuted),
+    unknown: canonicalize(group.unknown ?? group.lastResult?.unknown ?? []),
+  };
+}
+
 export function parseTestRunArgs(argv: readonly string[]): ParsedTestRunArgs {
   const parsed = parseCommandArguments(argv, {
     path: ['test', 'run'], handlerName: 'test run',
@@ -285,11 +305,11 @@ export function parseTestRunArgs(argv: readonly string[]): ParsedTestRunArgs {
   return { ...params } as unknown as ParsedTestRunArgs;
 }
 
-export function validateTestRunConfig(config: unknown, phases: readonly string[], policy: UnitTestPolicy, integrationTests?: { timeoutMs: number }): TestRunConfig {
+export function validateTestRunConfig(config: unknown, phases: readonly string[], policy: UnitTestPolicy, integrationTests?: { timeoutMs: number }, selection?: ProfileSelection): TestRunConfig {
   const invalid = (field: string): never => rejectTestRunConfiguration(`CONFIGURATION_INVALID: ${field}`);
   if (!record(policy) || (['timeoutMs', 'optimizeAfterTimeouts', 'maxGroupTimeouts'] as const).some(key => !Number.isSafeInteger(policy[key]) || policy[key] <= 0) || policy.optimizeAfterTimeouts >= policy.maxGroupTimeouts) invalid('conf/flow.json#/unitTests');
   if (!record(config) || !record(config.phases) || !record(config.hints) || !record(config.projects)) return invalid('conf/test-runs.json');
-  const validated = validateProfileInventories(config, { unitTests: policy, integrationTests });
+  const validated = validateProfileInventories(config, { unitTests: policy, integrationTests }, selection);
   validateDiagnosticLimits(validated.diagnostics);
   validateRunTemporaryConfiguration(validated.temporaryArtifacts);
   for (const [id, value] of Object.entries(validated.hints)) if (!text(id) || !text(value)) invalid(`hints/${id}`);
@@ -374,6 +394,8 @@ export function classifyRunnerResult(events: readonly RunnerEvent[], exit: Child
   for (const event of normalizeRunnerEvents(events)) {
     if (event.kind === 'discovered') {
       expected = uniqueIds([...expected, event.test]);
+    } else if (event.kind === 'file-timeout') {
+      if (!expected.some(test => test.file === event.file)) expected.push({ file: event.file, name: '' });
     } else if (event.kind === 'container-complete') completedContainers.push(event.test);
     else if (event.kind === 'complete') { complete = true; vitest ||= event.adapter === 'vitest-events'; expected = uniqueIds([...expected, ...event.expected]); }
     else if (event.kind === 'compile-failed') compile = true;
@@ -413,6 +435,20 @@ function aggregateHasExecutedTests(group: { knownRed?: readonly unknown[]; unkno
   return [group.knownRed, group.unknown, group.lastResult?.passed, group.lastResult?.knownRed, group.lastResult?.unknown, current?.passed, current?.knownRed, current?.unknown].some(list => (list?.length ?? 0) > 0);
 }
 
+function resultForTestRunPlan(result: TestRunResult, plan: TestRunPlan): TestRunResult {
+  const sameRequest = result.project === plan.request.project && result.workspace === plan.workspace
+    && result.phase === plan.request.phase && result.group === plan.request.group;
+  const sameFiles = isDeepStrictEqual([...result.selection.files].sort(), [...plan.selection.files].sort());
+  const sameTestIds = isDeepStrictEqual(result.selection.testIds.map(idKey).sort(), plan.selection.testIds.map(idKey).sort());
+  if (!sameRequest || !sameFiles || !sameTestIds) {
+    const error = testRunGroupInFlightError(plan.request.group, { runId: result.runId, processIdentity: null,
+      startedAt: result.startedAt, deadlineMs: null }, () => 'unknown');
+    error.message = `GROUP_IN_FLIGHT: Group ${plan.request.group} has a pending result for another request, runId ${result.runId}; reconcile its delivery before retrying.`;
+    throw error;
+  }
+  return result;
+}
+
 export async function runTestRun(request: TestRunRequest, configInput: unknown, policy: UnitTestPolicy, context: TestRunContext, ports: TestRunPorts): Promise<TestRunResult> {
   const started = ports.clock.now();
   const result = emptyResult(request, context, ports.newRunId(), started);
@@ -424,13 +460,14 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
   };
   try {
     diagnostics = new TestRunDiagnostics((configInput as TestRunConfig)?.diagnostics, { workspace: context.workspace, qaHome: context.home, fixtureRoots: [] });
-    config = validateTestRunConfig(configInput, context.agentPhases, policy, context.integrationTests);
+    config = validateTestRunConfig(configInput, context.agentPhases, policy, context.integrationTests, request);
     const configuredProfile = config.projects[request.project]?.profiles[config.projects[request.project]?.groups[request.group]?.profileId];
     if (configuredProfile) { result.testKind = profileTestKind(configuredProfile); result.timeoutPolicy = testRunTimeoutPolicy(result.testKind, { unitTests: policy, integrationTests: context.integrationTests }); }
     environment = await ports.preflight(context);
     plan = planTestRun(request, config, context, environment);
   } catch (error) {
     result.errorCode = (error as any)?.code ?? 'ENVIRONMENT_INVALID';
+    result.inFlight = (error as any)?.inFlight;
     if (['ENVIRONMENT_INVALID', 'STATE_CONTEXT_REFUSED'].includes(result.errorCode!)) { result.outcome = 'setup-failed'; result.failureKinds = ['setup']; }
     if (!diagnostics) return testRunFailureResult(request, context, result.runId, started, configInput, error);
     diagnostics.preflight(error);
@@ -447,7 +484,7 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
   let pendingResult: TestRunResult | null = null;
   try {
     const recovered = await ports.recoverGroup?.(key);
-    if (recovered) return recovered;
+    if (recovered) return resultForTestRunPlan(recovered, plan);
     await ports.state.transaction(tx => {
       let group = tx.get(key);
       result.groupSnapshot = group ? 'loaded' : 'absent'; result.groupState = group?.state ?? 'idle'; result.timeoutCount = group?.timeoutCount ?? 0;
@@ -456,11 +493,12 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
       }
       const executed = !!group && aggregateHasExecutedTests(group);
       if (group && executed && (group.testKind ?? 'unit') !== result.testKind) failure('GROUP_PROFILE_MISMATCH');
-      if (group?.delivery?.pending && group.lastResult?.runId === group.delivery.runId && !group.inFlight) { pendingResult = structuredClone(group.lastResult); return; }
+      if (group?.delivery?.pending && group.lastResult?.runId === group.delivery.runId && !group.inFlight) {
+        pendingResult = resultForTestRunPlan(structuredClone(group.lastResult), plan);
+        return;
+      }
       if (group?.inFlight) {
-        const { runId, deadlineMs, processIdentity } = group.inFlight;
-        result.inFlight = { runId, deadlineMs, processIdentity };
-        failure('GROUP_IN_FLIGHT', `Group ${key.group} retains inFlight runId ${runId}, deadlineMs ${deadlineMs}; reconcile the original tree before retrying.`);
+        throw testRunGroupInFlightError(key.group, group.inFlight, ports.observeGroupProcess);
       }
       if (request.qualityRequest && group && result.testKind === 'unit' && group.timeoutCount >= policy.maxGroupTimeouts && (!request.only?.length || request.only.some(id => !containsId(group!.knownRed, id)))) failure('UNIT_REMAINDER_REQUIRES_KNOWN_RED', 'Quality transport preserves the reached stable group remainder; confirm only canonical knownRed');
       const previousProfile = group?.profileId ?? group?.lastResult?.profileId;
@@ -476,7 +514,7 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
       }
       group ??= { key, testKind: result.testKind!, profileId: plan.profileId, timeoutCount: 0, state: 'idle', selection: plan.selection, knownRed: [], unexecuted: [], inFlight: null, lastResult: null };
       result.timeoutCount = group.timeoutCount; result.knownRed = group.knownRed; result.unexecuted = group.unexecuted;
-      group.testKind = result.testKind!; group.profileId = plan.profileId; group.selection = plan.selection; group.state = 'running'; group.inFlight = { runId: result.runId, deadlineMs: deadline, startedAtMs: started, timeoutPolicy: result.timeoutPolicy!, callerPhase: result.callerPhase, processIdentity: null, phase: request.phase, selection: plan.selection, command: plan.command, testKind: result.testKind, startedAt: result.startedAt, finishedAtMs: null, deadlineObservedAtMs: null };
+      group.testKind = result.testKind!; group.profileId = plan.profileId; group.selection = plan.selection; group.state = 'running'; group.inFlight = { runId: result.runId, agentId: context.agentId, deadlineMs: deadline, startedAtMs: started, timeoutPolicy: result.timeoutPolicy!, callerPhase: result.callerPhase, processIdentity: null, phase: request.phase, selection: plan.selection, command: plan.command, testKind: result.testKind, startedAt: result.startedAt, finishedAtMs: null, deadlineObservedAtMs: null };
       tx.put(group); reserved = group;
     });
     if (reserved && ports.reservedPlan) {
@@ -488,6 +526,7 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
     }
   } catch (error) {
     result.errorCode = (error as any)?.code ?? 'STATE_FAILED';
+    result.inFlight = (error as any)?.inFlight;
     if (result.errorCode === 'STATE_FAILED') { result.outcome = 'setup-failed'; result.failureKinds = ['setup']; }
     if (result.errorCode === 'GROUP_IN_FLIGHT') {
       result.groupState = 'reconcile'; result.nextAction = 'reconcile';
@@ -521,6 +560,7 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
     if ('diagnostic' in event || 'inlineDiagnostic' in event) { const { diagnostic, inlineDiagnostic, ...facts } = event as any; events.push(facts as CanonicalRunnerEvent); }
     else events.push(event);
   };
+  let interrupt: (value: 'interruption' | 'timeout') => void = () => {};
   const onEvent = (event: RunnerEvent) => {
     try {
       if (result.testKind === 'unit') {
@@ -532,6 +572,7 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
         }
       }
       const value = protocol.accept(event); if (value) recordEvent(value);
+      if (value?.kind === 'file-timeout') interrupt('timeout');
     }
     catch { recordEvent({ kind: 'protocol-error', diagnostic: 'Invalid JSON runner protocol' }); }
   };
@@ -542,7 +583,6 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
   let exit: ChildExit = { exitCode: null, signal: null, stderr: '' };
   let reason: 'exit' | 'timeout' | 'interruption' = 'exit';
   try {
-    let interrupt!: (value: 'interruption' | 'timeout') => void;
     const stopped = new Promise<'interruption' | 'timeout'>(resolve => { interrupt = resolve; });
     cancelDeadline = ports.clock.schedule(deadline, () => {
       if (result.testKind === 'integration') process.stderr.write(`Warning: integration ${result.runId} group ${request.group} still running after ${ports.clock.now() - started} ms; waiting\n`);
@@ -566,6 +606,12 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
       quality = await ports.prepareQuality!(request.qualityRequest, plan, context, result.runId);
       preparingQuality = false;
       plan.command = quality.command; result.command = plan.command;
+      await ports.state.transaction(tx => {
+        const group = tx.get(key);
+        if (!group?.inFlight || group.inFlight.runId !== result.runId) return failure('RESERVATION_LOST');
+        group.inFlight.qualityMode = quality!.request.mode;
+        tx.put(group);
+      });
     }
     if (result.testKind !== 'integration' && ports.clock.now() >= deadline) { reason = 'timeout'; }
     else if (interruption) { reason = 'interruption'; }
@@ -636,7 +682,14 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
     const collected = uniqueIds(events.flatMap(event => event.kind === 'complete' ? event.expected : event.kind === 'discovered' || event.kind === 'container-complete' ? [event.test] : []));
     const confirmed = reason === 'exit' && result.cleanup.complete && !classified.failureKinds.includes('setup') && events.some(event => event.kind === 'complete');
     const completeCollection = !request.only && confirmed;
-    const removed = (id: TestId) => completeCollection && plan.selection.files.includes(id.file) && !containsId(collected, id);
+    const configuredGroup = config.projects[request.project].groups[request.group]
+      ?? config.projects[request.project].groups[request.group.slice(request.group.indexOf('/') + 1)];
+    const outsideConfiguredSelection = (id: TestId) => !!configuredGroup && !configuredGroup.files.includes(id.file);
+    const removed = (id: TestId) => {
+      if (!completeCollection || containsId(collected, id)) return false;
+      if (outsideConfiguredSelection(id) || plan.selection.files.includes(id.file)) return true;
+      return !environment.files[id.file] && !existsSync(resolve(context.workspace, id.file));
+    };
     result.removed = uniqueIds([...group.knownRed, ...group.unexecuted].filter(removed));
     group.knownRed = uniqueIds([...group.knownRed.filter(id => !removed(id) && (!events.some(event => event.kind === 'complete') || events.some(event => event.kind === 'protocol-error') || !containsId(result.passed, id))), ...result.knownRed]);
     result.knownRed = group.knownRed;
@@ -644,16 +697,22 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
     if (result.testKind === 'integration') {
       const confirmed = reason === 'exit' && result.cleanup.complete && !classified.failureKinds.includes('setup') && events.some(event => event.kind === 'complete');
       const confirmedPassed = confirmed ? result.passed : [];
-      const previous = reserved as TestRunGroup;
-      const configuredFiles = config.projects[request.project]?.groups[request.group]?.files;
+      const previous = config.projects[request.project].profiles[plan.profileId].resultAdapter === 'node-test-events'
+        ? reconcileLegacyPlaywrightIds(reserved as TestRunGroup, collected)
+        : reserved as TestRunGroup;
+      const configuredFiles = configuredGroup?.files;
       const integrationRemoved = (id: TestId) => completeCollection && (plan.selection.files.includes(id.file) || !environment.files[id.file] && !existsSync(resolve(context.workspace, id.file)) || !!configuredFiles && !configuredFiles.includes(id.file)) && !containsId(collected, id);
-      result.removed = uniqueIds([...previous.knownRed, ...previous.unexecuted].filter(integrationRemoved));
+      const previousUnknown = previous.unknown ?? previous.lastResult?.unknown ?? [];
+      const fullGroupDiscovery = completeCollection && !request.files && !request.only;
+      const removedUnknown = previousUnknown.filter(id => fullGroupDiscovery && integrationRemoved(id));
+      result.removed = uniqueIds([...previous.knownRed, ...previous.unexecuted].filter(integrationRemoved).concat(removedUnknown));
       group.knownRed = uniqueIds([...previous.knownRed.filter(id => !integrationRemoved(id) && !containsId(confirmedPassed, id)), ...classified.knownRed]);
       result.knownRed = group.knownRed;
       result.unexecuted = uniqueIds([...previous.unexecuted.filter(id => !integrationRemoved(id) && !containsId([...confirmedPassed, ...classified.knownRed], id)), ...classified.unexecuted]);
-      result.unknown = uniqueIds([...(previous.unknown ?? previous.lastResult?.unknown ?? []).filter(id => !containsId(confirmedPassed, id)), ...classified.unknown]);
+      result.unknown = uniqueIds([...previousUnknown.filter(id => !containsId(confirmedPassed, id) && !containsId(removedUnknown, id)), ...classified.unknown]);
       group.unknown = result.unknown;
     }
+    result.removalReasons = result.removed.map(test => ({ test, reason: outsideConfiguredSelection(test) ? 'outside-configured-selection' : 'not-collected' }));
     if (result.quality) {
       group.qualityObservations ??= [];
       if (!group.qualityObservations.some(item => item.runId === result.runId)) group.qualityObservations.push({ runId: result.runId, phase: result.phase, agentId: context.agentId, evidence: result.quality, knownRed: classified.knownRed, unexecuted: classified.unexecuted, unknown: classified.unknown });
@@ -662,7 +721,7 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
       group.knownRed = canonicalKnownRed; group.unexecuted = canonicalUnexecuted; group.unknown = canonicalUnknown;
       result.knownRed = classified.knownRed; result.unexecuted = classified.unexecuted;
     } else group.unexecuted = result.unexecuted;
-    if (result.timedOut) group.timeoutCount++;
+    if (result.timedOut && quality?.request.mode !== 'mutant') group.timeoutCount++;
     result.timeoutCount = group.timeoutCount;
     result.groupState = !result.cleanup.complete ? 'reconcile' : groupState(group, policy);
     if (result.outcome === 'passed' && result.knownRed.length) { result.outcome = 'assertions-failed'; result.failureKinds.push('assertions'); }
@@ -718,7 +777,7 @@ export async function reconcileTestRunGroup(key: TestRunGroupKey, policy: UnitTe
     const flight = current.inFlight;
     const recorded = current.lastResult?.runId === flight.runId;
     const timedOut = current.testKind !== 'integration' && observed.deadlineReached && !(flight.finishedAtMs != null && flight.finishedAtMs < flight.deadlineMs);
-    if (timedOut && !recorded) current.timeoutCount++;
+    if (timedOut && !recorded && flight.qualityMode !== 'mutant') current.timeoutCount++;
     const result = recorded ? current.lastResult! : emptyResult({ project: key.project, phase: flight.phase ?? 'recovery', group: key.group, files: current.selection.files }, context, flight.runId, flight.startedAtMs ?? flight.deadlineMs - (flight.timeoutPolicy?.timeoutMs ?? policy.timeoutMs));
     result.testKind = current.testKind ?? 'unit'; result.timeoutPolicy = flight.timeoutPolicy ?? testRunTimeoutPolicy('unit', { unitTests: policy }); result.callerPhase = flight.callerPhase ?? null;
     if (result.testKind === 'integration') result.phase = 'integration';

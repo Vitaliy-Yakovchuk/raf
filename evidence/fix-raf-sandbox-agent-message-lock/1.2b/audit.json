@@ -1,0 +1,75 @@
+{
+  "assignment": "fix-raf-sandbox-agent-message-lock:1.2",
+  "session": "frsaml-1-2b",
+  "status": "failed",
+  "conclusion": "Не відтворюється, даних немає. Конкретний дефект Claude settlement не встановлено; production-код і тести не змінено.",
+  "workspaceSha": "7fb77f8e9d2737e531181c06bb4eca8612eb5379",
+  "input": {
+    "path": "/srv/dev/frsam-1.2-mac.json",
+    "sha256": "031d38b611a23dd92fa68cdeac132673942ea0032d50de9a3a15437e55181092",
+    "rafGeneration": {
+      "slot": "raf-main-a",
+      "head": "76efb1ae90112096e7ba82660cab260f5a8aa2d0",
+      "note": "reminder_deliveries table absent on Mac"
+    },
+    "attempts": 0,
+    "claims": 0,
+    "reminderState": "closed",
+    "missing": [
+      "reminder_deliveries",
+      "кадри до/після paste",
+      "transport/settlement результат до manual close"
+    ]
+  },
+  "audit": [
+    {
+      "path": "src/message-delivery.ts:150",
+      "finding": "Розпізнаний змінений кадр із порожнім composer або Claude queue дає accepted після verify; queued/working/finished перевірені наявними тестами."
+    },
+    {
+      "path": "src/production-runtime.ts:963",
+      "finding": "accepted transport перетворюється на accepted DeliveryReceipt з непорожнім randomUUID receiptId; Claude не має окремого шляху втрати receipt."
+    },
+    {
+      "path": "src/reminder-cli.ts:202",
+      "finding": "send перевіряє accepted і непорожній receiptId; deliverClaimedReminder передає квитанцію та token до confirm, зберігає markWritten у діагностиці."
+    },
+    {
+      "path": "src/state-store.ts:878",
+      "finding": "confirm перевіряє token/key і транзакційно прибирає claim та записує reminder_deliveries; claim/get пропускають уже доставлений key."
+    },
+    {
+      "path": "test/claude-reminder-acceptance.test.ts:17",
+      "finding": "Наявні тести покривають queued/working/finished кадри, SQLite mark, повторні settlement окремими процесами та відсутність повторного paste."
+    }
+  ],
+  "priorTests": {
+    "newRuns": [],
+    "reason": "Немає нового сценарію для RED чи зміни коду; повтор попереднього baseline не доведе інцидент. Новий GREEN не заявлено.",
+    "fullResults": "../1.2/final.json",
+    "commandsAndExitCodes": "../1.2/runs.json",
+    "runId": "e7e8d187-0b68-4de1-b5ac-c8ebddefc6e3",
+    "outcome": "assertions-failed",
+    "childExitCode": 0,
+    "cliExitCode": 1,
+    "groupState": "optimize",
+    "knownRedCount": 1,
+    "unexecutedCount": 4,
+    "unknown": [],
+    "stableGroup": "fix-raf-sandbox-agent-message-lock/unit",
+    "aggregateReset": false
+  },
+  "mainRequest": {
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text <запит transport/settlement або кадрів до close>",
+    "cliExitCode": 0,
+    "stderr": "",
+    "receipt": {
+      "accepted": true,
+      "receiptId": "b2c3210e-4303-4fda-a092-e312c4ed0485"
+    }
+  },
+  "mainDecision": "[main] Нових даних не буде: одержувача закрито, attempts/claims порожні. Рішення main: якщо аудит settlement шляху не дає конкретного дефекту з RED — нічого не змінюй, запиши аудит у evidence і заверши failed з «не відтворюється, даних немає»; main закриє пункт як невідтворюваний. Якщо знайдеш конкретний дефект — RED→GREEN.",
+  "readabilityReview": "Змін production-функцій та тестових компонентів немає; область перевірки зміненого коду порожня. Доказ адресний, посилання та обмеження результату явні.",
+  "scope": "Лише пункт 1.2; tasks.md, checkbox, conf, протокол, активація та archive не змінювались.",
+  "nextAction": "Main визначає завершення невідтворюваного пункту; failed не підтверджує виправлення."
+}

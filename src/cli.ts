@@ -137,7 +137,7 @@ export async function execute(
     }
     if (error instanceof UnavailableCommandError) return fail('COMMAND_UNAVAILABLE', 'Команда ще не реалізована в цьому інкременті raf.', { ...context, stage: 'dispatch', sideEffects: [] });
     const sourceCode = error && typeof error === 'object' && 'code' in error && (typeof error.code === 'string' || typeof error.code === 'number') ? error.code : null;
-    return fail('HANDLER_FAILED', catalog.errorCodes?.find(entry => entry.id === 'HANDLER_FAILED')?.description ?? 'Обробник завершився помилкою; причина невідома.', { ...context, stage: 'handler', source: null, sourceCode, reason: null, found: error instanceof Error ? error.message : null, completed: null, pending: null, retrySafe: null });
+    return fail('HANDLER_FAILED', catalog.errorCodes?.find(entry => entry.id === 'HANDLER_FAILED')?.description ?? 'Обробник завершився помилкою; причина невідома.', { ...context, stage: 'handler', source: null, sourceCode, reason: null, found: null, completed: null, pending: null, retrySafe: null });
   }
 }
 
@@ -154,6 +154,7 @@ export class UnavailableCommandError extends Error {}
 const diagnostic = (code: string, error: unknown): ExecutionResult => ({ exitCode: 1, stdout: '', stderr: JSON.stringify({ code, message: error instanceof Error ? error.message : String(error) }) });
 
 export async function runPublicCli(entryUrl: string, argv: readonly string[], costStartedAt?: import('./raf-cost-runtime.ts').RafCostBoundary): Promise<ExecutionResult> {
+  (await import('node:module')).enableCompileCache();
   return runGitFreeCommand(argv.slice(0, 2).join(' ') || 'raf', () => runScopedPublicCli(entryUrl, argv, costStartedAt));
 }
 
@@ -204,7 +205,7 @@ async function runScopedPublicCli(entryUrl: string, argv: readonly string[], cos
     }
     const root = lease?.generationRoot ?? codeRoot;
     const { runProductionCli } = await import(pathToFileURL(join(root, 'src/production-entry.ts')).href);
-    result = await runProductionCli(argv, { orchestratorRoot, homeDirectory: homedir(), artifactPath: join(root, 'dist/catalog.json'), costStartedAt });
+    result = await runProductionCli(argv, { orchestratorRoot, homeDirectory: homedir(), artifactPath: join(root, 'dist/catalog.json'), costStartedAt, ...(root === codeRoot ? { catalog } : {}) });
     if (argv[0] === 'test' && argv[1] === 'run' && result.exitCode !== 0 && !result.stdout.trim()) {
       result = { ...(await fail('PRODUCTION_ENTRY_FAILED', new Error('Production entry returned no TestRunResult'))), stderr: result.stderr, afterDelivery: result.afterDelivery };
     }

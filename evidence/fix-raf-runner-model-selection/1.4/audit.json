@@ -1,0 +1,108 @@
+{
+  "assignment": "fix-raf-runner-model-selection:1.4",
+  "relevance": "Актуально: початковий RED відтворив обидва assertions. Чинні model-routing/spec.md:123–145 вимагають warnings для всіх моделей працездатного CLI. Немає суперечності з 1.1: models лишаються з conf/models.json.",
+  "cause": [
+    "Fixture генерував grok-cli/agy-cli, але runner-availability.ts:60–68 приймає grok/agy або чисту semver. Тепер усі executables повертають валідну semver; assertion warning виконується для кожної моделі.",
+    "Перезапис state губив обовʼязкову contention policy. Fixtures змінюють лише fileName через ...settings.state, включно з негативними basename cases."
+  ],
+  "productionChanges": false,
+  "readability": {
+    "scope": [
+      "test/production-entry.test.ts:215 wired empty ps test",
+      "test/production-entry.test.ts:292 configured state basename test",
+      "test/production-entry.test.ts:307 basename fixture loop"
+    ],
+    "result": "Самоперевірка пройдена: fixture явно задає semver, відновлює PATH у finally, warnings перевіряються без зайвої гілки, зміна fileName явно зберігає решту state. Наявні перевірки доступності, quota, SQLite location і відсутності агентів збережені; нових helpers або production-функцій немає.",
+    "acceptance": "Предметне приймання main за цими адресами; не видається за виконане виконавцем."
+  },
+  "registry": {
+    "state": "written in-place; main commits shared configuration",
+    "project": "raf",
+    "unitFilesAddition": [],
+    "groups": {
+      "fix-raf-runner-model-selection/production-entry": {
+        "profileId": "node",
+        "files": [
+          "test/production-entry.test.ts"
+        ]
+      }
+    }
+  },
+  "runs": [
+    {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/production-entry --files test/production-entry.test.ts",
+      "result": "red-TestRunResult.json",
+      "stderr": "red.stderr",
+      "cli": "red-cli.json",
+      "workspaceHead": "4504488057d68f6f5ce941d5d266b79bc208e22f",
+      "uncommittedCodeChanges": [],
+      "runId": "35b788f2-1e9e-45b1-b4d2-ed430ca1ef93",
+      "phase": "red",
+      "callerPhase": "hotfix",
+      "selection": {
+        "files": [
+          "test/production-entry.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "knownRed": [
+        {
+          "file": "test/production-entry.test.ts",
+          "name": "wired empty ps uses canonical shared state without creating an agent"
+        },
+        {
+          "file": "test/production-entry.test.ts",
+          "name": "configured state basename is the single location used by all read-only invocations"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "passedCount": 28,
+      "isolatedHome": "/tmp/raf-unit-1000/1ee10007bf6d5e71b39d6a2873064a767eeb928e7910599b166a0d60270ff685"
+    },
+    {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/production-entry --files test/production-entry.test.ts",
+      "result": "green-TestRunResult.json",
+      "stderr": "green.stderr",
+      "cli": "green-cli.json",
+      "workspaceHead": "4504488057d68f6f5ce941d5d266b79bc208e22f",
+      "uncommittedCodeChanges": [
+        "test/production-entry.test.ts"
+      ],
+      "runId": "6b69b584-9a27-4e97-843e-de4805294634",
+      "phase": "hotfix",
+      "callerPhase": "hotfix",
+      "selection": {
+        "files": [
+          "test/production-entry.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "exitCode": 0,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "passedCount": 30,
+      "isolatedHome": "/tmp/raf-unit-1000/1ee10007bf6d5e71b39d6a2873064a767eeb928e7910599b166a0d60270ff685"
+    }
+  ],
+  "stderr": "Збережено всі рядки stderr після JSON stdout. Початковий tool output обрізаний у stdout; повні незмінені TestRunResult скопійовано окремо. Повтору заради логів не було.",
+  "archive": "Не виконується: пункт 9.1 відкритий."
+}

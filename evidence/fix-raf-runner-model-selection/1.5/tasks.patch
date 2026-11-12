@@ -1,0 +1,14 @@
+diff --git a/openspec/changes/fix-raf-runner-model-selection/tasks.md b/openspec/changes/fix-raf-runner-model-selection/tasks.md
+index bf28e18e50..c87cab181c 100644
+--- a/openspec/changes/fix-raf-runner-model-selection/tasks.md
++++ b/openspec/changes/fix-raf-runner-model-selection/tasks.md
+@@ -30,3 +30,9 @@ Unit-група `fix-raf-runner-model-selection/service-activation`, профі
+ Unit-група `fix-raf-runner-model-selection/production-entry`, профіль `node`, відбір `test/production-entry.test.ts`. RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/production-entry --files test/production-entry.test.ts`; GREEN — та сама команда з `--phase hotfix`. Політика: core/process/unit-test-runs.
+ 
+ Результат 1.4: RED `35b788f2-1e9e-45b1-b4d2-ed430ca1ef93` відтворив два assertions; GREEN `6b69b584-9a27-4e97-843e-de4805294634` — 30 passed, cleanup complete, timeout=false, knownRed/unexecuted/unknown порожні, groupState=complete. Виправлено fixtures version output і збереження state.contention; production-код не змінений. Повні TestRunResult, команди, CLI codes і самоперевірка: `raf-hotfix/evidence/fix-raf-runner-model-selection/1.4/audit.json`.
++
++## Перевірка 1.5
++
++Unit-група `fix-raf-runner-model-selection/ram-admission`, профіль `node`, відбір `test/launch-state.test.ts test/resource-admission.test.ts`. Первинна перевірка: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/ram-admission --files test/launch-state.test.ts test/resource-admission.test.ts`; підтвердження виправлення — той самий відбір із `--phase hotfix`. Політика: core/process/unit-test-runs.
++
++Аудит 1.5: початковий run `c8d96cf5-cce8-4eb3-8777-764baa5d5382` — обидва нові сценарії дев’яти observed running агентів (normal/critical) passed без production-змін; група assertions-failed через два сторонні CPU-тести з hardcoded порогами. Mac `76efb1ae90112096e7ba82660cab260f5a8aa2d0` містить те саме виключення observed running резервів; для переданих чотирьох агентів process і observation.identity збігаються. Подвійний облік і застарілий код Mac не доведені; потрібні фактичні resource observer results та waiting admission/reasons. Пункт залишається відкритим. Докази: `raf-hotfix/evidence/fix-raf-runner-model-selection/1.5/audit.json`, незмінений `initial.TestRunResult.json`, обидва Mac-знімки.

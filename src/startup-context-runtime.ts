@@ -1,3 +1,4 @@
+import { cleanupAgentTemporaryDirectory } from './run-temporary-storage.ts';
 import { promises as fs } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -8,7 +9,7 @@ import { readPendingAgentReport, type AgentReportResult } from './agent-report.t
 import { verifyAssignmentCompletion } from './assignment.ts';
 import { executeCommand } from './os-runtime.ts';
 
-export function startupContextRuntimeFiles(tmpRoot: string, homeDirectory = homedir()): Pick<StartupContextLifecyclePorts, 'collectJournal' | 'readBriefParts' | 'removeRunDirectory' | 'estimateTokens' | 'diagnostic'> {
+export function startupContextRuntimeFiles(tmpRoot: string, homeDirectory = homedir(), orchestratorRoot?: string): Pick<StartupContextLifecyclePorts, 'collectJournal' | 'readBriefParts' | 'removeRunDirectory' | 'estimateTokens' | 'diagnostic'> {
   const directory = (session: SessionRecord) => {
     if (!session.launchContext || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(session.runId) || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(session.addressId) || session.launchContext.reportPath !== join(tmpRoot, session.runId, `${session.addressId}.json`) || session.launchContext.briefPath !== join(tmpRoot, session.runId, 'brief.txt')) throw new Error('Startup context run directory identity mismatch');
     return join(tmpRoot, session.runId);
@@ -22,7 +23,12 @@ export function startupContextRuntimeFiles(tmpRoot: string, homeDirectory = home
       return collectStartupContextJournal({ runner, runnerSessionId: session.process!.runnerSessionId, homeDirectory, environment: process.env });
     },
     readBriefParts: async session => { directory(session); return [{ source: 'brief.txt', text: await fs.readFile(session.launchContext!.briefPath, 'utf8') }]; },
-    removeRunDirectory: async session => { if (session.launchContext) await fs.rm(directory(session), { recursive: true, force: true }); },
+    removeRunDirectory: async session => {
+      if (!session.launchContext) return;
+      const runDirectory = directory(session);
+      if (orchestratorRoot) await cleanupAgentTemporaryDirectory(orchestratorRoot, runDirectory);
+      await fs.rm(runDirectory, { recursive: true, force: true });
+    },
   };
 }
 

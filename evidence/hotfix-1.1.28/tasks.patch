@@ -1,0 +1,16 @@
+diff --git a/openspec/changes/fix-raf-cli-live-latency/tasks.md b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+index fa8acbbbc3..9057399f21 100644
+--- a/openspec/changes/fix-raf-cli-live-latency/tasks.md
++++ b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+@@ -128,3 +128,11 @@ GREEN: та сама група з `--phase hotfix` без `--files` (включ
+ Уточнення main у сесії frcl-1-1-27: (a) повтор MAIN_SLOT_BUSY з повторною валідацією, збереженням A/B/pin; (b) ordinary queued профілі — estimate 2GiB, clone/quality лишаються 10GiB+, floor/RAM незмінні. peakDiskBytes=null не є виміряним нулем.
+ 
+ Фактично: RED `cd13d437-801e-439e-a47d-bd3f6acc8fdf` — 6 assertion failures; GREEN `03856710-0a14-45f5-9f00-b18700d16708` — 20 passed, CLI/child 0, cleanup complete, timedOut=false, knownRed/unexecuted/unknown=[], groupState=complete. Повні результати та оцінки — `raf-hotfix/evidence/hotfix-1.1.27/README.md`. Live activation і повтор admission після конфігурації виконує main; фікстура не є живим прогоном.
++
++## Перевірка 1.1.28
++
++Група `fix-raf-cli-live-latency/activation-lock`, profileId `node`.
++RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/activation-lock --files test/hotfix-activation-wait.test.ts`.
++GREEN: та сама група з `--phase hotfix` без `--files`; додатково main-slot-busy та main-symlink-release для збереження pin, атомарності й recovery.
++
++Фактично: RED `211144b4-c24b-4d15-a871-131426beadf8` — 3 assertion failures (writer/preparation під launch lock). GREEN `884ef21e-80de-465e-9ff9-5ae9e02a73ff` — 65 passed, CLI/child 0, cleanup complete, timedOut=false, knownRed/unexecuted/unknown=[], groupState=complete. Окрема перевірка справжніх файлових locks підтвердила reader admission та серіалізацію публікаторів. Build passed. Докази: `raf-hotfix/evidence/hotfix-1.1.28/README.md`. Live activation лишається main.

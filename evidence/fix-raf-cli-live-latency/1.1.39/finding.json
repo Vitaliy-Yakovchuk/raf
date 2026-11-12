@@ -1,0 +1,154 @@
+{
+  "task": "fix-raf-cli-live-latency:1.1.39",
+  "baseSha": "dc546a9449c0de81b6143392aa8a409f20a9537f",
+  "productionPaths": [
+    "src/test-run-vitest-reporter.ts",
+    "src/test-run-protocol.ts",
+    "src/test-runs.ts"
+  ],
+  "testPaths": [
+    "test/test-run-vitest-file-timeout.test.ts",
+    "test/test-run-process-liveness-z448.test.ts"
+  ],
+  "workspaceState": "All runs used shared hotfix worktree based on baseSha with own uncommitted paths. RED preceded production edits. GREEN includes external file timer and protocol; final test-only changes remove a comment and use optional interruption callback. No activation or push.",
+  "runs": [
+    {
+      "commandEvidence": "red-command.json",
+      "resultEvidence": "red-result.json",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "runId": "c3384135-ff99-4fda-95d1-da479c7c452b",
+      "outcome": "assertions-failed",
+      "selection": {
+        "files": [
+          "test/test-run-vitest-file-timeout.test.ts"
+        ],
+        "testIds": []
+      },
+      "group": "fix-raf-cli-live-latency/vitest-file-timeout",
+      "groupState": "idle",
+      "nextAction": "implement",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/test-run-vitest-file-timeout.test.ts",
+          "name": "file timeout outside a synchronously blocked Vitest worker cleans the tree and records timeout"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "toolOutputTruncated": true,
+      "stderrEvidence": "red-stderr-observed.txt",
+      "stderrNote": "exec_command merges stdout/stderr; file contains only observed stderr lines. Tool truncation prevents claiming complete stderr. Full unmodified TestRunResult copied from raf resultPath."
+    },
+    {
+      "commandEvidence": "green-file-command.json",
+      "resultEvidence": "green-file-result.json",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "19da4b4f-5533-47cf-8225-7573f56ad0f0",
+      "outcome": "passed",
+      "selection": {
+        "files": [
+          "test/test-run-vitest-file-timeout.test.ts"
+        ],
+        "testIds": []
+      },
+      "group": "fix-raf-cli-live-latency/vitest-file-timeout",
+      "groupState": "complete",
+      "nextAction": "complete",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "toolOutputTruncated": true,
+      "stderrEvidence": "green-file-stderr-observed.txt",
+      "stderrNote": "exec_command merges stdout/stderr; file contains only observed stderr lines. Tool truncation prevents claiming complete stderr. Full unmodified TestRunResult copied from raf resultPath."
+    },
+    {
+      "commandEvidence": "green-command.json",
+      "resultEvidence": "green-result.json",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "ef4bab46-0ac9-4e9f-832b-c9134b0dca9b",
+      "outcome": "passed",
+      "selection": {
+        "files": [
+          "test/test-run-vitest-file-timeout.test.ts",
+          "test/test-run-unit-deadline-baseline.test.ts",
+          "test/test-run-vitest-soft-z463.test.ts",
+          "test/test-run-vitest-workspace-env.test.ts",
+          "test/test-run-etchly-profiles.test.ts"
+        ],
+        "testIds": []
+      },
+      "group": "fix-raf-cli-live-latency/vitest-file-timeout",
+      "groupState": "complete",
+      "nextAction": "complete",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "toolOutputTruncated": true,
+      "stderrEvidence": "green-stderr-observed.txt",
+      "stderrNote": "exec_command merges stdout/stderr; file contains only observed stderr lines. Tool truncation prevents claiming complete stderr. Full unmodified TestRunResult copied from raf resultPath."
+    },
+    {
+      "commandEvidence": "recovery-command.json",
+      "resultEvidence": "recovery-result.json",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "edc48ce1-c188-43ce-9203-87a053b0f76a",
+      "outcome": "passed",
+      "selection": {
+        "files": [
+          "test/test-run-process-liveness-z448.test.ts"
+        ],
+        "testIds": []
+      },
+      "group": "repair-raf-mac-bootstrap/mac-test-run-fixes",
+      "groupState": "complete",
+      "nextAction": "complete",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "toolOutputTruncated": true,
+      "stderrEvidence": "recovery-stderr-observed.txt",
+      "stderrNote": "exec_command merges stdout/stderr; file contains only observed stderr lines. Tool truncation prevents claiming complete stderr. Full unmodified TestRunResult copied from raf resultPath."
+    }
+  ],
+  "audit": "Assigned defect remains reproducible on baseline. Selected timeout values and flow remain unchanged. Stale-cleanup recovery already exists in src/test-run-state-recovery.ts and src/test-run-processes.ts; read-only live isolated state has complete cleanup/no inFlight/no pending delivery. Strengthened existing Z.448 fixture with nonempty stale remainingPids and verified absent tree, identity refusal, acknowledged delivery and new runId. No duplicate production recovery patch added.",
+  "readability": {
+    "result": "passed self-review",
+    "paths": [
+      "src/test-run-vitest-reporter.ts:onInit/onTestModuleQueued/onTestModuleEnd/onTestRunEnd/fileKey",
+      "src/test-run-protocol.ts:RunnerProtocol.accept",
+      "src/test-runs.ts:classifyRunnerResult/runTestRun",
+      "test/test-run-vitest-file-timeout.test.ts",
+      "test/test-run-process-liveness-z448.test.ts:incompleteGroup"
+    ],
+    "reason": "Reporter owns per-project/file timers; queue starts and module completion cancels them. A file-timeout event explicitly interrupts the existing supervisor lifecycle and reuses identity-safe cleanup. Classification preserves collected tests or a file placeholder in unexecuted. Regression holds the group clock still, verifies blocked import/body and descendants, and verifies successful sequential files without stale timers. No new production limits, timeout values or abstractions."
+  },
+  "limitations": [
+    "Live Etchly workload not rerun here; main activates candidate.",
+    "Stale-cleanup request was already implemented at baseline; no new RED claimed for existing recovery. Initial file-timeout RED is an assertion failure, not setup/import failure.",
+    "Tool stdout/stderr was truncated; full TestRunResult files retained unmodified."
+  ]
+}

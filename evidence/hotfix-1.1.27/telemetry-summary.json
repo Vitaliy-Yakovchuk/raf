@@ -1,0 +1,6 @@
+{
+  "source": "/tmp/claude-1000/-srv-dev-work-orchestrator/66ae6b45-d042-4411-b940-fa110545b724/scratchpad/frcl-1-1-27-usage2.jsonl",
+  "rows": 542,
+  "numericPeakDiskBytes": 0,
+  "conclusion": "peakDiskBytes is null/missing; 2GiB is a configuration estimate, not a measured peak. Telemetry defect remains for next task."
+}

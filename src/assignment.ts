@@ -8,8 +8,15 @@ import { composeBriefGuide } from './brief-guide.ts';
 export interface AssignmentCliPort {
   exec(args: readonly string[], cwd: string): Promise<{ exitCode: number; stdout: string; stderr: string }>;
 }
-export interface AssignmentFilePort { readText(path: string): Promise<string>; }
-export interface AssignmentPorts { cli: AssignmentCliPort; fs: AssignmentFilePort; }
+export interface AssignmentFilePort {
+  readText(path: string): Promise<string>;
+  listDirectories?(path: string): Promise<readonly string[]>;
+}
+export interface AssignmentPorts {
+  cli: AssignmentCliPort;
+  fs: AssignmentFilePort;
+  readTasks?(root: string, change: string): Promise<readonly Task[]>;
+}
 export interface AssignmentSelection {
   readonly change: string;
   readonly items: readonly { readonly id: string; readonly expectedDescription?: string }[];
@@ -36,6 +43,7 @@ export interface AssignmentBriefContext {
   readonly briefsRoot: string;
   readonly runner: string;
   readonly stage: string;
+  readonly agentType?: string;
   readonly project: string;
   readonly agentId: string;
   readonly sessionName: string;
@@ -86,6 +94,12 @@ async function list(ports: AssignmentPorts, root: string, archived = false): Pro
   if (new Set(changes.map(row => row.name)).size !== changes.length) throw new Error('OpenSpec list: ambiguous duplicate changes');
   return changes;
 }
+async function archiveNames(ports: AssignmentPorts, root: string): Promise<string[]> {
+  if (!ports.fs.listDirectories) return (await list(ports, root, true)).map(row => row.name);
+  const names = (await ports.fs.listDirectories(join(root, 'openspec', 'changes', 'archive'))).filter(name => !name.startsWith('.'));
+  if (names.some(name => !safeName(name)) || new Set(names).size !== names.length) throw new Error('OpenSpec archive: malformed or ambiguous change names');
+  return names;
+}
 async function tasks(ports: AssignmentPorts, root: string, change: string): Promise<Task[]> {
   const data = await json(ports, root, ['instructions', 'apply', '--change', change, '--json']);
   if (!data || !Array.isArray(data.tasks) || data.tasks.some((task: Task) => !task || typeof task.id !== 'string' || !task.id || typeof task.description !== 'string' || !task.description || typeof task.done !== 'boolean')) throw new Error('OpenSpec instructions apply: malformed tasks');
@@ -101,24 +115,38 @@ const errorText = (error: unknown) => error instanceof Error ? error.message : S
 export async function validateAssignment(request: AssignmentRequest, ports: AssignmentPorts): Promise<AssignmentValidation> {
   const issues: AssignmentIssue[] = [];
   if (!isAbsolute(request.root) || !request.selections.length) return { ok: false, kind: 'invalid-assignment', root: request.root, issues: [issue('', [], 'Потрібні абсолютний корінь OpenSpec та непорожнє доручення.')] };
-  let active: Change[], archived: Change[];
+  const selectedReads = new Map<string, Promise<{ rows: readonly Task[] } | { error: unknown }>>();
+  if (ports.readTasks) for (const selection of request.selections) {
+    if (safeName(selection.change) && !selectedReads.has(selection.change)) selectedReads.set(selection.change,
+      ports.readTasks(request.root, selection.change).then(rows => ({ rows }), error => ({ error })));
+  }
+  let active: { name: string }[], archived: string[];
   try {
-    active = await list(ports, request.root).catch(() => list(ports, request.root));
-    archived = await list(ports, request.root, true).catch(() => list(ports, request.root, true));
+    if (ports.fs.listDirectories) {
+      const names = (await ports.fs.listDirectories(join(request.root, 'openspec', 'changes'))).filter(name => name !== 'archive' && !name.startsWith('.'));
+      if (names.some(name => !safeName(name)) || new Set(names).size !== names.length) throw new Error('OpenSpec list: malformed changes');
+      active = names.map(name => ({ name }));
+      if (request.selections.some(selection => !active.some(row => row.name === selection.change))) active = await list(ports, request.root).catch(() => list(ports, request.root));
+    } else active = await list(ports, request.root).catch(() => list(ports, request.root));
+    archived = await archiveNames(ports, request.root).catch(() => archiveNames(ports, request.root));
   }
   catch (error) { return { ok: false, kind: 'openspec-unavailable', root: request.root, issues: [issue('', [], errorText(error))] }; }
   const changes: { id: string; items: { id: string; description: string }[] }[] = [];
   const seen = new Set<string>();
   let unavailable = false;
   for (const selection of request.selections) {
-    const archives = archived.filter(row => matchingArchive(row.name, selection.change)).map(row => row.name);
+    const archives = archived.filter(name => matchingArchive(name, selection.change));
     if (!safeName(selection.change) || seen.has(selection.change) || !selection.items.length || new Set(selection.items.map(item => item.id)).size !== selection.items.length) {
       issues.push(issue(selection.change, selection.items, 'Порожнє, некоректне або неоднозначне доручення.', [], archives)); continue;
     }
     seen.add(selection.change);
     if (!active.some(row => row.name === selection.change)) { issues.push(issue(selection.change, selection.items, `Активну зміну не знайдено у ${request.root}. Знайдені активні зміни: ${active.map(row => row.name).join(', ')}`, [], archives)); continue; }
     let found: Task[];
-    try { found = await tasks(ports, request.root, selection.change); }
+    try {
+      const read = await selectedReads.get(selection.change);
+      if (read && 'error' in read) throw read.error;
+      found = read ? [...read.rows] : await tasks(ports, request.root, selection.change);
+    }
     catch (error) { unavailable = true; issues.push(issue(selection.change, selection.items, errorText(error), [], archives)); continue; }
     const selected: { id: string; description: string }[] = [];
     for (const item of selection.items) {
@@ -134,7 +162,7 @@ export async function validateAssignment(request: AssignmentRequest, ports: Assi
     changes.push({ id: selection.change, items: selected });
   }
   if (issues.length) return { ok: false, kind: unavailable ? 'openspec-unavailable' : 'invalid-assignment', root: request.root, issues };
-  const snapshot: AssignmentSnapshot = Object.freeze({ root: request.root, changes: Object.freeze(changes.map(change => Object.freeze({ id: change.id, items: Object.freeze(change.items.map(item => Object.freeze(item))) }))), baselineArchives: Object.freeze(archived.map(row => row.name)) });
+  const snapshot: AssignmentSnapshot = Object.freeze({ root: request.root, changes: Object.freeze(changes.map(change => Object.freeze({ id: change.id, items: Object.freeze(change.items.map(item => Object.freeze(item))) }))), baselineArchives: Object.freeze(archived) });
   return { ok: true, snapshot };
 }
 async function codexFileWriteInstructions(context: AssignmentBriefContext): Promise<string> {
@@ -168,6 +196,14 @@ export async function composeAssignmentBrief(snapshot: AssignmentSnapshot, conte
     if (!text.trim()) throw new Error(`Required brief template is empty: ${path}`);
     return text;
   }));
+  if (context.agentType === 'hotfix' && context.stage !== 'hotfix') {
+    const rolePath = join(context.briefsRoot, 'tasks', 'hotfix.md');
+    const roleInstructions = await fs.readText(rolePath);
+    if (!roleInstructions.trim()) throw new Error(`Required brief template is empty: ${rolePath}`);
+    const stageInstructions = templates[1].replaceAll('--phase implement', '--phase hotfix');
+    const paragraphs = [...stageInstructions.split('\n\n'), ...roleInstructions.split('\n\n')];
+    templates[1] = [...new Set(paragraphs)].join('\n\n');
+  }
   templates[2] = templates[2].replace(/^Онови галочки[^\n]+/mu, 'Виконавець пише й комітить власний результат і докази до JSON-звіту. Галочки саме доручених пунктів tasks.md ставить і комітить raf за валідним succeeded; сам їх не змінюй. Failed не запускає відміток. Якщо це останні пункти, атомарно запиши succeeded без archive, дочекайся підтверджених галочок і комітів raf у цій самій сесії, перевір усі задачі та виконай sync/archive за projects/orchestrator/autonomous-development з урахуванням skip_specs. Закоміть власне завершення й атомарно доповни той самий JSON точним changes[].archive та власними commits. До перевірки архіву raf не приймає остаточний succeeded. Якщо інші пункти відкриті, не виконуй їх і не архівуй зміну.');
   const guide = await composeBriefGuide(snapshot, context, fs, catalog);
   const fileWriteInstructions = await codexFileWriteInstructions(context);
@@ -187,12 +223,18 @@ export async function composeAssignmentBrief(snapshot: AssignmentSnapshot, conte
 export async function verifyAssignmentCompletion(snapshot: AssignmentSnapshot, ports: AssignmentPorts, archiveClaims: Readonly<Record<string, string>> = {}): Promise<AssignmentVerification> {
   const issues: AssignmentIssue[] = [];
   const warnings: AssignmentIssue[] = [];
-  let active: Change[], archived: Change[];
+  let active: { name: string }[], archived: { name: string; totalTasks?: number; completedTasks?: number }[];
   try {
-    const [current, history] = await Promise.allSettled([list(ports, snapshot.root), list(ports, snapshot.root, true)]);
-    if (current.status === 'rejected') throw current.reason;
-    if (history.status === 'rejected') throw history.reason;
-    active = current.value; archived = history.value;
+    if (ports.fs.listDirectories) {
+      const names = await ports.fs.listDirectories(join(snapshot.root, 'openspec', 'changes'));
+      active = names.filter(name => name !== 'archive' && !name.startsWith('.')).map(name => ({ name }));
+      archived = (await archiveNames(ports, snapshot.root)).map(name => ({ name }));
+    } else {
+      const [current, history] = await Promise.allSettled([list(ports, snapshot.root), list(ports, snapshot.root, true)]);
+      if (current.status === 'rejected') throw current.reason;
+      if (history.status === 'rejected') throw history.reason;
+      active = current.value; archived = history.value;
+    }
   }
   catch (error) { return { ok: false, issues: [issue('', [], errorText(error))] }; }
   for (const change of snapshot.changes) {
@@ -207,10 +249,10 @@ export async function verifyAssignmentCompletion(snapshot: AssignmentSnapshot, p
         const matches = claim === undefined ? eligible : eligible.filter(row => row.name === claim);
         if (matches.length !== 1) { issues.push(issue(change.id, change.items, 'Немає однозначного нового точного архіву зміни.', [], names)); continue; }
         const archive = matches[0];
-        if (archive.totalTasks <= 0 || archive.completedTasks !== archive.totalTasks) { issues.push(issue(change.id, change.items, 'Архів має незавершені пункти.', [], names)); continue; }
+        if (archive.totalTasks !== undefined && (archive.totalTasks <= 0 || archive.completedTasks !== archive.totalTasks)) { issues.push(issue(change.id, change.items, 'Архів має незавершені пункти.', [], names)); continue; }
         const content = await ports.fs.readText(join(snapshot.root, 'openspec', 'changes', 'archive', archive.name, 'tasks.md'));
         found = [...content.matchAll(/^\s*-\s+\[([ xX])\]\s+(\S+)\s+(.+?)\s*$/gm)].map(match => ({ id: match[2], description: match[3], done: match[1].toLowerCase() === 'x' }));
-        if (found.length !== archive.totalTasks || found.some(task => !task.done)) { issues.push(issue(change.id, change.items, 'Архівний tasks.md не відповідає завершеним лічильникам OpenSpec.', found, names)); continue; }
+        if (!found.length || (archive.totalTasks !== undefined && found.length !== archive.totalTasks) || found.some(task => !task.done)) { issues.push(issue(change.id, change.items, 'Архівний tasks.md не відповідає завершеним лічильникам OpenSpec.', found, names)); continue; }
       }
       for (const item of change.items) {
         const matches = found.filter(task => task.id === item.id);

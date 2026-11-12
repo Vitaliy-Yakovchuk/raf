@@ -1,0 +1,24 @@
+diff --git a/openspec/changes/fix-raf-runner-model-selection/proposal.md b/openspec/changes/fix-raf-runner-model-selection/proposal.md
+index a1a38a0858..0a93b61aab 100644
+--- a/openspec/changes/fix-raf-runner-model-selection/proposal.md
++++ b/openspec/changes/fix-raf-runner-model-selection/proposal.md
+@@ -15,3 +15,11 @@ Mac повідомив 2026-11-09 ~04:40Z (нагадування 18ea51dc): п
+ ## Impact
+ 
+ - raf: вибір моделі в agent run, hotfix activation, CLI error envelope. Без нових команд raf.
++
++## Чинні вимоги
++
++Виправлення зберігає чинні вимоги без delta (`skip_specs: true`):
++
++- `projects/raf/model-routing`: «Каталог моделей і складність», «Операційні перемикачі поза flow», «Вибір за актуальною доступністю»; `models[].enabled=false` не вмикається оперативним перемикачем runner.
++- `projects/raf/workspace-routing`: «Перевірений hotfix активується цілісно» та «Перехід процесів між копіями main»; незавершений service handover не підтверджує випуск.
++- `projects/raf/cli-catalog`: «Докладні помилки для виклику raf»; структурована діагностика не розкриває секретів.
+diff --git a/srv/dev/work/orchestrator/openspec/changes/fix-raf-runner-model-selection/.openspec.yaml b/srv/dev/work/orchestrator/openspec/changes/fix-raf-runner-model-selection/.openspec.yaml
+new file mode 100644
+index 0000000..a49a59f
+--- /dev/null
++++ b/srv/dev/work/orchestrator/openspec/changes/fix-raf-runner-model-selection/.openspec.yaml
+@@ -0,0 +1,2 @@
++schema: spec-driven
++skip_specs: true

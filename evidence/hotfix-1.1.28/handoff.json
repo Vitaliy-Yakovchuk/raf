@@ -1,0 +1,16 @@
+{
+  "mainReceipt": {
+    "accepted": true,
+    "receiptId": "4812a3f9-665a-4e30-b55f-82f428fd5650"
+  },
+  "cliCode": 0,
+  "documents": [
+    "openspec/changes/fix-raf-cli-live-latency/tasks.md",
+    "conf/test-runs.json"
+  ],
+  "rootCommit": {
+    "cliCode": 128,
+    "error": "Read-only file system: /srv/dev/work/orchestrator/.git/index.lock",
+    "patch": "evidence/hotfix-1.1.28/tasks.patch"
+  }
+}

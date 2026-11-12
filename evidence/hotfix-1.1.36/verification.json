@@ -1,0 +1,99 @@
+{
+  "red": {
+    "runId": "cd668906-e1fe-462a-bf00-be2d6d0cbaed",
+    "outcome": "assertions-failed",
+    "exitCode": 1,
+    "timedOut": false,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "knownRed": [
+      {
+        "file": "test/hotfix-activation-bounded.test.ts",
+        "name": "activation script returns the busy reader diagnostic without retrying publication"
+      },
+      {
+        "file": "test/hotfix-activation-bounded.test.ts",
+        "name": "snapshot capture tolerates concurrent group and unitFiles registration"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "nextAction": "implement",
+    "selection": {
+      "files": [
+        "test/hotfix-activation-bounded.test.ts"
+      ],
+      "testIds": []
+    },
+    "durationMs": 12723,
+    "cliExitCode": 1,
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/activation-bounded --files test/hotfix-activation-bounded.test.ts",
+    "workspaceHead": "d9c552ffd73614cbfcf9765ba68758589236e45b",
+    "workspaceChanges": [
+      "test/hotfix-activation-bounded.test.ts"
+    ],
+    "testRunResult": "red.json"
+  },
+  "green": {
+    "runId": "41f05f88-0ff5-4bf0-a774-3784b08e0931",
+    "outcome": "passed",
+    "exitCode": 0,
+    "timedOut": false,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "nextAction": "complete",
+    "selection": {
+      "files": [
+        "test/hotfix-activation-bounded.test.ts",
+        "test/hotfix-activation-conf-churn.test.ts",
+        "test/hotfix-activation-retry.test.ts"
+      ],
+      "testIds": []
+    },
+    "durationMs": 244568,
+    "cliExitCode": 0,
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/activation-bounded ",
+    "workspaceHead": "d9c552ffd73614cbfcf9765ba68758589236e45b",
+    "workspaceChanges": [
+      "test/hotfix-activation-bounded.test.ts",
+      "scripts/activate-hotfix.ts",
+      "src/hotfix-host.ts"
+    ],
+    "testRunResult": "green.json"
+  },
+  "stderr": {
+    "red": "Tool truncated stdout/stderr. Original immutable full TestRunResult copied to red.json; stderr path line retained: RAF test run result: /home/dev/.raf/tmp/0abd33a8-0824-498e-a9a0-8a49ad3cf6fd/test-run-dddb120b-7ad6-42f3-a6e4-c4b6c3669e47.json. No repeat merely for stderr.",
+    "green": "green.stderr, complete captured output after JSON result line"
+  },
+  "audit": "Assigned 1.1.36 remains applicable: publication preserves occupied slots; immediate MAIN_SLOT_BUSY refusal respects workspace-routing atomic activation. No new wait budget or reader termination. No activation performed.",
+  "readability": {
+    "base": "d9c552ffd73614cbfcf9765ba68758589236e45b",
+    "reviewed": "own working diff against base",
+    "components": [
+      "scripts/activate-hotfix.ts catch/retry flow",
+      "src/hotfix-host.ts registrationFree",
+      "test/hotfix-activation-bounded.test.ts"
+    ],
+    "conclusion": "Script retries only snapshot drift within existing three-attempt budget, otherwise throws the existing diagnostic. registrationFree removes only groups and profile unitFiles from a newly parsed object; no external mutation. Straight loops and explicit throw, no new helpers or state. Two regression tests fail before fix and pass after; existing config-change/retry scenarios remain green (12 tests)."
+  },
+  "handoff": {
+    "registryReceipt": "dd49e361-b8db-46ea-995d-5fe9a5d260ae",
+    "rootCommit": {
+      "cliExitCode": 128,
+      "error": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+      "paths": [
+        "openspec/changes/fix-raf-cli-live-latency/tasks.md"
+      ],
+      "deliveryReceipt": "d6e5f31e-6820-4905-8a39-09087eb98cd1"
+    }
+  }
+}

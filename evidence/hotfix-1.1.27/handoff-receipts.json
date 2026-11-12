@@ -1,0 +1,12 @@
+[
+  {
+    "action": "shared conf commit handoff",
+    "accepted": true,
+    "receiptId": "7a3ccf15-df9e-4ade-a35e-3239743e3c4e"
+  },
+  {
+    "action": "root docs read-only commit failure and exact patch",
+    "accepted": true,
+    "receiptId": "b1a96f68-9876-4778-935e-f73afcfae9a4"
+  }
+]

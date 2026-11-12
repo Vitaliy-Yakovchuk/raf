@@ -1,0 +1,15 @@
+{
+  "profileId": "node",
+  "files": [
+    "test/run-temporary-storage.test.ts",
+    "test/test-run-d1-private-tmpdir.test.ts",
+    "test/test-run-unit-state-upgrade.test.ts",
+    "test/codex-darwin-sandbox.test.ts",
+    "test/os-runtime.test.ts",
+    "test/agent-adapters.test.ts",
+    "test/production-worker-pane.test.ts",
+    "test/startup-context-runtime.test.ts",
+    "test/startup-context-lifecycle.test.ts",
+    "test/codex-caller-channel-environment.test.ts"
+  ]
+}

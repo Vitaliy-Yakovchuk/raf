@@ -1,0 +1,28 @@
+Mon Nov  9 03:00:04 PM UTC 2026
+== argv
+/opt/dev/node/bin/node
+/srv/dev/work/orchestrator/raf-main-a/bin/raf.ts
+test
+run
+--project
+etchly
+--phase
+implement
+--group
+adopt-ub-mode-quality-gates/library-boot-contract
+--quality-request
+/home/dev/.raf/tmp/5142d65e-2d6f-4c2e-9029-74aa6f08a21a/quality-requests/baseline.request.json
+== cpu
+ELAPSED     TIME %CPU
+   1652 00:26:31 96.3
+== dirs
+-- .raf-quality-source-0wGvp9
+total 12
+drwx------  3 dev dev 4096 2026-11-09T14:32:34 .
+drwxr-xr-x 72 dev dev 4096 2026-11-09T14:58:49 ..
+drwxrwxr-x 23 dev dev 4096 2026-11-09T14:33:35 source
+-- .raf-baselines
+total 12
+drwx------  3 dev dev 4096 2026-11-09T09:04:36 .
+drwxr-xr-x 72 dev dev 4096 2026-11-09T14:58:49 ..
+drwx------  3 dev dev 4096 2026-11-09T09:04:36 d4c2a8e0376014952c87ec324eba7dad1196bd9f821f01d729c12517d310031c

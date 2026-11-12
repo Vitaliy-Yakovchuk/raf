@@ -1,0 +1,50 @@
+  докази включатимуть повні TestRunResult, команду, SHA та стан незакомічених правок,                    │                                                                                  ✕
+  knownRed/unexecuted/unknown і cleanup. Зміни activation не виконую: main активує перевірений кандидат. │9 files changed +9 -9                                             source: Current ▾
+  Працюю тільки в призначених src/message-delivery.ts, test/message-delivery-busy-main.test.ts та        │
+  evidence/hotfix-1.1.38; повідомлення одноразове, потрібне для перевірки фактичного відображення        │company-main                                                                  +1 -1
+  довгого тексту і локалізації відмови.                                                                  │dash-main                                                                     +1 -1
+                                                                                                         │etchly-main                                                                   +1 -1
+● The group is registered now, so I'll commit the registry.                                              │invite-main                                                                   +1 -1
+                                                                                                         │ramus-cloud-main                                                              +1 -1
+  Ran 1 shell command                                                                                    │ramus-enterprise-main                                                         +1 -1
+                                                                                                         │shared-libs-main                                                              +1 -1
+● The raf message-fix agent's new test group is already in the registry. The automatic registry commit   │stitchly-main                                                                 +1 -1
+  (57d559e2a5) picked it up, so I had nothing left to commit.                                            │↓ 1 more below (opt+↓ to scroll)
+                                                                                                         │Untracked files unavailable (git could not list them); not counted
+  erb-3-2-5-38 asked who should commit a test helper file that has been sitting uncommitted since        │
+  2026-11-09. Another test file uses it, so a previous agent most likely forgot to commit it. My decision│───────────────────────────────────────────────────────────────────────────────────
+  («рішення main»): 38 takes the file over, adds its own batch change and commits it with a note on      │company-main                                                                [ ask ]
+  where it came from.                                                                                    │───────────────────────────────────────────────────────────────────────────────────
+                                                                                                         │ 1 -Subproject commit 9e8ccf828831cb3537b25cd74721dacee106ab97
+  frcl-1-1-38 found where messages get refused, but hasn't changed anything yet: it is still trying to   │ 1 +Subproject commit edbe51f9790cdc9c9322524c36b78883201faff3
+  make the test fail on the bug. No reply needed.                                                        │ 2
+                                                                                                         │
+  Nothing new for the owner.                                                                             │───────────────────────────────────────────────────────────────────────────────────
+                                                                                                         │dash-main                                                                   [ ask ]
+✻ Brewed for 41s · done 6:38 PM · 2 shells still running                                                 │───────────────────────────────────────────────────────────────────────────────────
+                                                                                                         │ 1 -Subproject commit 65b3c2edd97c9c816ecdb370f1897044acea26b6
+❯ [frcl-1-1-38] fix-raf-cli-live-latency:1.1.38 GREEN 26/26 (run db7b69f6-df4f-40ad-af16-b25aed031b99);  │ 1 +Subproject commit c6a240bb3040d74827d79f5fe4f4735ff4c97186
+  RED c89ed77f-47b3-4e50-abef-e351825f7693 assertions-failed. Виправлено pendingWrappedMessage: змінні   │ 2
+  підказки під роздільником composer більше не сприймаються як чужий текст; повний текст повідомлення    │
+  звіряється, очікування чернетки збережено. Зміна mode line сама проходила й до фіксу; live-діагностика │───────────────────────────────────────────────────────────────────────────────────
+  не відтворила стару відмову. Потрібні ваші коміти root: conf/test-runs.json запис групи вже in-place,  │etchly-main                                                                 [ ask ]
+  точний JSON /srv/dev/work/orchestrator/raf-hotfix/evidence/hotfix-1.1.38/group-registration.json       │───────────────────────────────────────────────────────────────────────────────────
+  (unitFiles доповнень немає); tasks.md лише секція перевірки 1.1.38 вже внесена, точний патч            │ 1 -Subproject commit 60aa457b5756c2a506afc631cd176fd55f4d1bd8
+  /srv/dev/work/orchestrator/raf-hotfix/evidence/hotfix-1.1.38/tasks.patch. Мій commit root відхилено:   │ 1 +Subproject commit b184a778214848d4c2f293b9cb4836be4979b797
+  exit128 Unable to create /srv/dev/work/orchestrator/.git/index.lock: Read-only file system. Галочки не │ 2
+  змінював. Комічу власний код/докази trusted port, активацію передаю main.                              │
+                                                                                                         │───────────────────────────────────────────────────────────────────────────────────
+● I'm committing the agent's tasks.md section; the registry is already committed.                        │invite-main                                                                 [ ask ]
+                                                                                                         │───────────────────────────────────────────────────────────────────────────────────
+  Committing 1.1.38 verification section                                                                 │ 1 -Subproject commit 53c2cda81305631576c05294d72ecfc752a3ab11
+  ⎿  $ cd /srv/dev/work/orchestrator; F=openspec/changes/fix-raf-cli-live-latency/tasks.md; git diff     │ 1 +Subproject commit 8498e38b3869884e5e92f20ef93540509017ea2a
+     --stat -- $F conf/test-runs.json; until [ ! -e .git/index.lock ]; do sleep 1; done; git diff --quiet│ 2
+     -- $F || git commit -q -m "tasks(raf): 1.1.38 verification section (frcl-1-1-38)                    │
+     Co-Authored-By: Claud…                                                                              │───────────────────────────────────────────────────────────────────────────────────
+                                                                                                         │ramus-cloud-main                                                            [ ask ]
+✽ Transfiguring… (6s · ↓ 330 tokens)                                                                     │───────────────────────────────────────────────────────────────────────────────────
+                                                                 ✔ Update installed · Restart to update  │
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Orchestrator ─
+❯ 
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  paste again to expand

@@ -1,0 +1,1 @@
+CLI exit 1. Tool output truncated (max_output_tokens=1800); original stderr unavailable in full. Full unchanged red.TestRunResult.json preserved. RAF result path: /home/dev/.raf/tmp/6c42395b-3c9b-4d37-9cd0-ff2ee668a6da/test-run-14297ffc-cfb0-4685-a23e-b2368c78a661.json

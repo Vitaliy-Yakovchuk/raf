@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { gitOutput, readGitHead, readGitMetadata } from './git.ts';
-import { alive, configurationInventory, durable, exists, git, hash, inventory, json, locked, readLease, mainRoute, processStart } from './hotfix-host.ts';
+import { alive, configurationInventory, configurationWithoutSealedRegistry, durable, exists, git, hash, inventory, json, locked, readLease, mainRoute, processStart, withWriterLock } from './hotfix-host.ts';
 import { configuredMainLayoutPaths } from './main-layout-paths.ts';
 import type { HotfixHost, HotfixWorkspace } from './hotfix-worktree.ts';
 import type { VerifiedHotfix } from './hotfix-activation.ts';
@@ -50,7 +50,7 @@ export class ProductionMainSymlinkStorage implements MainSymlinkStorage {
     const commit = readGitHead(root).commit ?? '';
     const files = await inventory(root);
     const tree = hash(JSON.stringify(files));
-    const configuration = await configurationInventory(this.host.orchestratorRoot);
+    const configuration = configurationWithoutSealedRegistry(await configurationInventory(this.host.orchestratorRoot));
     return { root, commit, fingerprint: hash(JSON.stringify({ tree, files, configuration })) };
   }
 
@@ -74,8 +74,18 @@ export class ProductionMainSymlinkStorage implements MainSymlinkStorage {
     };
   }
 
-  withPublicationLock<T>(operation: () => Promise<T>): Promise<T> {
+  async withPreparationLock<T>(operation: () => Promise<T>): Promise<T> {
+    const route = await mainRoute(this.host);
+    await fs.mkdir(route.control, { recursive: true, mode: 0o700 });
+    return withWriterLock(this.host, route.control, operation);
+  }
+
+  withSwitchLock<T>(operation: () => Promise<T>): Promise<T> {
     return locked(this.host, async () => operation());
+  }
+
+  withPublicationLock<T>(operation: () => Promise<T>): Promise<T> {
+    return this.withPreparationLock(() => this.withSwitchLock(operation));
   }
 
   private async module(roots: Record<MainSlot, string>, path = join(this.host.orchestratorRoot, '.gitmodules')) {
@@ -96,7 +106,23 @@ export class ProductionMainSymlinkStorage implements MainSymlinkStorage {
   private async prepareTree(source: HotfixWorkspace, snapshot: string, commit: string, destination: MainSlot) {
     const context = await this.context();
     const state = await this.inspect();
-    if (await this.readIntent() || destination === state.active || !state.activationComplete || !state.handoverComplete || state.readers[destination].length) fail('inactive main slot busy');
+    const intent = await this.readIntent();
+    if (intent) {
+      throw Object.assign(new Error(`Main publication recovery required: recover intent ${intent.id} at ${context.intent}`), {
+        code: 'MAIN_PUBLICATION_RECOVERY_REQUIRED', details: { intentId: intent.id, intentPath: context.intent },
+      });
+    }
+    if (destination === state.active || !state.activationComplete || !state.handoverComplete || state.readers[destination].length) {
+      const readers = [];
+      for (const lease of state.readers[destination]) {
+        const reader = await readLease(join(context.control, 'readers', lease));
+        if (reader) readers.push({ lease, root: reader.root, pid: reader.pid, start: reader.start });
+      }
+      const details = { active: state.active, destination, activationComplete: state.activationComplete, handoverComplete: state.handoverComplete, readers };
+      throw Object.assign(new Error(`Inactive main slot busy: ${JSON.stringify(details)}; wait for the listed readers to finish before retrying; retain their slot`), {
+        code: 'MAIN_SLOT_BUSY', details,
+      });
+    }
     const cwd = context.roots[destination];
     await git(cwd, 'fetch', '--no-tags', '--no-write-fetch-head', source.cwd, commit);
     await git(cwd, 'update-ref', '--no-deref', 'HEAD', commit);

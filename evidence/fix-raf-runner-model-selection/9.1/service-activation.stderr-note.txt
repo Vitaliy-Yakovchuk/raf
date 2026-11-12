@@ -1,0 +1,2 @@
+Tool stderr was truncated. RAF test run result: /home/dev/.raf/tmp/d0d9fddc-1964-4193-8313-5f5a85365a74/test-run-0f084b5d-7fab-4042-80c6-c58371a8f3a7.json
+CLI exit code 0; full unchanged TestRunResult copied separately. Warnings concerned unrelated configured groups. Full stderr not retained by tool.

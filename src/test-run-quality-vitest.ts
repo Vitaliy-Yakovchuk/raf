@@ -129,6 +129,20 @@ export function createVitestQualityPlugin(settingsPath: string) {
   ];
 }
 
+function createVitestQualityProjectsPlugin(settingsPath: string) {
+  return {
+    name: 'raf-quality-projects',
+    config(config: { test?: { projects?: any[] } }) {
+      const projects = config.test?.projects;
+      if (!projects) return;
+      config.test!.projects = projects.map(project => {
+        if (!project || typeof project !== 'object' || Array.isArray(project)) return project;
+        return { ...project, plugins: [...(project.plugins ?? []), ...createVitestQualityPlugin(settingsPath)] };
+      });
+    },
+  };
+}
+
 export function vitestQualityOptions(settingsPath: string, workspace: string) {
   const settings = JSON.parse(readFileSync(settingsPath, 'utf8'));
   for (const name of ['vitest', '@vitest/coverage-v8']) {
@@ -137,6 +151,6 @@ export function vitestQualityOptions(settingsPath: string, workspace: string) {
   }
   return {
     coverage: { enabled: true, provider: 'v8', reporter: ['lcovonly'], reportsDirectory: settings.coverageRoot, clean: true, cleanOnRerun: true, reportOnFailure: false, thresholds: undefined },
-    plugins: createVitestQualityPlugin(settingsPath),
+    plugins: [...createVitestQualityPlugin(settingsPath), createVitestQualityProjectsPlugin(settingsPath)],
   };
 }

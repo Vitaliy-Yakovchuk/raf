@@ -1,0 +1,60 @@
+{
+  "source": "/srv/dev/work/raf-activate-1140.log",
+  "records": [
+    {
+      "status": "activated",
+      "commit": "c4fcfb3e5935c27554bb6c56a646def2ebf3cca3",
+      "fingerprint": "82e0e8312b8b97930f29061d8aef741c5a5dee9f5255bfe535892e56f971a5e1",
+      "generationRoot": "/srv/dev/work/orchestrator/raf-main-b"
+    },
+    {
+      "exitCode": 0,
+      "state": "stopped",
+      "pid": null,
+      "mainPath": "/srv/dev/work/orchestrator/raf-main-a",
+      "stopReason": "Service stopped normally"
+    },
+    {
+      "exitCode": 0,
+      "state": "ready",
+      "pid": 3191120,
+      "mainPath": "/srv/dev/work/orchestrator/raf-main-b",
+      "stopReason": null,
+      "serviceEpoch": "c5bb8df3-9cf6-4ce5-a4e9-eb0d63772bd3",
+      "resourceWaitReady": true
+    }
+  ],
+  "mainConfirmation": {
+    "received": "2026-11-12",
+    "activationTimeReported": "12:45Z",
+    "switchCommitReported": "9a0dd21366 (main-owned, not included in own commits)",
+    "originalPids": [
+      3148878,
+      3149114,
+      3158006
+    ],
+    "outcome": "Main confirms all absent from /proc; subsequent test runs 1.1.80/82b/83/84/85/86 and QA 1.6-e pass admission. Historical child exit codes and socket loss unavailable; no test success inferred for original commands."
+  },
+  "developTransfer": {
+    "executor": "main",
+    "state": "requested; raf-develop outside executor write boundaries",
+    "commitsToTransfer": [
+      "db00c975f06c73221fb74168d8f7ddb3b3d7a887",
+      "c4fcfb3e5935c27554bb6c56a646def2ebf3cca3"
+    ],
+    "receiptId": "6c946556-1f38-40a6-bfbb-2421c0eafcf9",
+    "delivered": true
+  },
+  "handoffReceipts": [
+    {
+      "purpose": "candidate activation, registry and root tasks patch",
+      "receiptId": "263525b9-62b2-476f-8d50-5bae0bbbd652",
+      "exit_code": 0
+    },
+    {
+      "purpose": "develop transfer scope and completion",
+      "receiptId": "6c946556-1f38-40a6-bfbb-2421c0eafcf9",
+      "exit_code": 0
+    }
+  ]
+}

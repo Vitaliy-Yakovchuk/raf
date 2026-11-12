@@ -1,0 +1,29 @@
+diff --git a/src/main-symlink-storage.ts b/src/main-symlink-storage.ts
+index d184f48..6638fb7 100644
+--- a/src/main-symlink-storage.ts
++++ b/src/main-symlink-storage.ts
+@@ -99,7 +99,23 @@ export class ProductionMainSymlinkStorage implements MainSymlinkStorage {
+   private async prepareTree(source: HotfixWorkspace, snapshot: string, commit: string, destination: MainSlot) {
+     const context = await this.context();
+     const state = await this.inspect();
+-    if (await this.readIntent() || destination === state.active || !state.activationComplete || !state.handoverComplete || state.readers[destination].length) fail('inactive main slot busy');
++    const intent = await this.readIntent();
++    if (intent) {
++      throw Object.assign(new Error(`Main publication recovery required: recover intent ${intent.id} at ${context.intent}`), {
++        code: 'MAIN_PUBLICATION_RECOVERY_REQUIRED', details: { intentId: intent.id, intentPath: context.intent },
++      });
++    }
++    if (destination === state.active || !state.activationComplete || !state.handoverComplete || state.readers[destination].length) {
++      const readers = [];
++      for (const lease of state.readers[destination]) {
++        const reader = await readLease(join(context.control, 'readers', lease));
++        if (reader) readers.push({ lease, root: reader.root, pid: reader.pid, start: reader.start });
++      }
++      const details = { active: state.active, destination, activationComplete: state.activationComplete, handoverComplete: state.handoverComplete, readers };
++      throw Object.assign(new Error(`Inactive main slot busy: ${JSON.stringify(details)}; wait for the listed readers to finish before retrying; retain their slot`), {
++        code: 'MAIN_SLOT_BUSY', details,
++      });
++    }
+     const cwd = context.roots[destination];
+     await git(cwd, 'fetch', '--no-tags', '--no-write-fetch-head', source.cwd, commit);
+     await git(cwd, 'update-ref', '--no-deref', 'HEAD', commit);

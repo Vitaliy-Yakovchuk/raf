@@ -1,0 +1,82 @@
+{
+  "assignment": "fix-raf-agy-unknown-model:1.2",
+  "observedAt": "2026-11-10T13:25:57.577995+00:00",
+  "agyVersion": "1.5.3",
+  "catalogProbe": {
+    "command": "agy models",
+    "cliExitCode": 0,
+    "models": [
+      "gemini-3.8-flash-high",
+      "gemini-3.8-flash-medium",
+      "gemini-3.8-flash-low",
+      "claude-sonnet-4-6",
+      "claude-opus-4-6-thinking",
+      "gpt-oss-120b-medium"
+    ],
+    "outputCapture": "Catalog transcribed from completed CLI output; initial diagnostic logs were truncated by tool. Not a TestRunResult or successful inference."
+  },
+  "configuration": {
+    "path": "/srv/dev/work/orchestrator/conf/models.json",
+    "runners": [
+      {
+        "id": "agy",
+        "initialEnabled": true
+      }
+    ],
+    "models": [
+      {
+        "id": "gemini-4-argon-high",
+        "version": "4",
+        "runner": "agy",
+        "effort": "high",
+        "complexity": "decision",
+        "enabled": false
+      },
+      {
+        "id": "claude-opus-5-5-high",
+        "version": "5.5",
+        "runner": "agy",
+        "effort": "high",
+        "complexity": "decision",
+        "enabled": false
+      },
+      {
+        "id": "claude-sonnet-5-5-high",
+        "version": "5.5",
+        "runner": "agy",
+        "effort": "high",
+        "complexity": "mechanical",
+        "enabled": false
+      },
+      {
+        "id": "gpt-oss-120b-medium",
+        "version": "120b",
+        "runner": "agy",
+        "effort": "medium",
+        "complexity": "ordinary",
+        "enabled": true
+      },
+      {
+        "id": "gemini-3.8-flash-high",
+        "version": "3.8",
+        "runner": "agy",
+        "effort": "high",
+        "complexity": "mechanical",
+        "enabled": false
+      }
+    ]
+  },
+  "changesMade": [],
+  "runtimeActivation": "not verified; initialEnabled does not establish runtime state",
+  "successfulRunnerLaunch": "not verified",
+  "unitTests": "not applicable: operational catalog verification only; no code or configuration changed",
+  "readabilityReview": "No production code added or changed. Evidence distinguishes catalog, configured defaults and unverified runtime behavior.",
+  "mainRequest": {
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text <activation and launch evidence request>",
+    "cliExitCode": 0,
+    "accepted": true,
+    "receiptId": "d4e6a73c-bcd8-47f8-8a80-d7a9d9067a74",
+    "requiredAction": "Confirm/enable runtime agy and provide one successful raf launch using gpt-oss-120b-medium; runner enable and agent start outside delegated raf_subcommands."
+  },
+  "nextAction": "Resume on main response; item 1.2 remains incomplete; item 1.3 not assigned."
+}

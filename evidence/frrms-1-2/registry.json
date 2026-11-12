@@ -1,0 +1,16 @@
+{
+  "project": "raf",
+  "unitFiles": [
+    "test/hotfix-service-activation.test.ts",
+    "test/main-symlink-storage-z461.test.ts"
+  ],
+  "groups": {
+    "fix-raf-runner-model-selection/service-activation": {
+      "profileId": "node",
+      "files": [
+        "test/hotfix-service-activation.test.ts",
+        "test/main-symlink-storage-z461.test.ts"
+      ]
+    }
+  }
+}

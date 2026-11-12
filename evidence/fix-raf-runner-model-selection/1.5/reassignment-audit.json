@@ -1,0 +1,56 @@
+{
+  "assignment": "fix-raf-runner-model-selection:1.5",
+  "workspaceSha": "c9fd9228d41bad7a6d95295bfd93876b44ed1558",
+  "status": "failed-audit-no-reproduced-defect",
+  "productionChanges": false,
+  "findings": [
+    "Current src/launch-state.ts:76-80 excludes a running agent reservation when measured.observedProcesses proves matching process ownership. src/resource-admission.ts:97 subtracts requested plus unusedReservations, not all running reservations.",
+    "Current src/launch-state.ts:64-73 subtracts only max(0, reserved minus observed consumed) for test processes.",
+    "Existing test/launch-state.test.ts:145-172 covers nine measured running agents, 11.8 GiB available, 2 GiB each reserved, and 1 GiB requested, under normal and critical pressure.",
+    "No new Mac resource observer results or waiting admission/reasons were supplied. tasks.md verification 1.5 already records the same unresolved audit."
+  ],
+  "priorEvidence": {
+    "audit": "audit.json",
+    "testResult": "initial.TestRunResult.json",
+    "runId": "c8d96cf5-cce8-4eb3-8777-764baa5d5382",
+    "outcome": "assertions-failed",
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "selection": [
+      "test/launch-state.test.ts",
+      "test/resource-admission.test.ts"
+    ],
+    "group": "fix-raf-runner-model-selection/ram-admission",
+    "regressionsPassed": [
+      "nine measured running agents do not reserve their RAM twice under normal pressure",
+      "nine measured running agents do not reserve their RAM twice under critical pressure"
+    ],
+    "knownRed": [
+      "test/resource-admission.test.ts::resource-admission numeric policies load above normal",
+      "test/resource-admission.test.ts::resource-admission numeric policies load above hotfix"
+    ]
+  },
+  "newTestRuns": [],
+  "newTestRunsReason": "No new regression or production edits; existing exact regressions already passed before production changes. Prior group failure is not evidence of the assigned RAM defect. No GREEN claimed.",
+  "readability": {
+    "scope": "Audit evidence only; no added or changed production functions or tests.",
+    "result": "Facts identify exact code, existing tests and prior result; historical evidence remains unchanged."
+  },
+  "delivery": {
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text <audit and request for actual Mac admission>",
+    "cliExitCode": 1,
+    "code": "MESSAGE_NOT_ACCEPTED",
+    "reason": "Recipient composer contains unrelated input",
+    "completed": [],
+    "pending": [
+      "message-acceptance"
+    ],
+    "retrySafe": null,
+    "remediation": [
+      "Перевірте фактичне прийняття повідомлення одержувачем перед повторним викликом.",
+      "raf help agent message"
+    ],
+    "delivered": false
+  },
+  "nextAction": "Main must inspect actual Mac resource observer results and waiting admission/reasons and refine item 1.5 around a demonstrated cause. No task checkbox, archive, activation or flow changes."
+}

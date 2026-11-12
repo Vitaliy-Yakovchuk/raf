@@ -1,0 +1,18 @@
+{
+  "project": "raf",
+  "unitFiles": {
+    "node": [
+      "test/test-run-native-routing.test.ts"
+    ]
+  },
+  "groups": {
+    "fix-raf-native-test-routing/native-routing": {
+      "profileId": "node",
+      "files": [
+        "test/test-run-native-routing.test.ts",
+        "test/test-run-integration-profiles.test.ts",
+        "test/test-run-profile-resolution.test.ts"
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "item": "fix-raf-cli-live-latency:1.1.34",
+  "implementationCommit": "8dea2e3ed22a4936f346e6ec9ca8d1f056c60d82",
+  "codeAndFixtureChecks": "passed",
+  "liveAcceptance": "pending main activation and measurements",
+  "reportStatus": "failed",
+  "reason": "The complete assigned item includes post-activation live budgets. Only main may activate/push; no activated candidate or live measurements have been supplied. Activation request delivery failed with MESSAGE_NOT_ACCEPTED (unrelated composer input). Root tasks.md commit also requires main because root .git/index.lock is read-only.",
+  "taskCheckboxChanged": false,
+  "archivePerformed": false,
+  "initialCoordinationReceipt": "ef9864fd-b554-4ed8-b35a-b1d8dd91c03c",
+  "readabilityEvidence": "README.md#Зміна-й-самоперевірка-читабельності",
+  "evidence": ["red.TestRunResult.json", "green.TestRunResult.json", "regression.TestRunResult.json", "cache-invalidation.TestRunResult.json", "build.json", "tasks.patch", "activation-request.json"]
+}

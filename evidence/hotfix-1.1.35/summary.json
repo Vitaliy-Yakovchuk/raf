@@ -1,0 +1,109 @@
+{
+  "item": "fix-raf-cli-live-latency:1.1.35",
+  "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+  "baseCommit": "339e8a723cf9498dacd65858176b65c22542f076",
+  "workspaceChanges": {
+    "src/app-runtime.ts": "c81c0f16ebc700b39b5b01a600cb165e42942f1f6418607692215f001ae35e6d",
+    "src/production-runtime.ts": "d830b56dab88bea6a4020324c74d49118b2ae7a8211f4922268b8321f80db86b",
+    "test/cli-lazy-startup.test.ts": "315457ab7963a1bbaaa5f166307b1e98151f3ae0ba1496e497bc73ec64d795da"
+  },
+  "build": {
+    "command": "node scripts/build.ts",
+    "exitCode": 0
+  },
+  "runs": [
+    {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/live-latency --files test/cli-lazy-startup.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "resultFile": "red.TestRunResult.json",
+      "runId": "d7157994-2499-4c33-af3c-518caca72dda",
+      "outcome": "assertions-failed",
+      "selection": {
+        "files": [
+          "test/cli-lazy-startup.test.ts"
+        ],
+        "testIds": []
+      },
+      "groupState": "optimize",
+      "nextAction": "implement",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/cli-lazy-startup.test.ts",
+          "name": "app-runtime.ts defers modules belonging to later launch stages"
+        },
+        {
+          "file": "test/cli-lazy-startup.test.ts",
+          "name": "production-runtime.ts defers modules belonging to later launch stages"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "timeoutCount": 1
+    },
+    {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/live-latency --files test/cli-lazy-startup.test.ts test/cli-invocation-snapshot.test.ts test/launch-live-state.test.ts test/reminder-command-latency.test.ts test/cli-agent-run-startup.test.ts test/production-entry.test.ts",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "resultFile": "green.TestRunResult.json",
+      "runId": "b2d9f810-40c8-4a21-90e8-890243e33c79",
+      "outcome": "passed",
+      "selection": {
+        "files": [
+          "test/cli-lazy-startup.test.ts",
+          "test/cli-invocation-snapshot.test.ts",
+          "test/launch-live-state.test.ts",
+          "test/reminder-command-latency.test.ts",
+          "test/cli-agent-run-startup.test.ts",
+          "test/production-entry.test.ts"
+        ],
+        "testIds": []
+      },
+      "groupState": "complete",
+      "nextAction": "complete",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "timeoutCount": 1
+    }
+  ],
+  "readability": {
+    "scope": [
+      "src/app-runtime.ts",
+      "src/production-runtime.ts",
+      "test/cli-lazy-startup.test.ts"
+    ],
+    "result": "passed",
+    "evidence": "Only module initialization timing changed. Domain names and calls are preserved; launch task helpers load at launchAgent entry, Codex preparation loads at worker preparation, and sandbox error handling remains in the same branch. No new constraints, retries, spawn, user-facing output or removed checks."
+  },
+  "activation": "pending main; fixture/profile results do not prove live budgets",
+  "registry": {
+    "project": "raf",
+    "group": "fix-raf-cli-live-latency/live-latency",
+    "inPlace": true,
+    "unitFilesAdded": [
+      "test/cli-lazy-startup.test.ts",
+      "test/reminder-command-latency.test.ts"
+    ],
+    "groupFilesAdded": [
+      "test/cli-lazy-startup.test.ts",
+      "test/reminder-command-latency.test.ts"
+    ],
+    "commitOwner": "main"
+  },
+  "stderr": {
+    "truncatedByTool": true,
+    "redRetained": "red.stderr.txt contains retained result-path line; preceding warnings were truncated by tool",
+    "greenRetained": "green.cli-output.txt contains verbatim combined tool output (truncated by tool), not separated stdout/stderr"
+  }
+}

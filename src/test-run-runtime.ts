@@ -1,6 +1,7 @@
+import { runTemporaryEnvironment } from './run-temporary-storage.ts';
 import { createQualityRuntime } from './test-run-quality-runtime.ts';
 import { readGitHead } from './git.ts';
-import { readDatabaseTable } from './database-read-limit.ts';
+import { iterateDatabaseTable, readDatabaseTable } from './database-table.ts';
 import { rafEntrypointPath } from './task-context.ts';
 import { createServer } from 'node:net';
 import { prepareEtchlyIntegrationEnvironment } from './test-run-etchly-integration.ts';
@@ -37,7 +38,7 @@ import { runSandboxTestCommand } from './sandbox-test-run.ts';
 import { sandboxTestControlSnapshot } from './production-runtime.ts';
 import { productionStateContext, stateContextEnvironment, canonicalStatePath, type StateContext } from './state-migration-guard.ts';
 import { openStateStore } from './state-store.ts';
-import { prepareUnitTestState } from './test-run-unit-state.ts';
+import { prepareUnitTestState, cleanupUnitTestArtifacts } from './test-run-unit-state.ts';
 import { loadFlowPolicy } from './flow-policy.ts';
 import { planTestRun, parseTestRunArgs, validateTestRunConfig, cleanupClosedTestRunGroups, testRunFailureResult } from './test-runs.ts';
 import { cleanupTestProcessGroup, reconcileTestRunProcess } from './test-run-processes.ts';
@@ -196,16 +197,18 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
       const profile = Object.values(config.projects).flatMap(p => Object.values(p.profiles)).find(p => p.executable === command?.executable);
       return buildDiagnosticEnvironment({ executable: command?.executable ?? process.execPath, runtimeVersion: process.version, adapter: command?.environment.vitestBatches ? 'vitest-events' : profile?.resultAdapter ?? 'node-test-events', isolation: command?.argv.find(a => a.startsWith('--test-isolation='))?.split('=')[1] ?? 'process', configurationBytes: snapshot, tmpPath: command?.environment.TMPDIR ?? stateContext.tmpRoot, privateRunTmp: !!command?.environment.TMPDIR });
     },
-    prepareTemporary: (runId, context, save) => prepareRunTemporaryDirectory(config.temporaryArtifacts, { runId, uid: process.getuid!(), qaHome: context.home, statePath: context.statePath, stateTmpPath: context.tmpPath, workspace: context.workspace, workingStatePath: join(context.operationalHome, '.raf') }, { ...temporaryPorts, saveReservation: save }).then(p => p.reservation),
+    prepareTemporary: (runId, context, save) => prepareRunTemporaryDirectory({ ...config.temporaryArtifacts, root: realpathSync(process.platform === 'linux' && config.temporaryArtifacts.root === '/tmp' ? dirname(stateContext.orchestratorRoot) : config.temporaryArtifacts.root) }, { runId, uid: process.getuid!(), qaHome: context.home, statePath: context.statePath, stateTmpPath: context.tmpPath, workspace: context.workspace, workingStatePath: join(context.operationalHome, '.raf') }, { ...temporaryPorts, saveReservation: save }).then(p => p.reservation),
     cleanupTemporary: (reservation, terminated) => cleanupRunTemporaryDirectory(reservation, terminated, temporaryPorts),
     state: { transaction: action => (state ??= sqliteTestRunState(getStore())).transaction(action) },
     clock: { now: Date.now, schedule: (deadline, callback) => { const timer = setTimeout(callback, Math.max(0, deadline - Date.now())); return () => clearTimeout(timer); } },
     newRunId: randomUUID,
     preflight: async context => {
       const projectId = Object.keys(context.projectWorkspaces).find(project => context.projectWorkspaces[project].includes(context.workspace)) ?? '';
-      const projectProfiles = config.projects[projectId]?.profiles ?? {};
+      const project = config.projects[projectId];
+      if (!project) throw Object.assign(new Error(`conf/test-runs.json#/projects/${projectId}: project profile is missing`), { code: 'ENVIRONMENT_INVALID' });
+      const projectProfiles = project.profiles;
       const allProfiles = Object.values(projectProfiles);
-      const selectedFiles = request ? request.files ?? request.only?.map(id => id.split('::')[0]) ?? config.projects[projectId].groups[request.group]?.files ?? [] : allProfiles.flatMap(profileFiles);
+      const selectedFiles = request ? request.files ?? request.only?.map(id => id.split('::')[0]) ?? project.groups[request.group]?.files ?? [] : allProfiles.flatMap(profileFiles);
       const profiles = request ? allProfiles.filter(p => selectedFiles.some(file => profileFiles(p).includes(file))) : allProfiles;
       if (projectId === 'etchly') await observeEtchlyInventory(context.workspace, projectProfiles);
       const files: TestRunEnvironment['files'] = {};
@@ -255,18 +258,21 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
           command.argv = [fileURLToPath(new URL('../scripts/test-run-vitest.ts', import.meta.url))];
         }
         let childEnvironment = environment;
+        const temporaryDirectory = command.environment.TMPDIR ?? environment.TMPDIR ?? stateContext.tmpRoot;
+        let temporaryEnvironment = runTemporaryEnvironment(temporaryDirectory);
         if (vitestProfile?.testKind === 'integration') {
           const runRoot = command.environment.TMPDIR;
           if (!runRoot) throw Object.assign(new Error('Etchly D1 requires a reserved private run TMPDIR'), { code: 'ENVIRONMENT_INVALID' });
           const facts = [runRoot, stateContext.homeDirectory].map(path => { const st = lstatSync(path); return !st.isSymbolicLink() && st.isDirectory() && realpathSync(path) === path && st.uid === process.getuid!() && !(st.mode & 0o077); });
           accessSync(runRoot, constants.W_OK);
-          if (Buffer.byteLength(resolve(runRoot, 'tmp')) > 50 || !facts.every(Boolean)) throw Object.assign(new Error('Etchly D1 HOME/TMPDIR must be canonical, private and compact'), { code: 'ENVIRONMENT_INVALID' });
+          if (!facts.every(Boolean)) throw Object.assign(new Error('Etchly D1 HOME/TMPDIR must be canonical and private'), { code: 'ENVIRONMENT_INVALID' });
           const prepared = prepareEtchlyIntegrationEnvironment({ missingChecks: [], executableRuntime: true, compatibleBridge: true, sharedLibsBranchMatches: true, resourceProtocolInstalled: true, localBuildValid: true, privateTmpWritable: true, loopbackAvailable: true, isolatedHome: stateContext.homeDirectory, operationalHome: userInfo().homedir, stateOriginVerified: stateContext.mode === 'qa', privateRunRoot: runRoot, inheritedEnv: Object.fromEntries(Object.entries(environment).filter((entry): entry is [string, string] => entry[1] !== undefined)) });
           if ('errorCode' in prepared) throw Object.assign(new Error(prepared.reason), { code: prepared.errorCode });
           for (const path of prepared.ownedPaths) mkdirSync(path, { mode: 0o700 });
           childEnvironment = prepared.env;
+          temporaryEnvironment = { ...runTemporaryEnvironment(prepared.env.TMPDIR), npm_config_cache: prepared.env.npm_config_cache };
         }
-        child = spawn(command.executable, command.argv, { cwd: command.cwd, env: { ...childEnvironment, ...(inherited.PLAYWRIGHT_BROWSERS_PATH ? { PLAYWRIGHT_BROWSERS_PATH: inherited.PLAYWRIGHT_BROWSERS_PATH } : {}), ...vitestEnvironment, TMPDIR: vitestProfile?.testKind === 'integration' ? childEnvironment.TMPDIR : command.environment.TMPDIR, RAF_TEST_RUN_IDS: JSON.stringify(command.environment.testIds ?? []), ...(command.environment.qualitySettings ? { RAF_TEST_RUN_QUALITY_SETTINGS: command.environment.qualitySettings, ...(!vitestProfile ? { NODE_V8_COVERAGE: command.environment.qualityCoverage } : {}) } : {}), RAF_TEST_RUN_DIAGNOSTICS_PROTOCOL: '2' }, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+        child = spawn(command.executable, command.argv, { cwd: command.cwd, env: { ...childEnvironment, ...(inherited.PLAYWRIGHT_BROWSERS_PATH ? { PLAYWRIGHT_BROWSERS_PATH: inherited.PLAYWRIGHT_BROWSERS_PATH } : {}), ...vitestEnvironment, ...temporaryEnvironment, RAF_TEST_RUN_IDS: JSON.stringify(command.environment.testIds ?? []), ...(command.environment.qualitySettings ? { RAF_TEST_RUN_QUALITY_SETTINGS: command.environment.qualitySettings, ...(!vitestProfile ? { NODE_V8_COVERAGE: command.environment.qualityCoverage } : {}) } : {}), RAF_TEST_RUN_DIAGNOSTICS_PROTOCOL: '2' }, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
         await new Promise<void>((done, fail) => { child.once('spawn', done); child.once('error', fail); });
       } catch (error) {
         spawnFailed?.();
@@ -332,6 +338,7 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
   let store: StateStore | undefined, controlStore: StateStore | undefined;
   let config: TestRunConfig | undefined;
   let resultContext: StateContext | undefined;
+  let unitKey: TestRunGroupKey | undefined;
   let callerRunDirectory: string | undefined;
   let context: TestRunContext = { cwd: process.cwd(), workspace: '', projectWorkspaces: {}, agentPhases: [], activeChanges: [], agentId: 'test-run', sha: '', home: options.homeDirectory, statePath: '', tmpPath: '', operationalHome: userInfo().homedir };
   const value = (option: string) => { const index = argv.indexOf(option); return index >= 0 ? argv[index + 1] ?? '' : ''; };
@@ -346,8 +353,8 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
     if (!flowBytes.equals(readFileSync(join(root, 'conf/flow.json')))) throw Object.assign(new Error('Flow configuration changed while reading'), { code: 'CONFIGURATION_INVALID' });
     const integrationTests = JSON.parse(flowBytes.toString('utf8')).integrationTests;
     const phases = constants.agentPhases.map((p: any) => p.id);
-    config = validateTestRunConfig(read('test-runs.json'), phases, policy, integrationTests);
     const args = parseTestRunArgs(argv);
+    config = validateTestRunConfig(read('test-runs.json'), phases, policy, integrationTests, args);
     request = { project: args.project, phase: args.phase ?? '', group: args.group };
     const projectConfiguration = read('projects.json');
     const projects = projectConfiguration.projects;
@@ -393,6 +400,7 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
       stderr: text => { process.stderr.write(text); },
       communicate: async () => { throw new Error('Unexpected communication request in the test entrypoint'); },
       unitContext: async (key, assignment) => {
+        unitKey = key;
         callerRunDirectory = join(controlContext.tmpRoot, assignment.runId);
         const workspace = key.workspace;
         const cwd = workspace;
@@ -423,7 +431,7 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
           const bytes = Buffer.from(text);
           const previous = configuration.get('test-runs.json')!;
           if (previous.equals(bytes)) return;
-          const updated = validateTestRunConfig(value, phases, policy, integrationTests);
+          const updated = validateTestRunConfig(value, phases, policy, integrationTests, args);
           Object.assign(config!, updated);
           configuration.set('test-runs.json', bytes);
           runtimeConfigurationBytes.testRuns = bytes;
@@ -493,12 +501,13 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
     if (store && runtime) {
       await cleanupClosedTestRunGroups(context.activeChanges, context, runtime);
       if (controlStore) {
-        const retained = new Set(store.startupContextDatabase.prepare('SELECT payload FROM test_run_groups').all().flatMap(row => {
+        const retained = new Set(readDatabaseTable(store.startupContextDatabase, 'test_run_groups').flatMap(row => {
           const group: TestRunGroup = JSON.parse(String(row.payload));
           return [group.lastResult?.runId, group.inFlight?.runId].filter(Boolean);
         }));
         const db = controlStore.startupContextDatabase;
-        for (const row of db.prepare("SELECT run_id, payload FROM resource_usage WHERE kind = 'test'").all()) {
+        for (const row of iterateDatabaseTable(db, 'resource_usage')) {
+          if (row.kind !== 'test') continue;
           const record = JSON.parse(String(row.payload));
           if (record.context.resultStatePath === context.statePath && record.finishedAt !== null && !retained.has(String(row.run_id))) db.prepare("DELETE FROM resource_usage WHERE kind = 'test' AND run_id = ? AND payload = ?").run(String(row.run_id), String(row.payload));
         }
@@ -537,6 +546,10 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
           execution.exitCode ||= 1;
           execution.stderr = `RAF test run result save failed: ${error instanceof Error ? error.message : String(error)}\n${execution.stderr}`;
         }
+      }
+      if (store && resultContext && unitKey) {
+        try { await cleanupUnitTestArtifacts(resultContext, unitKey, sqliteTestRunState(store)); }
+        catch (error) { process.stderr.write(`Unit temporary cleanup failed: ${String(error)}\n`); }
       }
       store?.close(); controlStore?.close();
     }

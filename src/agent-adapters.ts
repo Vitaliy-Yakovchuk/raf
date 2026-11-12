@@ -2,7 +2,8 @@ import { measureRafCost } from './raf-cost-runtime.ts';
 import type { NativeIdentity } from './agy-session-start.ts';
 import { hasValidNativeIdentity, sameProcessOwnership } from './process-identity.ts';
 import { randomUUID } from 'node:crypto';
-import { userInfo } from 'node:os';
+import { tmpdir, userInfo } from 'node:os';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { startupContextRunnerEnvironment } from './startup-context-journal.ts';
 import type { ProcessIdentity } from './session-state.ts';
@@ -57,6 +58,7 @@ export type AdapterObservation = RunnerObservation | { status: 'exited'; exitCod
 export interface AgentAdapterDependencies {
   execute: AdapterCommandExecutor;
   protocols: Readonly<Record<AgentRunner, RunnerProtocol>>;
+  batchPaneReads?: boolean;
 }
 export interface AdapterLaunchTransportOptions {
   reportWrapper: ReportWrapper;
@@ -197,36 +199,50 @@ export class TmuxAgentAdapter {
     const browserCache = process.env.PLAYWRIGHT_BROWSERS_PATH || (process.platform === 'darwin' ? join(hostHome, 'Library', 'Caches', 'ms-playwright')
       : process.platform === 'win32' ? join(process.env.LOCALAPPDATA || join(hostHome, 'AppData', 'Local'), 'ms-playwright')
         : join(process.env.XDG_CACHE_HOME || join(hostHome, '.cache'), 'ms-playwright'));
+    const tmuxArgument = (value: string): string => value.endsWith(';') ? `${value.slice(0, -1)}\\;` : value;
+    const sessionEnvironment = Object.entries(command.environment ?? {}).flatMap(([name, value]) => value === undefined ? [] : ['-e', tmuxArgument(`${name}=${value}`)]);
     const bootstrap = [
-      'new-session', '-e', `PLAYWRIGHT_BROWSERS_PATH=${browserCache}`, '-d', '-s', request.tmuxSession, '-c', command.cwd ?? request.cwd, 'sh', '-c', 'read -r _',
+      'new-session', '-e', `PLAYWRIGHT_BROWSERS_PATH=${browserCache}`, ...sessionEnvironment, '-d', '-s', request.tmuxSession, '-c', command.cwd ?? request.cwd, '',
       ';', 'set-option', '-p', '-t', this.target(session), 'remain-on-exit', 'on',
     ];
-    const respawn = ['respawn-pane', '-k', '-t', this.target(session), ...invocation];
-    const startPane = async (): Promise<void> => {
-      if ([...bootstrap, ...respawn].reduce((bytes, value) => bytes + Buffer.byteLength(value) + 1, 0) > 12 * 1024) {
-        await this.tmux(bootstrap);
-        const tmuxQuote = (value: string): string => `'${value.replaceAll("'", "'\\''")}'`;
-        try {
-          await this.tmux(['source-file', '-'], respawn.map(tmuxQuote).join(' ') + '\n');
-        } catch (error) {
-          await this.stop(session).catch(() => undefined);
-          throw error;
-        }
-        return;
+    let launchDirectory: string | undefined;
+    if (invocation.reduce((bytes, value) => bytes + Buffer.byteLength(value) + 1, 0) > 12 * 1024) {
+      launchDirectory = await mkdtemp(join(tmpdir(), 'raf-pane-launch-'));
+      const launchPath = join(launchDirectory, 'launch.sh');
+      try {
+        await writeFile(launchPath, `rm -rf -- ${quote(launchDirectory)}\nexec ${invocation.map(quote).join(' ')}\n`, { mode: 0o600, flag: 'wx' });
+      } catch (error) {
+        await rm(launchDirectory, { recursive: true, force: true });
+        throw error;
       }
-      await this.tmux([
-        ...bootstrap, ';', 'respawn-pane', '-k', '-t', this.target(session),
-        ...invocation.map(value => value.endsWith(';') ? `${value.slice(0, -1)}\\;` : value),
-      ]);
+      invocation = ['sh', launchPath];
+    }
+    const stillActive = (error: unknown): boolean => (error instanceof Error ? error.message : String(error)).includes('still active');
+    const replaceLiveShell = (): Promise<unknown> => this.tmux(['respawn-pane', '-k', '-t', this.target(session), ...invocation.map(tmuxArgument)]);
+    const startPane = async (): Promise<void> => {
+      try {
+        await this.tmux([
+          ...bootstrap, ';', 'respawn-pane', '-t', this.target(session),
+          ...invocation.map(tmuxArgument),
+        ]);
+      } catch (error) {
+        if (!stillActive(error)) throw error;
+        await replaceLiveShell();
+      }
     };
     try {
-      await startPane();
+      try {
+        await startPane();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (!message.includes('duplicate session')) throw error;
+        const killed = await this.dependencies.execute({ executable: 'tmux', args: ['kill-session', '-t', `=${request.tmuxSession}`] });
+        if (killed.exitCode !== 0) throw new Error(`tmux kill-session failed: ${killed.stderr || message}`);
+        await startPane();
+      }
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (!message.includes('duplicate session')) throw error;
-      const killed = await this.dependencies.execute({ executable: 'tmux', args: ['kill-session', '-t', `=${request.tmuxSession}`] });
-      if (killed.exitCode !== 0) throw new Error(`tmux kill-session failed: ${killed.stderr || message}`);
-      await startPane();
+      if (launchDirectory) await rm(launchDirectory, { recursive: true, force: true });
+      throw error;
     }
     return session;
   }
@@ -250,11 +266,17 @@ export class TmuxAgentAdapter {
 
   private async inspectRunner(session: AdapterSession): Promise<AdapterObservation> {
     const target = this.target(session);
-    const state = await this.dependencies.execute({ executable: 'tmux', args: ['display-message', '-p', '-t', target, '#{pane_dead}|#{pane_dead_status}'] });
+    const args = ['display-message', '-p', '-t', target, '#{pane_dead}|#{pane_dead_status}'];
+    if (this.dependencies.batchPaneReads) args.push(';', 'capture-pane', '-p', '-t', target);
+    const state = await this.dependencies.execute({ executable: 'tmux', args });
+    const end = state.stdout.indexOf('\n');
+    const statusLine = this.dependencies.batchPaneReads ? state.stdout.slice(0, end < 0 ? undefined : end) : state.stdout;
+    const [dead, status] = statusLine.trim().split(/[|\t]/);
+    if (this.dependencies.batchPaneReads && dead === '1') return { status: 'exited', exitCode: status !== undefined && /^\d+$/.test(status) ? Number(status) : null };
     if (state.exitCode !== 0) return { status: 'exited', exitCode: null };
-    const [dead, status] = state.stdout.trim().split(/[|\t]/);
     if (dead === '1') return { status: 'exited', exitCode: status !== undefined && /^\d+$/.test(status) ? Number(status) : null };
     if (dead !== '0') return { status: 'exited', exitCode: null };
+    if (this.dependencies.batchPaneReads) return this.dependencies.protocols[session.selection.runner].observe(end < 0 ? '' : state.stdout.slice(end + 1));
     const pane = await this.dependencies.execute({ executable: 'tmux', args: ['capture-pane', '-p', '-t', target] });
     if (pane.exitCode !== 0) return { status: 'exited', exitCode: null };
     return this.dependencies.protocols[session.selection.runner].observe(pane.stdout);

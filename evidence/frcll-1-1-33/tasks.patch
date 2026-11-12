@@ -1,0 +1,10 @@
+--- a/openspec/changes/fix-raf-cli-live-latency/tasks.md
++++ b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+@@ -161,3 +161,7 @@
+ - Assertion RED до відповідних виправлень: `raf-hotfix/evidence/frcll-1-1-32/red-initial.json`, `red.json`, `red2.json`, `red3.json`, `red4.json`; точні команди та runId — `summary.json`.
+ - GREEN: `raf-hotfix/evidence/frcll-1-1-32/green3.json` — 103 passed у 10 файлах; `green4.json` — фінальні 6 предметних регресій. `knownRed/unexecuted/unknown=[]`, cleanup complete, group complete, timeout false. SQLite QA HOME збережено для незмінного агрегату; legacy tmp/.npm очищуються без активних груп.
+ - Самоперевірка читабельності, базова ревізія, SHA256 робочих файлів і всі результати — `raf-hotfix/evidence/frcll-1-1-32/summary.json`. Активація кандидата належить main.
++
++### Перевірка 1.1.33
++
++Стабільна група `fix-raf-cli-live-latency/activation-retry`; RED — `test/hotfix-activation-retry.test.ts`; GREEN — група повністю (додатково `test/hotfix-activation-conf-churn.test.ts`, `test/hotfix-activation.test.ts`). RED `15596a62-7f23-4530-817f-74519b95540f`: зміна conf між gates не запускає повтор, постійна зміна виконує лише одну спробу. Додатковий RED `1fcb2bb8-337d-4bbc-bf16-df37b58a781c`: CLI не повторює verify після зміни між verify й activate. GREEN `4a4034b7-7ab2-4345-b150-39eb582a4459`: 21 passed, CLI/child 0, cleanup complete, timeout=false, knownRed/unexecuted/unknown=[], groupState=complete. Рішення main у сесії: щонайбільше три спроби загалом; кожний повтор має новий знімок і повний набір gates, fingerprint не послаблюється. Джерело відмови c — запис `conf/briefs/runners/codex.md` між regression і runtime-import; причетність temporary-storage не підтвердилася. Повні результати, виправлення тестового очікування conf, команди, діагностика та читабельність — `raf-hotfix/evidence/frcll-1-1-33/summary.json`. Живу активацію 1.1.31–1.1.33 виконує main.

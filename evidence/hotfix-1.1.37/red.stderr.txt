@@ -1,0 +1,2 @@
+CAPTURE TRUNCATED by exec_command max_output_tokens. Full TestRunResult retained separately. Original stderr included configuration warnings and ended with:
+RAF test run result: /home/dev/.raf/tmp/0eff2e1e-3870-478f-8783-fd258270e8d4/test-run-c6cd97bb-cf8c-42d8-b2b7-04ad8ac55b1e.json

@@ -1,0 +1,158 @@
+[
+  {
+    "evidence": "initial-timeout.json",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/activation-message --files test/hotfix-activation-message.test.ts",
+    "cliExitCode": 1,
+    "runId": "3dd3c08e-2e09-4e77-a0b6-c93a641bcf24",
+    "selection": {
+      "files": [
+        "test/hotfix-activation-message.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "timed-out",
+    "exitCode": null,
+    "signal": "SIGKILL",
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": true,
+    "knownRed": [],
+    "unexecuted": [
+      {
+        "file": "test/hotfix-activation-message.test.ts",
+        "name": "candidate message smoke delivers with a busy live main composer"
+      }
+    ],
+    "unknown": [],
+    "groupState": "optimize",
+    "timeoutCount": 1,
+    "nextAction": "optimize",
+    "stderr": "CLI stderr was truncated by exec tool; complete TestRunResult preserved unchanged; no repeat solely for stderr."
+  },
+  {
+    "evidence": "red.json",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/activation-message --files test/hotfix-activation-message.test.ts",
+    "cliExitCode": 1,
+    "runId": "82044b4c-f352-4d52-b5b5-b85dcc09dc13",
+    "selection": {
+      "files": [
+        "test/hotfix-activation-message.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "assertions-failed",
+    "exitCode": 1,
+    "signal": null,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [
+      {
+        "file": "test/hotfix-activation-message.test.ts",
+        "name": "candidate message smoke delivers with a busy live main composer"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "optimize",
+    "timeoutCount": 1,
+    "nextAction": "implement",
+    "stderr": "CLI stderr was truncated by exec tool; complete TestRunResult preserved unchanged; no repeat solely for stderr."
+  },
+  {
+    "evidence": "smoke-timeout.json",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/activation-message --files test/hotfix-activation-message.test.ts",
+    "cliExitCode": 1,
+    "runId": "74670288-21d7-4c58-a866-704c81128a03",
+    "selection": {
+      "files": [
+        "test/hotfix-activation-message.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "timed-out",
+    "exitCode": null,
+    "signal": "SIGKILL",
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": true,
+    "knownRed": [
+      {
+        "file": "test/hotfix-activation-message.test.ts",
+        "name": "candidate message smoke delivers with a busy live main composer"
+      }
+    ],
+    "unexecuted": [
+      {
+        "file": "test/hotfix-activation-message.test.ts",
+        "name": "candidate message smoke delivers with a busy live main composer"
+      }
+    ],
+    "unknown": [],
+    "groupState": "confirm-known-red",
+    "timeoutCount": 2,
+    "nextAction": "confirm-known-red",
+    "stderr": "CLI stderr was truncated by exec tool; complete TestRunResult preserved unchanged; no repeat solely for stderr."
+  },
+  {
+    "evidence": "green-regression.json",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/activation-message --files test/hotfix-activation-message.test.ts",
+    "cliExitCode": 0,
+    "runId": "b3d361e9-aad3-4f1c-a97c-7417dcb5be29",
+    "selection": {
+      "files": [
+        "test/hotfix-activation-message.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "exitCode": 0,
+    "signal": null,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "timeoutCount": 2,
+    "nextAction": "complete",
+    "stderr": "CLI stderr was truncated by exec tool; complete TestRunResult preserved unchanged; no repeat solely for stderr."
+  },
+  {
+    "evidence": "green.json",
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/activation-message",
+    "cliExitCode": 0,
+    "runId": "359ec1e8-367f-40da-a75e-87a9049d1a20",
+    "selection": {
+      "files": [
+        "test/hotfix-activation-message.test.ts",
+        "test/hotfix-activation.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "exitCode": 0,
+    "signal": null,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "complete",
+    "timeoutCount": 2,
+    "nextAction": "complete",
+    "stderr": "CLI stderr was truncated by exec tool; complete TestRunResult preserved unchanged; no repeat solely for stderr."
+  }
+]

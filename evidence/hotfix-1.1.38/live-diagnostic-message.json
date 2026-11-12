@@ -1,0 +1,8 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'fix-raf-cli-live-latency:1.1.38 — предметна діагностика доставки, відповідь не потрібна. Знайдено: handler message-acceptance відмовляє після paste, якщо pendingWrappedMessage не зіставив весь текст composer із повідомленням. Початкове очікування чернетки main вже реалізовано; перевіряю змінний footer і перенесення довгого повідомлення на записаних кадрах Claude. Перший тест із зміною mode line вже проходить, це не підтверджений RED; фікс ще не вносив. Чинний відбір: test/message-delivery-busy-main.test.ts, test/message-delivery-claude-queue.test.ts, test/message-delivery-draft-z449.test.ts; стабільна група fix-raf-cli-live-latency/main-composer-delivery зареєстрована in-place у conf/test-runs.json. Повідомлення з чужим вводом не можна змішувати або повторно вставляти без підтвердження. Фінальні докази включатимуть повні TestRunResult, команду, SHA та стан незакомічених правок, knownRed/unexecuted/unknown і cleanup. Зміни activation не виконую: main активує перевірений кандидат. Працюю тільки в призначених src/message-delivery.ts, test/message-delivery-busy-main.test.ts та evidence/hotfix-1.1.38; повідомлення одноразове, потрібне для перевірки фактичного відображення довгого тексту і локалізації відмови.'",
+  "chunk_id": "f0208c",
+  "wall_time_seconds": 0.168875917,
+  "exit_code": 0,
+  "original_token_count": 18,
+  "output": "{\"accepted\":true,\"receiptId\":\"bcdd170c-5fec-4d85-ad94-2fa320511055\"}\n"
+}

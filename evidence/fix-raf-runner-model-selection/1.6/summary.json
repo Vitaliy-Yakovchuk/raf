@@ -1,0 +1,164 @@
+{
+  "baseCommit": "e540687a002d275ffa1cfd870c67349557fcbba0",
+  "scope": [
+    "src/production-runtime.ts: registeredBranchDirectory, runnerWorkspaceUntrusted",
+    "test/workspace-trust.test.ts: trustFixture, branchless Orchestrator test-scaffold regression"
+  ],
+  "regression": "[workspace-trust] branchless Orchestrator test-scaffold starts after Codex trust confirmation",
+  "fixedFailures": [
+    "[workspace-trust] branchless Orchestrator test-scaffold starts after Codex trust confirmation"
+  ],
+  "newFailures": [],
+  "unchangedFailureCount": 16,
+  "runs": [
+    {
+      "phase": "initial-fixture-failure",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/workspace-trust --files test/workspace-trust.test.ts",
+      "result": "initial-fixture-failure.TestRunResult.json",
+      "runId": "b1ed9ba3-03c2-49c3-864b-368f662203eb",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "outcome": "assertions-failed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "selection": {
+        "files": [
+          "test/workspace-trust.test.ts"
+        ],
+        "testIds": []
+      },
+      "passedCount": 7,
+      "knownRedCount": 47,
+      "unexecutedCount": 0,
+      "unknownCount": 0,
+      "groupState": "idle",
+      "nextAction": "implement",
+      "workspaceChanges": "red.workspace.patch"
+    },
+    {
+      "phase": "red",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/workspace-trust --files test/workspace-trust.test.ts",
+      "result": "red.TestRunResult.json",
+      "runId": "3b23ef33-d0f6-42d2-ad7c-4dbd5b91f16b",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "outcome": "assertions-failed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "selection": {
+        "files": [
+          "test/workspace-trust.test.ts"
+        ],
+        "testIds": []
+      },
+      "passedCount": 37,
+      "knownRedCount": 17,
+      "unexecutedCount": 0,
+      "unknownCount": 0,
+      "groupState": "idle",
+      "nextAction": "implement",
+      "workspaceChanges": "red.workspace.patch"
+    },
+    {
+      "phase": "hotfix",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/workspace-trust --files test/workspace-trust.test.ts",
+      "result": "hotfix.TestRunResult.json",
+      "runId": "141be21a-7332-491f-8a60-005e82ab8d9b",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "outcome": "assertions-failed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "selection": {
+        "files": [
+          "test/workspace-trust.test.ts"
+        ],
+        "testIds": []
+      },
+      "passedCount": 38,
+      "knownRedCount": 16,
+      "unexecutedCount": 0,
+      "unknownCount": 0,
+      "groupState": "idle",
+      "nextAction": "fix-implementation",
+      "workspaceChanges": "hotfix.workspace.patch"
+    }
+  ],
+  "registry": "registry.json",
+  "communication": [
+    {
+      "recipient": "main",
+      "receiptId": "dfa703e3-7771-4344-b8a2-1c0eea615ed3",
+      "accepted": true
+    },
+    {
+      "recipient": "main",
+      "attempt": "compound shell invocation",
+      "cliExitCode": 1,
+      "code": "CALLER_UNVERIFIED",
+      "delivered": false,
+      "remediation": "Retried as an authorized simple command."
+    },
+    {
+      "recipient": "main",
+      "receiptId": "e86ce325-2360-4369-a84c-096c9ebdd590",
+      "accepted": true
+    },
+    {
+      "recipient": "main",
+      "purpose": "final results and root documents handoff",
+      "cliExitCode": 1,
+      "code": "MESSAGE_NOT_ACCEPTED",
+      "reason": "Recipient composer contains unrelated input",
+      "delivered": false,
+      "completed": [],
+      "pending": [
+        "message-acceptance"
+      ],
+      "retrySafe": null,
+      "remediation": "Перевірте фактичне прийняття повідомлення одержувачем перед повторним викликом. Повтору не виконано; результат і patch передані атомарним JSON звітом."
+    }
+  ],
+  "readability": {
+    "reviewedRevision": "baseCommit plus hotfix.workspace.patch",
+    "result": "Зі входу cwd/task/config явно видно realpath-перевірку, зареєстрований Orchestrator root через route та перевірку branchPaths для решти тек. Прибрано лише обмеження ролей; нових станів, побічних ефектів або flow немає. Наявні Git/path перевірки збережено. У fixture збережено чинну state policy; регресія явно виконує launch і перевіряє ключі довіри, PID, brief, running та незмінність CLI config.",
+    "behavior": "Новий тест RED → passed; повний відбір має незмінні 16 baseline failures, тому повного GREEN немає."
+  },
+  "limitations": [
+    "Початковий fixture-failure прогін не є RED. Його вивід CLI був обрізаний інструментом; повний TestRunResult збережено.",
+    "Для red/hotfix збережено повний вивід CLI; stderr виділено з об’єднаного output exec_command, прибравши єдиний JSON stdout TestRunResult.",
+    "Реальний production запуск і активація main не виконувались: це повноваження main."
+  ],
+  "orchestratorCommit": {
+    "cliExitCode": 128,
+    "error": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+    "paths": [
+      "openspec/changes/fix-raf-runner-model-selection/tasks.md"
+    ],
+    "patch": "orchestrator-documents.patch",
+    "registry": "conf/test-runs.json group recorded in registry.json; main commits",
+    "resolution": "Main підтвердив коміт документа/реєстру; 16c5b14be5dabd2b9c85e5f29f5acfd8b1eadbe1 не є власним комітом виконавця."
+  },
+  "acceptance": {
+    "status": "succeeded",
+    "source": "/srv/dev/work/orchestrator/openspec/changes/fix-raf-runner-model-selection/tasks.md",
+    "commit": "16c5b14be5dabd2b9c85e5f29f5acfd8b1eadbe1",
+    "quote": "Рішення main 2026-11-10: 1.6 приймається на hotfix 141be21a (новий сценарій passed, нових падінь 0); 16 старих падінь групи workspace-trust винесено в 1.7.",
+    "remainingWork": "Пункт 1.7 поза дорученням; не виконано. Фактичний outcome повної групи збережено assertions-failed."
+  },
+  "commitPort": {
+    "initialCliExitCode": 1,
+    "error": "Explicit hotfix file paths required",
+    "sideEffects": "no commit",
+    "remediation": "Повтор із точними шляхами кожного файла."
+  }
+}

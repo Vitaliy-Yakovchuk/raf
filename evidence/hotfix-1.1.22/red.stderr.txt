@@ -1,0 +1,10 @@
+Tool output was truncated; this is the available stderr excerpt.
+Warning: conf/test-runs.json#/projects/etchly/groups/limit-db-rows-read-per-query~1etchly-b-semantics: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/speed-up-etchly-post-login-load~1qa-observation-unit/files: group file must belong to profile inventory: scripts/post-login-qa-observation.test.mjs; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/remove-artificial-workspace-restrictions~1etchly-deploy-build: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/fix-etchly-owner-bugs-2026-11-08~1code-typography: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/fix-etchly-dev1-chats-and-slow-reload~1concept-import-legacy-removal-sqlite: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/endpoint-row-budgets~1etchly-admin-prompts: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/stitchly/groups/improve-stitchly-ui-ux~1qa-row-budgets/files: group file must belong to profile inventory: worker/src/qa-thread-budget.test.ts; entry skipped
+RAF test run result: /home/dev/.raf/tmp/0c8cfe75-81dd-4b3b-add3-2f23a2626b75/test-run-e7230cdf-3974-4088-b068-4d270441a21c.json
+

@@ -10,6 +10,8 @@ export default class VitestReporter {
   private root = process.env.RAF_TEST_RUN_WORKSPACE!;
   private expected = new Map<string, TestId>();
   private seenErrors = new Set<unknown>();
+  private fileTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private fileTimeoutMs = 0;
   private emit(event: RunnerEvent): void { writeSync(3, JSON.stringify(event) + '\n'); }
   private id(test: any): TestId {
     const names = [test.name];
@@ -28,12 +30,22 @@ export default class VitestReporter {
     else this.emit({ kind: 'file-setup-failed', inlineDiagnostic });
   }
   onInit(vitest: any): void {
+    this.fileTimeoutMs = vitest.config.testTimeout;
     if (typeof vitest.initializeGlobalSetup !== 'function') throw new Error('Compatible Vitest global setup lifecycle required');
     const initialize = vitest.initializeGlobalSetup.bind(vitest);
     vitest.initializeGlobalSetup = async (...args: any[]) => {
       try { return await initialize(...args); }
       catch (error) { this.failure(null, 'global-setup', error); throw error; }
     };
+  }
+  private fileKey(module: any): string { return JSON.stringify([module.project?.name, module.moduleId]); }
+  onTestModuleQueued(module: any): void {
+    const key = this.fileKey(module);
+    const timer = setTimeout(() => {
+      this.fileTimers.delete(key);
+      this.emit({ kind: 'file-timeout', file: relative(this.root, module.moduleId) });
+    }, this.fileTimeoutMs);
+    this.fileTimers.set(key, timer);
   }
   onTestModuleCollected(module: any): void {
     const pattern = module.project?.serializedConfig?.testNamePattern;
@@ -60,12 +72,17 @@ export default class VitestReporter {
     }
   }
   onTestModuleEnd(module: any): void {
+    const key = this.fileKey(module);
+    clearTimeout(this.fileTimers.get(key));
+    this.fileTimers.delete(key);
     for (const error of module.errors()) if (!this.seenErrors.has(error)) this.failure(null, ['import', 'fixture-setup'].includes(error.rafTestOrigin) ? error.rafTestOrigin : 'collection', error);
   }
   onTestSuiteResult(suite: any): void {
     for (const error of suite.errors()) if (!this.seenErrors.has(error)) this.failure(null, 'hook', error);
   }
   onTestRunEnd(modules: any[], errors: any[], reason: string): void {
+    for (const timer of this.fileTimers.values()) clearTimeout(timer);
+    this.fileTimers.clear();
     for (const module of modules) this.onTestModuleEnd(module);
     for (const error of errors) if (!this.seenErrors.has(error)) this.failure(null, 'fixture-setup', error);
     if (reason === 'interrupted') this.emit({ kind: 'protocol-error', diagnostic: 'Vitest interrupted' });

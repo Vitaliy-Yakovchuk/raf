@@ -1,0 +1,27 @@
+{
+  "build": {
+    "command": "HOME=/tmp/raf-frcl-1-1-24-build-home RAF_QA_HOME=/tmp/raf-frcl-1-1-24-build-home npm run build",
+    "exitCode": 0,
+    "log": "build.log"
+  },
+  "activationShellSyntax": {
+    "command": "bash -n evidence/hotfix-1.1.24/activate.sh",
+    "exitCode": 0
+  },
+  "profileSyntax": {
+    "command": "node --check evidence/hotfix-1.1.24/profile-selection.mjs",
+    "exitCode": 0
+  },
+  "activationExecuted": false,
+  "readability": {
+    "source": "openspec/specs/core/process/modularity-and-reuse/spec.md",
+    "status": "reviewed",
+    "evidence": "README.md"
+  },
+  "progressMessageReceipts": [
+    "ebf31b9d-d77b-40b3-a5c6-d9758be8ffe5",
+    "6a7718c0-195e-452f-afd3-21b159e7bafa"
+  ],
+  "finalMessage": "main-message-refusal.json",
+  "rootCommitAttempt": "root-commit-refusal.json"
+}

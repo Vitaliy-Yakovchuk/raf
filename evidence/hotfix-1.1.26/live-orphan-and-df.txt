@@ -1,0 +1,7 @@
+{"run_id": "e384c745-9c62-427d-95a8-adc2e9669225", "payload": "{\"runId\":\"e384c745-9c62-427d-95a8-adc2e9669225\",\"resource\":\"test-run\",\"amount\":2147483648,\"resourceBundle\":{\"machineId\":\"05edcea976d34e69b22f660519c11f6f\",\"resources\":{\"ramBytes\":2147483648,\"diskBytes\":{\"/dev/mapper/data-dev\":10737418240}}},\"testRun\":{\"claim\":{\"machineId\":\"05edcea976d34e69b22f660519c11f6f\",\"testRunId\":\"e384c745-9c62-427d-95a8-adc2e9669225\",\"fence\":\"1f452133-3d0c-455e-acb7-ca3c02c0e79a\",\"groupKey\":{\"project\":\"etchly\",\"workspace\":\"/srv/dev/work/orchestrator/etchly-develop\",\"group\":\"adopt-ub-mode-quality-gates/library-boot-contract\"},\"deadlineMs\":1794235953758,\"processIdentity\":null},\"committed\":true,\"ownerIdentity\":\"{\\\"pid\\\":4124685,\\\"start\\\":\\\"157743424\\\",\\\"boot\\\":\\\"b1029120-f5ec-44e5-9a19-868ab046f59c\\\"}\"}}"}
+== liveness
+== df
+Filesystem           1024-blocks      Used Available Capacity Mounted on
+/dev/mapper/data-dev   185687328 139772704  45898240      76% /srv/dev
+/dev/mapper/home-dev    11230408   5673328   5540696      51% /home/dev
+/dev/mapper/data-dev   185687328 139772704  45898240      76% /srv/dev

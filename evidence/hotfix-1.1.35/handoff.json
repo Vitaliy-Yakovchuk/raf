@@ -1,0 +1,25 @@
+{
+  "recipient": "main",
+  "initialNotice": {
+    "cliExitCode": 0,
+    "accepted": true,
+    "receiptId": "b1054a41-5429-46fe-8ca4-5d51d9b2bc65"
+  },
+  "candidateCommit": "3f5826a07ad9274809302ed59c6be555a42aeb29",
+  "candidateDelivery": {
+    "cliExitCode": 1,
+    "code": "MESSAGE_NOT_ACCEPTED",
+    "reason": "Recipient composer contains unrelated input",
+    "completed": [],
+    "pending": [
+      "message-acceptance"
+    ],
+    "retrySafe": null,
+    "remediation": [
+      "Перевірте фактичне прийняття повідомлення одержувачем перед повторним викликом.",
+      "raf help agent message"
+    ],
+    "delivered": false
+  },
+  "nextAction": "Main must activate candidate and provide >=3 live agent run overheads <3000 ms with margin plus >=5 reminder list durations <500 ms including cold invocation. No live measurements or activation claimed. Allowed raf subcommands for executor exclude agent run/reminder list/activation."
+}

@@ -15,6 +15,7 @@ export type SelectionRequest = {
   files?: string[];
   only?: TestId[];
 };
+export type ProfileSelection = Pick<SelectionRequest, 'project' | 'group' | 'files' | 'only'>;
 export type InventoryFact = {
   file: string;
   exists: boolean;
@@ -125,7 +126,7 @@ function profileConfigurationProblem(profile: unknown, pointer: string): string 
   return Object.hasOwn(profile, 'resourceEstimate') ? resourceEstimateInvalidPointer(profile.resourceEstimate, `${pointer}/resourceEstimate`) : null;
 }
 
-export function validateProfileInventories(configuration: RawConfiguration, _flow: RawConfiguration): RawConfiguration {
+export function validateProfileInventories(configuration: RawConfiguration, _flow: RawConfiguration, selection?: ProfileSelection): RawConfiguration {
   if (!record(configuration.projects)) reject('CONFIGURATION_INVALID', 'conf/test-runs.json#/projects');
   const projects: Record<string, any> = {};
   const warn = (pointer: string, reason: string) => process.stderr.write(`Warning: ${pointer}: ${reason}; entry skipped\n`);
@@ -136,16 +137,27 @@ export function validateProfileInventories(configuration: RawConfiguration, _flo
       continue;
     }
     const profiles: Record<string, any> = {}, groups: Record<string, any> = {};
-    const membership = new Set<string>();
+    const membership = new Map<string, string>();
     for (const [id, profile] of Object.entries(project.profiles)) {
       const pointer = `${base}/profiles/${pointerToken(id)}`;
       const problem = profileConfigurationProblem(profile, pointer);
       if (problem) { warn(problem, 'invalid profile'); continue; }
       const files = profileFiles(profile as any);
       const duplicate = files.find(file => membership.has(file));
-      if (duplicate) { warn(pointer, `duplicate inventory membership ${duplicate}`); continue; }
+      if (duplicate) {
+        const preset = selection?.project === projectId
+          ? project.groups[selection.group] ?? project.groups[selection.group.slice(selection.group.indexOf('/') + 1)]
+          : undefined;
+        const selectedFiles = selection?.files ?? selection?.only?.map(test => test.file) ?? [];
+        const selectedProfile = selection?.project === projectId &&
+          (preset?.profileId === id || selectedFiles.some(file => files.includes(file)));
+        const firstProfile = `${base}/profiles/${pointerToken(membership.get(duplicate)!)}`;
+        if (selectedProfile) reject('CONFIGURATION_INVALID', pointer, duplicate, `duplicate inventory membership with ${firstProfile}`);
+        warn(pointer, `duplicate inventory membership ${duplicate}`);
+        continue;
+      }
       profiles[id] = profile;
-      for (const file of files) membership.add(file);
+      for (const file of files) membership.set(file, id);
     }
     for (const [id, preset] of Object.entries(project.groups)) {
       const pointer = `${base}/groups/${pointerToken(id)}`;
@@ -160,7 +172,7 @@ export function validateProfileInventories(configuration: RawConfiguration, _flo
 }
 
 export function prepareTestRunProfile(configuration: RawConfiguration, flow: RawConfiguration, request: SelectionRequest, inventory: InventoryFact[]): PreparedTestRun {
-  configuration = validateProfileInventories(configuration, flow);
+  configuration = validateProfileInventories(configuration, flow, request);
   const project = (configuration.projects as Record<string, any>)[request.project];
   if (!project) reject('UNKNOWN_PROJECT');
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]*\/[a-zA-Z0-9][a-zA-Z0-9_./-]*$/.test(request.group) || request.group.split('/').some(part => part === '.' || part === '..')) reject('INVALID_GROUP');

@@ -12,7 +12,7 @@ function incompleteGroup() {
     outcome: 'setup-failed', failureKinds: ['setup'], errorCode: 'CLEANUP_INCOMPLETE',
     exitCode: 0, passed: [{ file: 'test/fixture.test.ts', name: 'green' }],
     knownRed: [], unexecuted: [], unknown: [],
-    cleanup: { complete: false, remainingPids: [] }, groupState: 'reconcile', nextAction: 'reconcile',
+    cleanup: { complete: false, remainingPids: [42001] }, groupState: 'reconcile', nextAction: 'reconcile',
   });
   return group({ state: 'reconcile', lastResult: saved, knownRed: [], unexecuted: [], unknown: [],
     delivery: { runId: originalRunId, pending: false, receiptId: null, returned: true, forwardedToMain: false } });
@@ -49,7 +49,9 @@ test('Z.448 absent root and descendants completes recorded cleanup without chang
 });
 
 test('Z.448 recovered cleanup is delivered once and a later invocation starts a fresh run', async () => {
-  const e = unitEntryFixture(incompleteGroup());
+  const initial = incompleteGroup();
+  initial.lastResult!.phase = 'qa';
+  const e = unitEntryFixture(initial);
   e.ports.recoverGroup = async groupKey => (await recoverTestRun({ ...input, key: groupKey }, e.f.ports)).result;
   const recovered = await runTestRun(e.request, e.config, e.policy, e.context, e.ports);
   assert.equal(recovered.runId, originalRunId);

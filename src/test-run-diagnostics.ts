@@ -292,8 +292,15 @@ export class TestRunDiagnostics {
     this.state.stderrTruncated ||= bytes(decoded) > remaining; this.state.stderrBufferedBytes = bytes(this.stderr);
   }
   childExit(input: { exitCode: number | null; signal: string | null; validProtocol: boolean }): void {
-    if (!input.validProtocol) { if (!this.state.protocolRejected) this.add({ ...this.diagnostic('protocol', { test: null, origin: 'unknown', error: new Error('Runner exited without valid protocol') }), unavailableReason: 'Valid runner protocol unavailable' }); this.add({ ...this.diagnostic('runner', { test: null, origin: 'unknown', error: this.stderr ? new Error(this.stderr) : null }), truncated: this.state.stderrTruncated }); }
-    else if (this.stderr) this.add({ ...this.diagnostic('runner', { test: null, origin: 'unknown', error: this.stderr }), truncated: this.state.stderrTruncated });
+    const failureStderr = this.stderr.split(/(?<=\n)/).filter(line =>
+      !/^shared worker: startup=\d+ ms; leases=\d+; setup max=\d+ ms; teardown max=\d+ ms(?:\r?\n)?$/.test(line),
+    ).join('');
+    if (!input.validProtocol) {
+      if (!this.state.protocolRejected) this.add({ ...this.diagnostic('protocol', { test: null, origin: 'unknown', error: new Error('Runner exited without valid protocol') }), unavailableReason: 'Valid runner protocol unavailable' });
+      this.add({ ...this.diagnostic('runner', { test: null, origin: 'unknown', error: failureStderr ? new Error(failureStderr) : null }), truncated: this.state.stderrTruncated });
+    } else if (failureStderr) {
+      this.add({ ...this.diagnostic('runner', { test: null, origin: 'unknown', error: failureStderr }), truncated: this.state.stderrTruncated });
+    }
   }
   recoveredDetailsUnavailable(reason: string): void { this.add({ ...this.diagnostic('runner', { test: null, origin: 'unknown', error: null }), unavailableReason: this.clean(reason).text }); }
   readState(): DiagnosticReadState { return { ...this.state }; }
@@ -354,7 +361,12 @@ export async function prepareRunTemporaryDirectory(configuration: RunTemporaryCo
   const capacity = ports.socketPathCapacityBytes();
   const fits = (path: string) => bytes(path) + configuration.minimumNestedSocketPathBytes + 1 <= capacity;
   if (!fits(configuration.root)) tmpError('Configured temporary root exceeds socket pathname capacity');
-  const root = await ports.inspect(configuration.root);
+  let root = await ports.inspect(configuration.root);
+  if (root?.symlink && root.uid === 0 && root.realpath !== root.path) {
+    configuration = { ...configuration, root: root.realpath };
+    if (!fits(configuration.root)) tmpError('Configured temporary root exceeds socket pathname capacity');
+    root = await ports.inspect(configuration.root);
+  }
   if (!root || root.symlink || root.path !== root.realpath || root.uid !== context.uid && !(root.uid === 0 && (root.mode & 0o1000)) || (root.mode & 0o022) !== 0 && !(root.mode & 0o1000)) tmpError('Temporary root identity or ownership is unsafe');
   const blocked = [context.qaHome, context.statePath, context.stateTmpPath, context.workspace, context.workingStatePath].filter(Boolean);
   if (blocked.some(p => inside(configuration.root, p))) tmpError('Temporary root overlaps protected context');

@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createAppRuntime, type RuntimeContext, type RuntimeConfiguration, type RuntimeServices, type AppRuntimeDependencies } from '../src/app-runtime.ts';
+import { createAppRuntime, type RuntimeContext, type RuntimeConfiguration, type RuntimeServices, type RuntimeLaunch, type AppRuntimeDependencies } from '../src/app-runtime.ts';
 import { compileCatalog } from '../src/catalog.ts';
 import { execute } from '../src/cli.ts';
 import { runCli } from '../src/bootstrap.ts';
 import { commandFailure, failureContext } from '../src/cli-contract.ts';
 import { rafCommandFor } from '../src/task-context.ts';
 import type { StateStore } from '../src/state-store.ts';
-import type { ModelCatalog, ModelSelection } from '../src/model-routing.ts';
+import { selectModel, type ModelCatalog, type ModelSelection } from '../src/model-routing.ts';
 import type { SessionRecord, ProcessIdentity } from '../src/session-state.ts';
 
 const constants = JSON.parse(readFileSync(new URL('../../conf/raf-constants.json', import.meta.url), 'utf8'));
@@ -117,6 +117,18 @@ test('bootstrap help and invalid arguments never initialize runtime dependencies
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('agent run without optional features launches with empty activity and brief features', async () => {
+  const f = fixture();
+  const { features, ...required } = params;
+  const args = Object.entries(required).flatMap(([key, value]) =>
+    Array.isArray(value) ? value.flatMap(item => [`--${key}`, item]) : [`--${key}`, value]);
+  const result = await execute(['agent', 'run', ...args], catalog, f.runtime().handlers);
+  assert.equal(result.exitCode, 0, result.stderr);
+  assert.deepEqual((call(f, 'prepare')?.[0] as RuntimeLaunch).activity.features, []);
+  assert.deepEqual((call(f, 'compose')?.[1] as { features: string[] }).features, []);
+  assert.equal(count(f, 'start'), 1);
+});
+
 test('run groups normalized task pairs once and resolves branch from task context', async () => {
   const f = fixture();
   await run(f);
@@ -162,12 +174,64 @@ test('waiting model is a failed launch with owner reason, never running', async 
   noLaunch(f);
 });
 
-test('coordinator brief receives the exact raf command of this raf checkout; executor briefs receive it for message, ps and test run', async () => {
+for (const role of ['implement', 'spec', 'test-scaffold']) {
+  for (const capacity of ['available', 'disabled', 'exhausted'] as const) {
+    test(`agent run ${role} respects ${capacity} bound models while Claude is enabled`, async () => {
+      const f = fixture();
+      const policy = structuredClone(models);
+      const allowed = policy.models.find(model => model.runner === 'codex')!;
+      const complexity = policy.routing.complexityOrder[0];
+      allowed.enabled = capacity !== 'disabled';
+      policy.routing.roleModelBindings[role] = [allowed.id];
+      policy.routing.runnerPreferences = [{ complexity, runners: ['claude', 'codex'] }];
+      policy.models.find(model => model.id === 'claude-fable')!.enabled = false;
+      f.config.models = policy;
+      f.switches.set('claude', true);
+      f.switches.set('codex', true);
+      f.services.selectModel = selectModel;
+      f.services.routingSnapshot = async () => ({
+        runnerEnabled: { claude: true, codex: true }, cliAvailable: { claude: true, codex: true },
+        quotas: [{ runner: 'codex', pool: allowed.quotaPool ?? allowed.id, status: capacity === 'exhausted' ? 'exhausted' : 'available' }],
+      });
+      if (capacity === 'available') {
+        await run(f, { type: role, phase: role, complexity });
+        const started = call(f, 'start')![0] as { selection: { runner: string; model: string; effort: string } };
+        assert.deepEqual(started.selection, { runner: 'codex', model: allowed.id, effort: allowed.effort });
+      } else {
+        await assert.rejects(() => run(f, { type: role, phase: role, complexity }), /No suitable capacity/);
+        noLaunch(f);
+      }
+    });
+  }
+}
+
+test('an existing runtime refreshes model policy before a new decision launch', async () => {
+  const f = fixture();
+  const stale = structuredClone(models);
+  stale.models.find(model => model.id === 'claude-fable')!.enabled = true;
+  stale.routing.roleModelBindings = {};
+  f.config.models = stale;
+  f.switches.set('claude', true);
+  f.switches.set('codex', true);
+  f.services.selectModel = selectModel;
+  f.services.routingSnapshot = async () => ({
+    runnerEnabled: { claude: true, codex: true }, cliAvailable: { claude: true, codex: true }, quotas: [],
+  });
+  const runtime = f.runtime();
+  await runtime.handlers['runner list']({});
+  f.deps.loadConfiguration = async () => ({ ...f.config, models: structuredClone(models) });
+  await runtime.handlers['agent run']({ ...params, complexity: 'decision' });
+  const started = call(f, 'start')![0] as { selection: { runner: string; model: string } };
+  assert.equal(started.selection.runner, 'codex');
+  assert.ok(models.routing.roleModelBindings.implement.includes(started.selection.model));
+});
+
+test('coordinator brief receives the exact raf command of this raf checkout; executor briefs receive approved message, test and bug commands', async () => {
   const f = fixture();
   await run(f);
   const executor = call(f, 'compose')?.[1] as Record<string, unknown>;
   assert.equal(executor.rafCommand, rafCommandFor());
-  assert.deepEqual(executor.rafSubcommands, ['agent message', 'agent ps', 'test run']);
+  assert.deepEqual(executor.rafSubcommands, ['agent message', 'agent ps', 'test run', 'bug show', 'bug comment add', 'bug status set']);
   const g = fixture();
   await run(g, { type: 'coordinator', phase: 'coordinator' });
   assert.equal((call(g, 'compose')?.[1] as Record<string, unknown>).rafCommand, rafCommandFor());
@@ -350,27 +414,26 @@ test('resource wait delegated handler never contributes duration statistics', as
   assert.equal(count(f, 'duration'), 0);
 });
 
-test('timing write failure preserves structured operation error and redacts secrets', async () => {
+test('agent ps masks operation and timing errors without exposing secrets', async () => {
   const f = fixture();
   f.store.recordCommandDuration = () => { throw new Error('timing unavailable'); };
   f.services.control.ps = async () => { throw commandFailure({ code: 'PROCESS_SCAN_UNKNOWN', message: 'scan token=private', stage: 'reconcile', source: 'identity', sourceCode: 'EACCES', reason: 'denied', received: null, expected: 'verified process', found: null, completed: ['loaded'], pending: ['scan'], retrySafe: true, remediation: ['fix scanner'], secrets: ['private'] }); };
   const result = await execute(['agent', 'ps'], catalog, f.runtime().handlers);
   assert.notEqual(result.exitCode, 0);
-  for (const value of ['PROCESS_SCAN_UNKNOWN', 'reconcile', 'identity', 'EACCES', 'loaded', 'scan']) assert.ok(result.stderr.includes(value));
-  assert.ok(!result.stderr.includes('private'));
-  assert.match(result.stderr, /Command timing storage failed: timing unavailable/);
+  for (const value of ['private', 'timing unavailable', 'EACCES', 'denied']) assert.ok(!result.stderr.includes(value));
   const failure = JSON.parse(result.stderr);
   assert.equal(failure.code, 'PROCESS_SCAN_UNKNOWN');
-  assert.match(failure.message, /^scan token=.*; Command timing storage failed: timing unavailable$/);
-  assert.deepEqual(failure.details.completed, ['loaded']);
-  assert.deepEqual(failure.details.pending, ['scan']);
-  assert.deepEqual(failure.remediation, ['fix scanner', 'raf help agent ps']);
+  assert.equal(failure.message, 'Agent list reconciliation failed');
+  assert.equal(failure.details.source, 'agent-ps');
+  assert.deepEqual(failure.details.completed, []);
+  assert.deepEqual(failure.details.pending, ['reconciliation']);
+  assert.equal(failure.details.retrySafe, false);
 });
 
 test('unavailable explicit state path is never replaced by working home database', async () => {
   const f = fixture();
   f.deps.openStore = async path => { f.note('open', path); throw new Error('state permission denied'); };
-  await assert.rejects(async () => f.runtime().handlers['agent ps']({}), /state permission denied/);
+  await assert.rejects(async () => f.runtime().handlers['agent ps']({}), /Agent list reconciliation failed/);
   assert.deepEqual(f.calls.get('open'), [[f.context.statePath]]);
   assert.equal(count(f, 'duration'), 0);
 });
@@ -429,7 +492,7 @@ for (const command of ['agent run', 'agent message', 'agent ps']) {
     const app = f.runtime();
     try {
       await assert.rejects(() => app.handlers[command]({ ...params, to: 'worker', text: 'literal message' }), error => {
-        assert.equal(failureContext(error)?.reason, unavailable.message, 'preserve the store failure in the command diagnostic');
+        assert.equal(failureContext(error)?.reason, command === 'agent ps' ? 'Agent list reconciliation failed' : unavailable.message, 'agent ps masks store failures; other commands preserve the diagnostic');
         return true;
       });
       assert.deepEqual(f.calls.get('open'), [[f.context.statePath]], 'one explicit store path, no replacement database');
@@ -487,3 +550,16 @@ test('update allows clearing features while omission preserves them', async () =
   await f.runtime().handlers['agent update']({ id: 'worker', features: [] });
   assert.deepEqual(call(f, 'update'), ['worker', { features: [] }, { verifiedRun: 'main-1' }]);
 });
+for (const [type, phase] of [['hotfix', 'implement'], ['hotfix', 'hotfix'], ['implement', 'implement']] as const) {
+  test(`runtime passes independent role and phase to brief composition for ${type}/${phase}`, async () => {
+    const f = fixture();
+    await run(f, { type, phase });
+    assert.equal(count(f, 'start'), 1);
+    const context = call(f, 'compose')?.[1] as Record<string, unknown>;
+    assert.equal(context.agentType, type);
+    assert.equal(context.stage, phase);
+    assert.equal(context.phase, phase);
+    assert.equal(context.reportPath, '/sandbox/tmp/run-1/raf-safe-1.json');
+    assert.deepEqual(context.reportSchema, { type: 'object' });
+  });
+}

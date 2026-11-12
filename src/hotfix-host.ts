@@ -144,7 +144,7 @@ export async function withHotfixWriter<T>(host: HotfixHost, use: () => Promise<T
   const route = await hotfixRoute(host);
   return withWriterLock(host, route.gitDirectory, use);
 }
-async function withWriterLock<T>(host: HotfixHost, gitDirectory: string, use: () => Promise<T>): Promise<T> {
+export async function withWriterLock<T>(host: HotfixHost, gitDirectory: string, use: () => Promise<T>): Promise<T> {
   const lock = join(gitDirectory, 'raf-writer.lock');
   const deadline = Date.now() + await timeoutMs(host);
   let owner: LockOwner;
@@ -189,16 +189,23 @@ export async function inventory(root: string, omit = new Set(['.git', 'node_modu
 const registrationFree = (bytes: Buffer): string | Buffer => {
   try {
     const registry = JSON.parse(bytes.toString('utf8'));
-    for (const project of Object.values(registry.projects ?? {}) as { groups?: unknown }[]) delete project.groups;
+    for (const project of Object.values(registry.projects ?? {}) as { groups?: unknown; profiles?: Record<string, { unitFiles?: unknown }> }[]) {
+      delete project.groups;
+      for (const profile of Object.values(project.profiles ?? {})) delete profile.unitFiles;
+    }
     return JSON.stringify(registry);
   } catch { return bytes; }
 };
-export const configurationDigest = (path: string, bytes: Buffer): string => hash(path === 'conf/test-runs.json' ? registrationFree(bytes) : bytes);
+export const sealedRegistryPath = 'conf/test-runs.json';
+export function configurationWithoutSealedRegistry<T extends { path: string }>(configuration: readonly T[]): T[] {
+  return configuration.filter(file => file.path !== sealedRegistryPath);
+}
+export const configurationDigest = (path: string, bytes: Buffer): string => hash(path === sealedRegistryPath ? registrationFree(bytes) : bytes);
 export async function configurationInventory(orchestratorRoot: string, root = join(orchestratorRoot, 'conf')): Promise<{ path: string; sha256: string; mode: number }[]> {
   const files: { path: string; sha256: string; mode: number }[] = [];
   for (const file of await inventory(root, new Set())) {
     const path = relative(orchestratorRoot, join(root, file.path));
-    files.push({ ...file, path, sha256: path === 'conf/test-runs.json' ? configurationDigest(path, await fs.readFile(join(root, file.path))) : file.sha256 });
+    files.push({ ...file, path, sha256: path === sealedRegistryPath ? configurationDigest(path, await fs.readFile(join(root, file.path))) : file.sha256 });
   }
   return files;
 }

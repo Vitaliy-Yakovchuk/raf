@@ -1,0 +1,60 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/runner-admission --files test/hotfix-activation-wait.test.ts test/queued-test-disk-estimates.test.ts",
+  "cliExitCode": 1,
+  "childExitCode": 1,
+  "baseSha": "e8d6b7367826102864c18a032704ab7d5c54634f",
+  "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+  "dirtyOwnPaths": [
+    "test/hotfix-activation-wait.test.ts",
+    "test/queued-test-disk-estimates.test.ts"
+  ],
+  "sharedRegistryChanges": [
+    "raf node unitFiles/group"
+  ],
+  "stderr": "CLI output combines stdout/stderr and was truncated by tool. Full unchanged TestRunResult copied separately; no rerun to reconstruct stderr.",
+  "result": "red.TestRunResult.json",
+  "runId": "cd13d437-801e-439e-a47d-bd3f6acc8fdf",
+  "outcome": "assertions-failed",
+  "selection": {
+    "files": [
+      "test/hotfix-activation-wait.test.ts",
+      "test/queued-test-disk-estimates.test.ts"
+    ],
+    "testIds": []
+  },
+  "cleanup": {
+    "complete": true,
+    "remainingPids": []
+  },
+  "timedOut": false,
+  "groupState": "idle",
+  "knownRed": [
+    {
+      "file": "test/hotfix-activation-wait.test.ts",
+      "name": "activation script busy-then-free preserves readers and revalidates on retry"
+    },
+    {
+      "file": "test/hotfix-activation-wait.test.ts",
+      "name": "activation script busy-then-stale preserves readers and revalidates on retry"
+    },
+    {
+      "file": "test/queued-test-disk-estimates.test.ts",
+      "name": "etchly/vitest-worker admits ordinary tests beside the active clone test at observed disk availability"
+    },
+    {
+      "file": "test/queued-test-disk-estimates.test.ts",
+      "name": "etchly/vitest-endpoint-row-budgets-native admits ordinary tests beside the active clone test at observed disk availability"
+    },
+    {
+      "file": "test/queued-test-disk-estimates.test.ts",
+      "name": "dash/vitest-worker admits ordinary tests beside the active clone test at observed disk availability"
+    },
+    {
+      "file": "test/queued-test-disk-estimates.test.ts",
+      "name": "dash/vitest-endpoint-row-budgets-native admits ordinary tests beside the active clone test at observed disk availability"
+    }
+  ],
+  "unexecuted": [],
+  "unknown": [],
+  "nextAction": "apply fix and run same group hotfix"
+}

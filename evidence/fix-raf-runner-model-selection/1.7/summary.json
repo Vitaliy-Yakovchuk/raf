@@ -1,0 +1,225 @@
+{
+  "assignment": "fix-raf-runner-model-selection:1.7",
+  "baseCommit": "49c2c92809d75074319df89040743c7da70f814b",
+  "outcome": "passed",
+  "audit": {
+    "current": true,
+    "sources": [
+      "openspec/specs/projects/raf/agent-adapters/spec.md:187-211",
+      "openspec/specs/projects/raf/workspace-routing/spec.md:89-97",
+      "user hotfix instruction: no new timeouts/limits"
+    ],
+    "findings": "Assigned defect is current. Eight branch identity defects; two obsolete spec document scope assertions; six obsolete sticky prompt failure expectations. No flow change or archive; task 9.1 remains open."
+  },
+  "failures": [
+    {
+      "test": "[workspace-trust] Z.12 codex/spec: verified Orchestrator main root is trusted once without expanding write scope",
+      "category": "obsolete document scope",
+      "resolution": "spec expects openspec/ and conf/briefs; design retains assigned change directory. Existing denial of whole root, configuration root and code paths, durable boundaries and Git access assertions retained."
+    },
+    {
+      "test": "[workspace-trust] Z.12 codex/spec: sticky root prompt receives only one navigation answer",
+      "category": "obsolete expectation",
+      "resolution": "No new deadline: delayed prompt persists for twice transitionMs then becomes ready; assert one trust answer, accepted brief, running state and unchanged CLI configuration. Input assertions select trusting rows so status/brief input is not mistaken for another trust answer."
+    },
+    {
+      "test": "[workspace-trust] Z.12 codex/spec: changed-branch at worker readiness cannot reuse an earlier trust decision",
+      "category": "production defect",
+      "resolution": "registeredBranchDirectory now checks readGitHead(candidate).branch against the requested branch before answering trust, at prepare and worker readiness; existing negative tests retained."
+    },
+    {
+      "test": "[workspace-trust] Z.12 codex/spec: detached-head at worker readiness cannot reuse an earlier trust decision",
+      "category": "production defect",
+      "resolution": "registeredBranchDirectory now checks readGitHead(candidate).branch against the requested branch before answering trust, at prepare and worker readiness; existing negative tests retained."
+    },
+    {
+      "test": "[workspace-trust] Z.12 codex/design: sticky root prompt receives only one navigation answer",
+      "category": "obsolete expectation",
+      "resolution": "No new deadline: delayed prompt persists for twice transitionMs then becomes ready; assert one trust answer, accepted brief, running state and unchanged CLI configuration. Input assertions select trusting rows so status/brief input is not mistaken for another trust answer."
+    },
+    {
+      "test": "[workspace-trust] Z.12 codex/design: changed-branch at worker readiness cannot reuse an earlier trust decision",
+      "category": "production defect",
+      "resolution": "registeredBranchDirectory now checks readGitHead(candidate).branch against the requested branch before answering trust, at prepare and worker readiness; existing negative tests retained."
+    },
+    {
+      "test": "[workspace-trust] Z.12 codex/design: detached-head at worker readiness cannot reuse an earlier trust decision",
+      "category": "production defect",
+      "resolution": "registeredBranchDirectory now checks readGitHead(candidate).branch against the requested branch before answering trust, at prepare and worker readiness; existing negative tests retained."
+    },
+    {
+      "test": "[workspace-trust] Z.12 claude/spec: verified Orchestrator main root is trusted once without expanding write scope",
+      "category": "obsolete document scope",
+      "resolution": "spec expects openspec/ and conf/briefs; design retains assigned change directory. Existing denial of whole root, configuration root and code paths, durable boundaries and Git access assertions retained."
+    },
+    {
+      "test": "[workspace-trust] Z.12 claude/spec: sticky root prompt receives only one navigation answer",
+      "category": "obsolete expectation",
+      "resolution": "No new deadline: delayed prompt persists for twice transitionMs then becomes ready; assert one trust answer, accepted brief, running state and unchanged CLI configuration. Input assertions select trusting rows so status/brief input is not mistaken for another trust answer."
+    },
+    {
+      "test": "[workspace-trust] Z.12 claude/spec: changed-branch at worker readiness cannot reuse an earlier trust decision",
+      "category": "production defect",
+      "resolution": "registeredBranchDirectory now checks readGitHead(candidate).branch against the requested branch before answering trust, at prepare and worker readiness; existing negative tests retained."
+    },
+    {
+      "test": "[workspace-trust] Z.12 claude/spec: detached-head at worker readiness cannot reuse an earlier trust decision",
+      "category": "production defect",
+      "resolution": "registeredBranchDirectory now checks readGitHead(candidate).branch against the requested branch before answering trust, at prepare and worker readiness; existing negative tests retained."
+    },
+    {
+      "test": "[workspace-trust] Z.12 claude/design: sticky root prompt receives only one navigation answer",
+      "category": "obsolete expectation",
+      "resolution": "No new deadline: delayed prompt persists for twice transitionMs then becomes ready; assert one trust answer, accepted brief, running state and unchanged CLI configuration. Input assertions select trusting rows so status/brief input is not mistaken for another trust answer."
+    },
+    {
+      "test": "[workspace-trust] Z.12 claude/design: changed-branch at worker readiness cannot reuse an earlier trust decision",
+      "category": "production defect",
+      "resolution": "registeredBranchDirectory now checks readGitHead(candidate).branch against the requested branch before answering trust, at prepare and worker readiness; existing negative tests retained."
+    },
+    {
+      "test": "[workspace-trust] Z.12 claude/design: detached-head at worker readiness cannot reuse an earlier trust decision",
+      "category": "production defect",
+      "resolution": "registeredBranchDirectory now checks readGitHead(candidate).branch against the requested branch before answering trust, at prepare and worker readiness; existing negative tests retained."
+    },
+    {
+      "test": "[workspace-trust] codex: trust prompt that stays after the confirmation keys — RUNNER_WORKSPACE_UNTRUSTED without a second answer",
+      "category": "obsolete expectation",
+      "resolution": "No new deadline: delayed prompt persists for twice transitionMs then becomes ready; assert one trust answer, accepted brief, running state and unchanged CLI configuration. Input assertions select trusting rows so status/brief input is not mistaken for another trust answer."
+    },
+    {
+      "test": "[workspace-trust] claude: trust prompt that stays after the confirmation keys — RUNNER_WORKSPACE_UNTRUSTED without a second answer",
+      "category": "obsolete expectation",
+      "resolution": "No new deadline: delayed prompt persists for twice transitionMs then becomes ready; assert one trust answer, accepted brief, running state and unchanged CLI configuration. Input assertions select trusting rows so status/brief input is not mistaken for another trust answer."
+    }
+  ],
+  "runs": [
+    {
+      "evidence": "baseline-red.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/workspace-trust --files test/workspace-trust.test.ts",
+      "workspaceBaseCommit": "49c2c92809d75074319df89040743c7da70f814b",
+      "workspaceChanges": [],
+      "runId": "a7916642-051b-4fce-bb7d-45a80f3357d6",
+      "phase": "red",
+      "callerPhase": "hotfix",
+      "selection": {
+        "files": [
+          "test/workspace-trust.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "passedCount": 38,
+      "knownRedCount": 16,
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "idle",
+      "nextAction": "implement",
+      "qaHome": "/tmp/raf-unit-1000/1ee10007bf6d5e71b39d6a2873064a767eeb928e7910599b166a0d60270ff685",
+      "stderr": null,
+      "stderrTruncated": true
+    },
+    {
+      "evidence": "red.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/workspace-trust --files test/workspace-trust.test.ts",
+      "workspaceBaseCommit": "49c2c92809d75074319df89040743c7da70f814b",
+      "workspaceChanges": [
+        "test/workspace-trust.test.ts"
+      ],
+      "runId": "95838765-73e3-4cbd-ad76-b03d60c47d79",
+      "phase": "red",
+      "callerPhase": "hotfix",
+      "selection": {
+        "files": [
+          "test/workspace-trust.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "passedCount": 40,
+      "knownRedCount": 14,
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "idle",
+      "nextAction": "implement",
+      "qaHome": "/tmp/raf-unit-1000/1ee10007bf6d5e71b39d6a2873064a767eeb928e7910599b166a0d60270ff685",
+      "stderr": "red.stderr.txt",
+      "stderrTruncated": false
+    },
+    {
+      "evidence": "green.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/workspace-trust --files test/workspace-trust.test.ts",
+      "workspaceBaseCommit": "49c2c92809d75074319df89040743c7da70f814b",
+      "workspaceChanges": [
+        "src/production-runtime.ts",
+        "test/workspace-trust.test.ts"
+      ],
+      "runId": "087c15e9-71ef-438f-a4ec-d80f3b5acb6b",
+      "phase": "hotfix",
+      "callerPhase": "hotfix",
+      "selection": {
+        "files": [
+          "test/workspace-trust.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "passedCount": 54,
+      "knownRedCount": 0,
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "complete",
+      "nextAction": "complete",
+      "qaHome": "/tmp/raf-unit-1000/1ee10007bf6d5e71b39d6a2873064a767eeb928e7910599b166a0d60270ff685",
+      "stderr": "green.stderr.txt",
+      "stderrTruncated": false
+    }
+  ],
+  "testFirst": {
+    "initialBaseline": "16 assertion failures before any edits; full immutable TestRunResult baseline-red.json",
+    "secondRed": "Before production change: eight branch identity failures plus six test-only input-filter mistakes while converting sticky fixtures; full output captured, filter corrected before GREEN.",
+    "green": "54 passed; all eight production negative scenarios preserved."
+  },
+  "readability": {
+    "baseRevision": "49c2c92809d75074319df89040743c7da70f814b",
+    "checkedRevision": "Own working patch committed together with this evidence; full resulting commit OID is recorded in runner report.",
+    "files": {
+      "src/production-runtime.ts": "5c0e84e1775203787182847325ad23b8776e5addb556739c766d01fef145f7d6",
+      "test/workspace-trust.test.ts": "3b6e6226fea5e94393ef182da6242d3262ac35e459d7b4f294c71bcd1cca86ca"
+    },
+    "components": [
+      "src/production-runtime.ts:registeredBranchDirectory",
+      "test/workspace-trust.test.ts:stub",
+      "test/workspace-trust.test.ts:trustFixture",
+      "test/workspace-trust.test.ts:Z.12 and delayed prompt tests"
+    ],
+    "conclusion": "registeredBranchDirectory retains explicit path/configuration rejection branches and adds one pure Git HEAD comparison at the verified root; no state mutation or new timeout. delayedTrust names the fixture behavior; readiness is scheduled explicitly after a protocol-derived delay. Document scope alternatives are named. Trust input rows are selected explicitly before comparison; subsequent status and brief input is excluded. No unrelated production functions changed.",
+    "behaviorEvidence": "green.json:54 passed; git diff --check passed."
+  },
+  "limitations": [
+    "Initial baseline exec_command output was truncated; its full immutable TestRunResult is retained. Second red and GREEN CLI output were untruncated; stderr and CLI/child codes are retained separately.",
+    "Unit group proves isolated runner fixtures, not live activation. Main owns activation."
+  ],
+  "tasks": "Assigned checkbox untouched; raf marks 1.7. Task 9.1 remains open; no archive."
+}

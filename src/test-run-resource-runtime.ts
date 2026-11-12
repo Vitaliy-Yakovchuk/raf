@@ -12,6 +12,7 @@ import { deriveResourceAdmissionVolumes } from './home-disk-admission.ts';
 import { createResourceSnapshotReader, observeProcesses } from './os-runtime.ts';
 import { resolveTestProfileResourceEstimate } from './resource-estimates.ts';
 import { observeReservedTestTree, testWrapperIdentity } from './test-run-resource-process.ts';
+import { captureTestRunDiskScope } from './test-run-disk.ts';
 import type { StateStore } from './state-store.ts';
 import type { AdmissionReservation } from './session-state.ts';
 import type { TestRunResourceClaim, TestRunResourcePort } from './test-run-reservations.ts';
@@ -80,6 +81,12 @@ export function createTestRunResourcePort(store: StateStore, options: {
       const identity = usageIdentity(claim);
       const record = identity && usage.repository.get(identity);
       if (!identity || !record || record.startedAt !== null) return;
+      try {
+        claim.diskScope = captureTestRunDiskScope(paths, record.context.requiredFileSystems);
+      } catch {
+        delete claim.diskScope;
+      }
+      if (!await update(claim, row => { row.testRun!.claim.diskScope = claim.diskScope; })) throw new Error('Resource claim lost before disk baseline');
       record.context.attributedPaths = [...new Set(paths)];
       record.baseline = usage.measurement.baseline(record.context);
       usage.repository.merge(identity, record);
@@ -161,9 +168,9 @@ export function createTestRunResourcePort(store: StateStore, options: {
     },
     observeTree: async claim => {
       const row = store.sessionRepository.transaction(tx => find(tx.listReservations(), claim), 'read');
-      if (!row) return ownClaim && same(ownClaim, claim) && claim.processIdentity ? observeReservedTestTree(claim.processIdentity) : { state: 'unknown', processIdentity: claim.processIdentity, consumed: null };
+      if (!row) return ownClaim && same(ownClaim, claim) && claim.processIdentity ? observeReservedTestTree(claim.processIdentity, claim.diskScope) : { state: 'unknown', processIdentity: claim.processIdentity, consumed: null };
       if (row.testRun!.claim.processIdentity) {
-        const tree = observeReservedTestTree(row.testRun!.claim.processIdentity);
+        const tree = observeReservedTestTree(row.testRun!.claim.processIdentity, row.testRun!.claim.diskScope);
         if (tree.state === 'dead' && row.testRun!.ownerIdentity && row.testRun!.ownerIdentity !== ownerIdentity) {
           const owner = observeReservedTestTree(row.testRun!.ownerIdentity);
           if (owner.state !== 'dead') return { state: 'alive', processIdentity: row.testRun!.claim.processIdentity, consumed: null };

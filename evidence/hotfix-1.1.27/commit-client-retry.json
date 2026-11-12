@@ -1,0 +1,6 @@
+{
+  "exitCode": 1,
+  "stderr": "Explicit hotfix file paths required",
+  "reason": "directory argument rejected before commit",
+  "remediation": "retry trusted port with every individual own evidence file explicitly listed"
+}

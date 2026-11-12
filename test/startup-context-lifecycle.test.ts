@@ -31,7 +31,7 @@ function seedTrace(runId: string): StartupContextTrace {
 function fixture(t: TestContext) {
   const directory = mkdtempSync(join(tmpdir(), 'raf-context-lifecycle-'));
   const flowPath = join(directory, 'flow.json');
-  writeFileSync(flowPath, JSON.stringify({ startupContextReview: { runsPerReview: 2 }, retention: { finishedSessionsMs: 1000 } }));
+  writeFileSync(flowPath, '{}');
   const database = new DatabaseSync(join(directory, 'state.sqlite'));
   t.after(() => { database.close(); rmSync(directory, { recursive: true, force: true }); });
   const rows = new Map<string, SessionRecord>();
@@ -104,7 +104,7 @@ function fixture(t: TestContext) {
     return row;
   }
   function seedBatch(prefix: string, at = finishedAt) {
-    const runIds = [`${prefix}-1`, `${prefix}-2`];
+    const runIds = [`${prefix}-1`];
     let event: StartupContextDueEvent | null = null;
     for (const runId of runIds) event = recordStartupContextCompletion(database, { runId, phase: 'implement', trace: seedTrace(runId), finishedAt: at, flowPath, mainAddress: 'main' });
     assert.ok(event);
@@ -160,7 +160,7 @@ test('recovery uses persisted exited state with a freshly reopened SQLite connec
   await finalizeStartupContextRun('recovered', { ...f.ports, database: recoveredDatabase });
   assert.equal(f.rows.get('recovered')?.state, 'finished');
   assert.ok(readStartupContextTrace(f.database, 'recovered'));
-  assert.deepEqual(pendingStartupContextRunIds(f.database), ['recovered']);
+  assert.deepEqual(listStartupContextReviewEvents(f.database).map(event => event.runIds), [['recovered']]);
   assert.ok(f.order.indexOf('collect:recovered') < f.order.indexOf('remove:recovered'));
 });
 
@@ -174,8 +174,8 @@ test('repeated finalize and replay from exited state do not count a run twice', 
   assert.deepEqual(readStartupContextTrace(f.database, 'run-1'), firstTrace);
   f.add('run-1');
   await finalizeStartupContextRun('run-1', f.ports);
-  assert.deepEqual(pendingStartupContextRunIds(f.database), ['run-1']);
-  assert.deepEqual(listStartupContextReviewEvents(f.database), []);
+  assert.deepEqual(pendingStartupContextRunIds(f.database), []);
+  assert.deepEqual(listStartupContextReviewEvents(f.database).map(event => event.runIds), [['run-1']]);
 });
 
 test('missing transcript still records a completion with explained null fields and accepted report context', async t => {
@@ -190,7 +190,8 @@ test('missing transcript still records a completion with explained null fields a
   }
   assert.deepEqual(trace.context, assessment);
   assert.ok(trace.brief.tokens > 0);
-  assert.deepEqual(pendingStartupContextRunIds(f.database), ['run-1']);
+  assert.deepEqual(pendingStartupContextRunIds(f.database), []);
+  assert.deepEqual(listStartupContextReviewEvents(f.database).map(event => event.runIds), [['run-1']]);
 });
 
 test('internal collection error closes the session without counting it or leaking journal contents in diagnostics', async t => {
@@ -207,14 +208,14 @@ test('internal collection error closes the session without counting it or leakin
   assert.equal(JSON.stringify([...f.pending.values()]).includes('NATIVE_CONTENT_SECRET'), false);
 });
 
-test('threshold stages context-review.due for main with stable package ID and runIds in pending queue', async t => {
+test('completion stages context-review.due for main with stable package ID and runIds in pending queue', async t => {
   const f = fixture(t);
   f.add('first'); await finalizeStartupContextRun('first', f.ports);
-  assert.equal([...f.pending.values()].filter(intent => intent.event === 'context-review.due').length, 0);
+  assert.equal([...f.pending.values()].filter(intent => intent.event === 'context-review.due').length, 1);
   f.add('second'); await finalizeStartupContextRun('second', f.ports);
   const events = listStartupContextReviewEvents(f.database);
-  assert.equal(events.length, 1);
-  assert.deepEqual(events[0].runIds, ['first', 'second']);
+  assert.equal(events.length, 2);
+  assert.deepEqual(events.map(event => event.runIds), [['first'], ['second']]);
   const intents = [...f.pending.values()].filter(intent => intent.event === 'context-review.due');
   assert.equal(intents.length, 1);
   assert.equal(intents[0].id, events[0].id);
@@ -257,16 +258,18 @@ test('reservation accepts repeated references to one assigned package', t => {
   assert.equal(reservation.contextReviewId, selected.event.id);
 });
 
-test('review reservation preserves stored payloads and package order including null reasons for production export', t => {
+test('review reservation preserves legacy package payloads and order including null reasons for production export', t => {
   const f = fixture(t);
   const first = f.seedBatch('old');
   const runIds = ['assigned-z', 'assigned-a'];
   const traces = runIds.map(seedTrace);
-  let selected: StartupContextDueEvent | null = null;
-  for (const trace of traces) selected = recordStartupContextCompletion(f.database, {
+  const events = traces.map(trace => recordStartupContextCompletion(f.database, {
     runId: trace.runId, phase: trace.phase, trace, finishedAt, flowPath: f.flowPath, mainAddress: 'main',
-  });
-  assert.ok(selected);
+  })!);
+  const selected = { ...events[0], runIds };
+  f.database.prepare('UPDATE startup_context_reviews SET payload=? WHERE id=?').run(JSON.stringify(selected), selected.id);
+  f.database.prepare('UPDATE startup_context_completions SET event_id=? WHERE event_id=?').run(selected.id, events[1].id);
+  f.database.prepare('DELETE FROM startup_context_reviews WHERE id=?').run(events[1].id);
   const last = f.seedBatch('new');
   const reservation = reserveStartupContextReview({ runId: 'reviewer', phase: 'context-review', brief: 'Review', assignment: reviewAssignment(selected.id) }, f.ports);
   assert.equal(reservation.contextReviewId, selected.id);
@@ -285,7 +288,7 @@ test('review reservation preserves stored payloads and package order including n
   ]);
 });
 
-test('successful reviewer finalize closes its bound package and excludes its run from the counter', async t => {
+test('successful reviewer finalize closes its bound package and excludes its run from new review events', async t => {
   const f = fixture(t);
   const batch = f.seedBatch('batch');
   reserveStartupContextReview({ runId: 'reviewer', phase: 'context-review', brief: 'Review', assignment: reviewAssignment(batch.event.id) }, f.ports);
@@ -295,13 +298,14 @@ test('successful reviewer finalize closes its bound package and excludes its run
   assert.deepEqual(pendingStartupContextRunIds(f.database), []);
   assert.equal(listStartupContextReviewEvents(f.database).length, 1);
   f.add('ordinary'); await finalizeStartupContextRun('ordinary', f.ports);
-  assert.deepEqual(pendingStartupContextRunIds(f.database), ['ordinary']);
+  assert.deepEqual(listStartupContextReviewEvents(f.database).at(-1)?.runIds, ['ordinary']);
 });
 
 for (const withReport of [true, false]) {
   test(`failed reviewer ${withReport ? 'with failed report' : 'without report'} releases binding and retains package for retry`, async t => {
     const f = fixture(t);
     const batch = f.seedBatch('batch');
+    const neighbour = f.seedBatch('neighbour');
     reserveStartupContextReview({ runId: 'reviewer', phase: 'context-review', brief: 'Review', assignment: reviewAssignment(batch.event.id) }, f.ports);
     f.add('reviewer', 'exited', 'context-review'); f.failReport(withReport);
     const row = await finalizeStartupContextRun('reviewer', f.ports);
@@ -309,7 +313,7 @@ for (const withReport of [true, false]) {
     assert.equal(row.result?.status, 'failed');
     assert.equal((row.result?.proof as AgentReportResult).event, 'agent.failed');
     cleanupStartupContextCompleted('2026-10-23T10:00:00.000Z', f.ports);
-    for (const runId of batch.runIds) assert.ok(readStartupContextTrace(f.database, runId));
+    for (const runId of [...batch.runIds, ...neighbour.runIds]) assert.ok(readStartupContextTrace(f.database, runId));
     const retry = reserveStartupContextReview({ runId: 'retry', phase: 'context-review', brief: 'Review again', assignment: reviewAssignment(batch.event.id) }, f.ports);
     assert.equal(retry.contextReviewId, batch.event.id);
     assert.deepEqual(retry.runIds, batch.runIds);
@@ -319,18 +323,43 @@ for (const withReport of [true, false]) {
 test('cleanupCompleted prunes only traces of successfully closed packages with the same now', async t => {
   const f = fixture(t);
   const closed = f.seedBatch('closed');
-  const open = f.seedBatch('open');
   reserveStartupContextReview({ runId: 'reviewer', phase: 'context-review', brief: 'Review', assignment: reviewAssignment(closed.event.id) }, f.ports);
+  const open = f.seedBatch('open');
   f.add('reviewer', 'exited', 'context-review');
   await finalizeStartupContextRun('reviewer', f.ports);
   f.add('unbatched'); await finalizeStartupContextRun('unbatched', f.ports);
-  const beforeExpiry = '2026-10-22T10:00:00.999Z';
-  assert.equal(cleanupStartupContextCompleted(beforeExpiry, f.ports), 7);
-  assert.equal(f.cleanupAt, beforeExpiry);
-  for (const runId of closed.runIds) assert.ok(readStartupContextTrace(f.database, runId));
+  const immediately = '2026-10-22T10:00:00.999Z';
+  assert.equal(cleanupStartupContextCompleted(immediately, f.ports), 7);
+  assert.equal(f.cleanupAt, immediately);
+  for (const runId of closed.runIds) assert.equal(readStartupContextTrace(f.database, runId), null);
   const now = '2026-10-22T10:00:01.001Z';
   assert.equal(cleanupStartupContextCompleted(now, f.ports), 7);
   assert.equal(f.cleanupAt, now);
   for (const runId of closed.runIds) assert.equal(readStartupContextTrace(f.database, runId), null);
   for (const runId of [...open.runIds, 'unbatched']) assert.ok(readStartupContextTrace(f.database, runId));
+});
+
+test('new packages wait without new events during a reviewer and become due on completion', async t => {
+  const f = fixture(t);
+  f.add('first'); await finalizeStartupContextRun('first', f.ports);
+  const event = listStartupContextReviewEvents(f.database)[0];
+  reserveStartupContextReview({ runId: 'reviewer', phase: 'context-review', brief: 'Review', assignment: reviewAssignment(event.id) }, f.ports);
+  f.pending.clear();
+  for (const runId of ['waiting-1', 'waiting-2']) {
+    f.add(runId); await finalizeStartupContextRun(runId, f.ports);
+  }
+  assert.equal(f.pending.size, 0);
+  f.add('reviewer', 'exited', 'context-review');
+  await finalizeStartupContextRun('reviewer', f.ports);
+  assert.equal(f.pending.size, 1);
+  assert.deepEqual([...f.pending.values()][0].payload, { to: 'main', runIds: ['waiting-1', 'waiting-2'] });
+});
+
+test('ambiguous assignment referencing several open package events stays unbound', t => {
+  const f = fixture(t);
+  const first = f.seedBatch('first');
+  const second = f.seedBatch('second');
+  const reservation = reserveStartupContextReview({ runId: 'reviewer', phase: 'context-review', brief: 'Review', assignment: reviewAssignment(first.event.id, second.event.id) }, f.ports);
+  assert.equal(reservation, undefined);
+  assert.ok(f.database.prepare('SELECT review_run_id FROM startup_context_reviews').all().every(row => row.review_run_id === null));
 });

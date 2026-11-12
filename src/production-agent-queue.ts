@@ -107,6 +107,9 @@ export async function createProductionAgentQueue(input: RuntimeReservationInput,
   const ports: Omit<AgentRunQueuePorts, 'start' | 'verifyReady'> = {
     validate: async (_request, previous) => {
       try {
+        if (!previous) return { ok: true, validation: { assignment: input.assignment,
+          fingerprint: assignmentFingerprint(input.assignment), requested: input.requested,
+          requiredFileSystemIds: input.requiredFileSystemIds } };
         const result = await api.assignment.validate({ root: input.assignment.root, selections: input.assignment.changes.map(change => ({ change: change.id,
           items: change.items.map(item => ({ id: item.id, expectedDescription: item.description })) })) });
         if (!result.ok && result.kind === 'openspec-unavailable' && previous) return { ok: false, unavailable: true };
@@ -126,7 +129,8 @@ export async function createProductionAgentQueue(input: RuntimeReservationInput,
             return { ok: false, failure: failure('WORKSPACE_UNAVAILABLE', 'Hotfix workspace ownership changed while waiting') };
           }
         }
-        const catalog = dependencies.configuration.models;
+        const { readConfiguration } = await import('./production-entry.ts');
+        const catalog = readConfiguration(context.orchestratorRoot, dependencies.configuration.catalog).models;
         const policy = input.handoff ? { ...catalog, models: catalog.models.filter(model => model.id !== input.handoff!.causeModel) } : catalog;
         const selection = api.selectModel(policy, await api.routingSnapshot(), {
           role: input.activity.type, complexity: input.taskContext!.parameters.complexity, ...(input.handoff ? { previousModel: input.handoff.causeModel } : {}) });

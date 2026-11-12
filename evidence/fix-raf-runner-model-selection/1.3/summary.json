@@ -1,0 +1,174 @@
+{
+  "baseCommit": "5d636d42c1065d0127b848b3bd05509a8e818855",
+  "checkedRevision": "5d636d42c1065d0127b848b3bd05509a8e818855 plus own workspace.patch",
+  "audit": "Task 1.3 remains current: src/cli.ts exposed Error.message, contradicting cli-catalog no-secrets contract; no specification conflict. Other tasks remain open, no archive.",
+  "readability": {
+    "scope": [
+      "src/cli.ts execute (entire function)",
+      "test/cli-qa.test.ts production API smoke, fixture, new unexpected handler test"
+    ],
+    "result": "Explicit dispatch/parse/handler/failure branches; no new abstraction or state mutation. Fallback emits null instead of error contents and retains existing sourceCode. Boolean smoke inputs return explicitly; scalar and enum inputs retain existing selection and assertion. Test checks observable diagnostic and secret exclusion. No extra production flow, validation, user text or limits."
+  },
+  "evidenceNotes": "All TestRunResult files copied byte-for-byte. *.tool.json preserves CLI exit status separately from child exitCode and available combined output. Tool output/stderr is truncated, explicitly marked by tool; full TestRunResult is authoritative. Setup failures are not counted as defect RED. Smoke fixture fixes restore required reportStatuses, current catalog free-text parameters and boolean flags without weakening assertions.",
+  "runs": [
+    {
+      "label": "setup",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/cli-secrets --files test/cli-qa.test.ts",
+      "runId": "a0b7d70a-047c-47cc-b3b5-361aebc7814d",
+      "selection": {
+        "files": [
+          "test/cli-qa.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/cli-qa.test.ts",
+          "name": "production public API: required scalar and multi-value parameters preserve catalog and free-text values"
+        },
+        {
+          "file": "test/cli-qa.test.ts",
+          "name": "default type cannot bypass the same launchability restriction as explicit type"
+        },
+        {
+          "file": "test/cli-qa.test.ts",
+          "name": "invalid enum diagnostic provides a concrete corrected invocation"
+        },
+        {
+          "file": "test/cli-qa.test.ts",
+          "name": "handler failures and unknown arguments never echo secrets or private prompt"
+        },
+        {
+          "file": "test/cli-qa.test.ts",
+          "name": "unexpected handler failures preserve the source code without exposing the error message"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "cliExitCode": 1
+    },
+    {
+      "label": "red",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/cli-secrets --files test/cli-qa.test.ts",
+      "runId": "e8e98b87-c105-44e8-8356-a62f1ff3c0f0",
+      "selection": {
+        "files": [
+          "test/cli-qa.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/cli-qa.test.ts",
+          "name": "production public API: required scalar and multi-value parameters preserve catalog and free-text values"
+        },
+        {
+          "file": "test/cli-qa.test.ts",
+          "name": "handler failures and unknown arguments never echo secrets or private prompt"
+        },
+        {
+          "file": "test/cli-qa.test.ts",
+          "name": "unexpected handler failures preserve the source code without exposing the error message"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "cliExitCode": 1
+    },
+    {
+      "label": "hotfix-incomplete",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/cli-secrets --files test/cli-qa.test.ts",
+      "runId": "eeffedd4-8538-4ebc-92e7-ab1a57e91237",
+      "selection": {
+        "files": [
+          "test/cli-qa.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/cli-qa.test.ts",
+          "name": "production public API: required scalar and multi-value parameters preserve catalog and free-text values"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "fix-implementation",
+      "cliExitCode": 1
+    },
+    {
+      "label": "green",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/cli-secrets --files test/cli-qa.test.ts",
+      "runId": "2afbaaba-9cd4-44a8-b5ca-a2091dcd9305",
+      "selection": {
+        "files": [
+          "test/cli-qa.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "exitCode": 0,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "cliExitCode": 0
+    },
+    {
+      "label": "final",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/cli-secrets --files test/cli-qa.test.ts",
+      "runId": "393968f4-0403-4075-8728-efd7096e37e6",
+      "selection": {
+        "files": [
+          "test/cli-qa.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "exitCode": 0,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "cliExitCode": 0
+    }
+  ]
+}

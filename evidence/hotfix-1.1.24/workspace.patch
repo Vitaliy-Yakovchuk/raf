@@ -1,0 +1,86 @@
+diff --git a/src/test-run-quality-files.ts b/src/test-run-quality-files.ts
+index 82edbf6..9d4e993 100644
+--- a/src/test-run-quality-files.ts
++++ b/src/test-run-quality-files.ts
+@@ -53,14 +53,35 @@ export function copyQualityInput(input: QualityInput, root: string): QualityInpu
+ }
+ 
+ function referencedRuntimePaths(source: string): string[] {
+-  const literals: string[] = [];
++  const literals = new Set<string>();
+   const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, source);
+   let token: ts.SyntaxKind;
+   while ((token = scanner.scan()) !== ts.SyntaxKind.EndOfFileToken) {
+-    if ([ts.SyntaxKind.StringLiteral, ts.SyntaxKind.NoSubstitutionTemplateLiteral, ts.SyntaxKind.TemplateHead].includes(token)) literals.push(scanner.getTokenValue());
++    if ([ts.SyntaxKind.StringLiteral, ts.SyntaxKind.NoSubstitutionTemplateLiteral, ts.SyntaxKind.TemplateHead].includes(token)) literals.add(scanner.getTokenValue());
+   }
+-  if (literals.includes('docs') && literals.includes('qa')) literals.push('docs/qa');
+-  return literals;
++  if (literals.has('docs') && literals.has('qa')) literals.add('docs/qa');
++  return [...literals];
++}
++
++function* pathAndParents(path: string): Generator<string> {
++  for (;;) {
++    yield path;
++    const parent = dirname(path);
++    if (parent === path) return;
++    path = parent;
++  }
++}
++
++function hasReferencedDescendant(sortedReferences: string[], path: string): boolean {
++  const prefix = path + '/';
++  let start = 0;
++  let end = sortedReferences.length;
++  while (start < end) {
++    const middle = Math.floor((start + end) / 2);
++    if (sortedReferences[middle] < prefix) start = middle + 1;
++    else end = middle;
++  }
++  return sortedReferences[start]?.startsWith(prefix) ?? false;
+ }
+ 
+ export function runtimeEvidenceSelection(workspace: string, paths: string[], required: string[], profileCwd: string): (path: string) => boolean {
+@@ -68,27 +89,34 @@ export function runtimeEvidenceSelection(workspace: string, paths: string[], req
+   const inventory = new Set(paths.map(path => resolve(workspace, path)));
+   const configurations = paths.filter(path => [workspace, resolve(workspace, profileCwd)].includes(dirname(resolve(workspace, path)))
+     && /(?:config[^/]*\.(?:[cm]?[jt]s|json)|package\.json)$/.test(path));
+-  const pending = [...required, ...configurations].map(path => resolve(workspace, path));
+-  const visited = new Set<string>();
++  const pending = [...new Set([...required, ...configurations].map(path => resolve(workspace, path)))];
++  const queued = new Set(pending);
+   const references = new Set(pending);
+   for (const file of pending) {
+-    if (visited.has(file) || !inventory.has(file) || !/\.(?:[cm]?[jt]sx?|json|ya?ml|toml)$/.test(file)) continue;
+-    visited.add(file);
++    if (!inventory.has(file) || !/\.(?:[cm]?[jt]sx?|json|ya?ml|toml)$/.test(file)) continue;
+     const source = readFileSync(file, 'utf8');
++    const bases = new Set([workspace, resolve(workspace, profileCwd), dirname(file)]);
+     for (const literal of referencedRuntimePaths(source)) {
+-      for (const base of [workspace, resolve(workspace, profileCwd), dirname(file)]) {
++      for (const base of bases) {
+         const referenced = resolve(base, literal);
+         if (evidence(relative(workspace, referenced))) references.add(referenced);
+         for (const suffix of ['', '.ts', '.tsx', '.js', '/index.ts', '/index.js']) {
+           const candidate = referenced + suffix;
+-          if (inventory.has(candidate) && !visited.has(candidate)) pending.push(candidate);
++          if (inventory.has(candidate) && !queued.has(candidate)) {
++            queued.add(candidate);
++            pending.push(candidate);
++          }
+         }
+       }
+     }
+   }
++  const sortedReferences = [...references].sort();
+   return path => {
+     if (!evidence(path)) return true;
+     const absolute = resolve(workspace, path);
+-    return [...references].some(reference => absolute === reference || absolute.startsWith(reference + '/') || reference.startsWith(absolute + '/'));
++    for (const parent of pathAndParents(absolute)) {
++      if (references.has(parent)) return true;
++    }
++    return hasReferencedDescendant(sortedReferences, absolute);
+   };
+ }

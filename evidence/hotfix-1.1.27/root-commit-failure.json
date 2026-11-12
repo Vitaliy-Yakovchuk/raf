@@ -1,0 +1,7 @@
+{
+  "command": "git -C /srv/dev/work/orchestrator commit --only -m docs(raf):record-1.1.27-regression-evidence -- openspec/changes/fix-raf-cli-live-latency/tasks.md",
+  "exitCode": 128,
+  "stderr": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+  "patch": "tasks.patch",
+  "remediation": "main commits own appended verification section; no assigned checkboxes changed"
+}

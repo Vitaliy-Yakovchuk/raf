@@ -1,0 +1,21 @@
+{
+  "project": "raf",
+  "alreadyWrittenInPlace": true,
+  "unitFiles": [
+    "test/hotfix-activation-message.test.ts"
+  ],
+  "groups": {
+    "fix-raf-cli-live-latency/activation-message": {
+      "profileId": "node",
+      "files": [
+        "test/hotfix-activation-message.test.ts",
+        "test/hotfix-activation.test.ts"
+      ]
+    }
+  },
+  "document": "openspec/changes/fix-raf-cli-live-latency/tasks.md",
+  "documentPatch": "root-docs.patch",
+  "commitError": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+  "codeCommit": "93d1981d9e2f68d7faded7231f237aac88f7cc04",
+  "ownPathsClean": true
+}

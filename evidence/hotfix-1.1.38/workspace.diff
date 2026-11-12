@@ -1,0 +1,101 @@
+diff --git a/src/message-delivery.ts b/src/message-delivery.ts
+index 22cad0d..f012f55 100644
+--- a/src/message-delivery.ts
++++ b/src/message-delivery.ts
+@@ -135,7 +135,7 @@ async function deliverInComposer(
+   const deadline = ports.now() + settings.timeouts.transitionMs;
+   let warned = false;
+   let retried = false;
+-  let pendingFrame: string | undefined;
++  let previousFrame: string | undefined;
+   for (;;) {
+     if (!warned && ports.now() >= deadline) { warned = true; process.stderr.write(`Warning: agent acceptance still pending after ${settings.timeouts.transitionMs} ms; waiting\n`); }
+     if (!await ports.verify()) return refuse('Recipient identity changed during delivery');
+@@ -151,14 +151,14 @@ async function deliverInComposer(
+     if ((empty(composer.input) || queued(composer.input)) && screen !== before) return await ports.verify() ? { accepted: true } : refuse('Recipient identity changed before receipt');
+     const inQueue = queued(composer.input);
+     const pending = inQueue || matchPendingBrief(settings, composer.input, message) === 'pending' || pendingWrappedMessage(settings, before, screen, message);
+-    if (!empty(composer.input) && !pending) return refuse('Recipient composer contains unrelated input');
+-    if (pending && !inQueue && !retried && pendingFrame === screen) {
++    if (!empty(composer.input) && !pending && previousFrame === screen) return refuse('Recipient composer contains unrelated input');
++    if (pending && !inQueue && !retried && previousFrame === screen) {
+       if (!await ports.verify()) return refuse('Recipient identity changed before Enter retry');
+       if (await ports.capture() !== screen) return refuse('Recipient composer changed before Enter retry');
+       await ports.enter();
+       retried = true;
+     }
+-    pendingFrame = pending ? screen : undefined;
++    previousFrame = screen;
+     await ports.delay(settings.timeouts.pollMs);
+   }
+ }
+@@ -170,8 +170,15 @@ function pendingWrappedMessage(settings: ProtocolSettings, before: string, scree
+   const mode = (line: string) => hints.includes(line) || (settings.markers.ready ?? []).some(marker => line.includes(marker)) ? '\u0000mode' : line;
+   const footer = before.split('\n').slice(baseline.line + 1).map(line => line.trim()).filter(Boolean);
+   const following = screen.split('\n').slice(composer.line + 1).map(line => line.trim()).filter(Boolean);
+-  if (footer.length > following.length || !footer.every((line, index) => mode(line) === mode(following[following.length - footer.length + index]))) return false;
+-  const body = following.slice(0, following.length - footer.length);
++  const divider = (line: string) => /^─+$/u.test(line);
++  let bodyEnd = following.length - footer.length;
++  if (footer.length > 0 && divider(footer[0])) {
++    bodyEnd = following.findLastIndex(divider);
++    if (bodyEnd < 0) return false;
++  } else {
++    if (bodyEnd < 0 || !footer.every((line, index) => mode(line) === mode(following[bodyEnd + index]))) return false;
++  }
++  const body = following.slice(0, bodyEnd);
+   const compact = (text: string) => text.replace(/\s+/gu, '');
+   return compact([composer.input, ...body].join('\n')) === compact(message);
+ }
+diff --git a/test/message-delivery-busy-main.test.ts b/test/message-delivery-busy-main.test.ts
+index a88e401..976bea8 100644
+--- a/test/message-delivery-busy-main.test.ts
++++ b/test/message-delivery-busy-main.test.ts
+@@ -86,6 +86,47 @@ test('busy main accepts its own wrapped agent message while it is still in the c
+   assert.equal(h.captures(), 3);
+ });
+ 
++test('main preserves a foreign draft then accepts its wrapped message when the footer changes', async () => {
++  const draft = inlinePending(mainBefore, '[owner] unfinished draft\nsecond line');
++  const pending = mainPending.replace(/bypass permissions on[^\n]*/u, 'bypass permissions on · 2 shells · ⧉ index · ↓ to manage')
++    + '\n  ctrl+g to edit in editor';
++  const h = harness([draft, draft, mainBefore, pending, mainQueued]);
++  h.ports.paste = async text => {
++    assert.equal(h.captures(), 3, 'Wait until the owner releases the draft');
++    assert.equal(h.enters(), 0, 'Never submit the owner draft');
++    h.pasted.push(text);
++  };
++  assert.deepEqual(await deliverCheckedMessage(h.ports, mainMessage), { accepted: true });
++  assert.deepEqual(h.pasted, [mainMessage]);
++  assert.equal(h.enters(), 0);
++});
++
++test('changed main footer does not authorize submitting a foreign wrapped message', async () => {
++  const pending = inlinePending(mainBefore, '[owner] unfinished draft\nsecond line')
++    .replace(/bypass permissions on[^\n]*/u, 'bypass permissions on · 2 shells · ⧉ index')
++    + '\n  ctrl+g to edit in editor';
++  const h = harness([mainBefore, pending]);
++  assert.deepEqual(await deliverCheckedMessage(h.ports, mainMessage), { accepted: false, reason: 'Recipient composer contains unrelated input' });
++  assert.equal(h.enters(), 0);
++});
++
++test('main observes an incomplete composer redraw until the queue confirms acceptance', async () => {
++  const redraw = inlinePending(mainBefore, mainMessage.slice(0, 140));
++  const h = harness([mainBefore, redraw, mainQueued]);
++  assert.deepEqual(await deliverCheckedMessage(h.ports, mainMessage), { accepted: true });
++  assert.deepEqual(h.pasted, [mainMessage], 'Never reinsert a message during redraw');
++  assert.equal(h.enters(), 0, 'Never submit the incomplete frame');
++});
++
++test('main keeps a horizontal divider inside the wrapped message body', async () => {
++  const message = '[sender] first line\n──────────\nlast line';
++  const pending = inlinePending(mainBefore, message) + '\n  ctrl+g to edit in editor';
++  const h = harness([mainBefore, pending, pending, pending, mainQueued]);
++  assert.deepEqual(await deliverCheckedMessage(h.ports, message), { accepted: true });
++  assert.deepEqual(h.pasted, [message]);
++  assert.equal(h.enters(), 1, 'Retry Enter only for the complete owned message');
++});
++
+ test('busy main accepts its own multi-line raf event while it is still in the composer', async () => {
+   const text = '[raf] raf event: agent.succeeded\nAgent: worker-1\nResult: succeeded\nItems: change:1.1\nReport: /tmp/report.json\nAnswer: Done';
+   const h = harness([mainBefore, inlinePending(mainBefore, text), mainQueued], false);

@@ -1,0 +1,14 @@
+Mon Nov  9 02:50:36 PM UTC 2026
+== 4124685
+    PID    PPID ELAPSED STAT WCHAN                     COMMAND
+4124685 4124648    1084 Rl   -                         /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts test run --project etchly --phase implement --group adopt-ub-mode-quality-gates/library-boot-contract --quality-request /ho
+starttime(ticks)=157743424
+13G	/proc/4124685/cwd/
+/srv/dev/work/orchestrator/etchly-develop
+== 4140515
+    PID    PPID ELAPSED STAT WCHAN                     COMMAND
+4140515 4127196     300 Ssl  ep_poll                   node /srv/dev/work/orchestrator/raf-main-a/scripts/test-run-vitest.ts
+starttime(ticks)=157822662
+4140522
+526M	/proc/4140515/cwd/
+/srv/dev/work/orchestrator/dash-develop/worker

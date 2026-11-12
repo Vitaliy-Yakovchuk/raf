@@ -27,24 +27,27 @@ test('production public API: required scalar and multi-value parameters preserve
     text: 'Перевірити довідку CLI', at: '2026-10-21T12:00:00Z',
     'event-id': 'qa-smoke', 'event-action': 'activate',
     reason: 'Перевірку завершено', 'created-for': 'qa-smoke',
-    file: '/synthetic/qa-secrets-source.json',
+    file: '/synthetic/qa-secrets-source.json', group: 'qa/smoke',
+    files: 'test/cli-qa.test.ts', only: 'test/cli-qa.test.ts::smoke',
+    qualityRequest: '/synthetic/qa-quality-request.json', name: 'QA_SMOKE', source: '-',
   };
   for (const command of production.commands.filter(c => c.parameters.length)) {
     const required = command.parameters.filter(p => p.required);
     if (required.length) assert.equal(JSON.parse((await execute(command.path, production, handlers)).stderr).code, 'MISSING_REQUIRED');
     const inputs = command.parameters.map(p => {
+      if (p.type === 'boolean') return { parameter: p, value: true };
       const value = p.values
         ? p.values.find(v => !(command.handlerName === 'agent run' && p.name === 'type' && v.launchableByRaf === false))?.id
         : freeText[p.name];
       assert.equal(typeof value, 'string', `Missing valid smoke input: ${command.handlerName} ${p.option}`);
       return { parameter: p, value: value! };
     });
-    const args = inputs.flatMap(({ parameter, value }) => [parameter.option, value]);
+    const args = inputs.flatMap(({ parameter, value }) => parameter.type === 'boolean' ? [parameter.option] : [parameter.option, String(value)]);
     const result = await execute([...command.path, ...args], production, handlers);
     assert.equal(result.exitCode, 0, result.stderr);
     for (const { parameter, value } of inputs) assert.deepEqual(JSON.parse(result.stdout)[parameter.name], parameter.multiple ? [value] : value);
     if (command.handlerName === 'agent run') {
-      const blockedArgs = inputs.flatMap(({ parameter, value }) => [parameter.option, parameter.name === 'type' ? 'main' : value]);
+      const blockedArgs = inputs.flatMap(({ parameter, value }) => parameter.type === 'boolean' ? [parameter.option] : [parameter.option, parameter.name === 'type' ? 'main' : String(value)]);
       const blocked = await execute([...command.path, ...blockedArgs], production, handlers);
       assert.equal(blocked.exitCode, 1);
       assert.equal(JSON.parse(blocked.stderr).code, 'TYPE_NOT_LAUNCHABLE');
@@ -54,7 +57,7 @@ test('production public API: required scalar and multi-value parameters preserve
 
 function fixture(defaultType: string) {
   const data = { agentTypes: [{ id: 'main', launchableByRaf: false }, { id: 'qa-worker', launchableByRaf: true }], commands: [{ path: ['agent', 'run'], parameters: [{ name: 'type', option: '--type', required: true, default: defaultType }], valueSources: { type: 'raf-constants.json#/agentTypes' } }] };
-  return compileCatalog(data, {}, ['agent run']);
+  return compileCatalog({ ...data, reportStatuses: constants.reportStatuses }, {}, ['agent run']);
 }
 
 test('default type cannot bypass the same launchability restriction as explicit type', async () => {
@@ -83,4 +86,17 @@ test('handler failures and unknown arguments never echo secrets or private promp
     assert.ok(!result.stderr.includes(secret));
     assert.ok(!result.stdout.includes(secret));
   }
+});
+
+test('unexpected handler failures preserve the source code without exposing the error message', async () => {
+  const result = await execute(['agent', 'run'], fixture('qa-worker'), {
+    'agent run': () => { throw Object.assign(new Error('private prompt and token'), { code: 'EACCES' }); },
+  });
+  assert.equal(result.exitCode, 1);
+  assert.equal(result.stdout, '');
+  const diagnostic = JSON.parse(result.stderr);
+  assert.equal(diagnostic.code, 'HANDLER_FAILED');
+  assert.equal(diagnostic.details.sourceCode, 'EACCES');
+  assert.equal(diagnostic.details.found, null);
+  assert.ok(!result.stderr.includes('private prompt and token'));
 });

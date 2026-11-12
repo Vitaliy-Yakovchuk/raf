@@ -1,0 +1,10 @@
+1.1.30: реальний QA message smoke замість живого composer main.
+RED red.json: MESSAGE_NOT_ACCEPTED у verifyHotfixCandidate, рядок 240.
+Перший timeout: тест надсилав probe від main і чекав composer; замінено на capture-pane, що підтверджує owner draft. Це не RED.
+Другий timeout: helper читав raf.json з sealed registry directory, де є лише test-runs.json. Виправлено джерело raf.json; помилка pane тепер повертається readiness-файлом. Це не GREEN.
+GREEN green.json: 12 passed, cleanup complete, unknown/unexecuted/knownRed порожні; group complete, timeoutCount=2 збережено.
+verifyHotfixCandidate: єдина змінена gate specification — agent-message; порядок, fingerprint та fail-closed решти gates збережено.
+scripts/hotfix-message-smoke.ts recipient: явні ready/paste/Enter/receipt кроки; запис received перед показом прийняття. Немає нових лімітів чи таймаутів.
+smoke: окремі HOME і tmux socket, main attach через production CLI, підписаний agent message через справжні runtime.handlers, перевірка receiptId й точного отриманого тексту. finally закриває watcher, власний tmux server і власний QA HOME. Живий main не є адресатом.
+Читабельність: область — повні recipient/smoke та verifyHotfixCandidate, новий busy-composer test і змінені два activation tests. Базова ревізія — workspace.json; перевірена — власні правки з SHA256 у ньому. Явні аргументи home/ready/received і message; альтернативи — готовність/помилка attach та успіх/відмова доставки; зміни стану локалізовано у recipient. Поведінку підтверджують real CLI/SQLite/tmux тести й failure gates. Production не активовано.
+Синтетичний QA composer підтверджує native-доставку; provider API не викликається. Решта обов’язкових gates перевіряється чинним механізмом.

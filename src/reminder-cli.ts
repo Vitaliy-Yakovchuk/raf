@@ -4,6 +4,7 @@ import { gitAllowed } from './git.ts';
 import { pruneArchivedTestGroups } from './prune-archived-test-groups.ts';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
+import type { ReminderDeliveryAttempt } from './reminder-delivery-diagnostics.ts';
 import type { Handler } from './cli.ts';
 import type { StateStore, DeliveryClaimOwner } from './state-store.ts';
 import { reminderDeliveryKey, retryStateOperation } from './state-store.ts';
@@ -33,6 +34,7 @@ export interface CommandStatePorts {
   catalog: EventCatalog;
   validateResourceQueueId?: (id: string) => Promise<boolean>;
   deliver: (request: MessageRequest, sender: VerifiedSender) => Promise<DeliveryReceipt>;
+  deliveryReady?: (request: MessageRequest) => Promise<boolean>;
 }
 
 export interface CommandSettleReport {
@@ -211,7 +213,7 @@ function applyPendingFacts(ports: CommandStatePorts, at: string): void {
   const kinds = new Set(ports.catalog.events.map(event => event.id));
   const applicable = (fact: { event: { kind: string; id: string } }) => kinds.has(fact.event.kind) && validateEventId(ports.catalog, fact.event.kind, fact.event.id);
   for (let pass = 0; pass < 32; pass++) {
-    const keys = ports.store.eventRepository.transaction(tx => tx.listPending().filter(applicable).map(fact => fact.key));
+    const keys = ports.store.eventRepository.transaction(tx => tx.listPending().filter(applicable).map(fact => fact.key), 'read');
     let applied = 0;
     for (const key of keys) {
       const done = ports.store.eventRepository.transaction(tx => {
@@ -227,37 +229,68 @@ function applyPendingFacts(ports: CommandStatePorts, at: string): void {
   }
 }
 
+async function deliverClaimedReminder(
+  ports: CommandStatePorts,
+  claimed: { reminder: Reminder; key: string },
+  token: string,
+  clock: () => string,
+): Promise<DeliveryReceipt> {
+  const attempt: ReminderDeliveryAttempt = {
+    id: randomUUID(), reminderId: claimed.reminder.id, pid: process.pid, startedAt: clock(),
+    completedAt: null, accepted: null, reason: null, receiptId: null, markWritten: false, transport: null,
+  };
+  const persistDiagnosticIfAvailable = () => {
+    try { ports.store.reminderDeliveries.recordAttempt(attempt); } catch { return; }
+  };
+  persistDiagnosticIfAvailable();
+  try {
+    const receipt = await send(ports, {
+      to: claimed.reminder.assignedTo, text: reminderDeliveryText(claimed.reminder),
+      observeDelivery: observation => { attempt.transport = observation; persistDiagnosticIfAvailable(); },
+    });
+    attempt.accepted = receipt.accepted;
+    if (receipt.accepted) {
+      attempt.receiptId = receipt.receiptId;
+      attempt.markWritten = ports.store.reminderDeliveries.confirm({
+        reminderId: claimed.reminder.id, key: claimed.key, receiptId: receipt.receiptId, deliveredAt: clock(),
+      }, token);
+    } else {
+      attempt.reason = receipt.reason;
+      ports.store.reminderDeliveries.release(claimed.reminder.id, token);
+    }
+    return receipt;
+  } catch (error) {
+    attempt.reason = error instanceof Error ? error.message : String(error);
+    throw error;
+  } finally {
+    attempt.completedAt = clock();
+    persistDiagnosticIfAvailable();
+  }
+}
+
 export async function settleCommandState(ports: CommandStatePorts): Promise<CommandSettleReport> {
   const report: CommandSettleReport = { activated: [], delivered: [], undelivered: [], notices: [], pruned: [] };
   const clock = isoClock(ports);
   if (ports.orchestratorRoot) {
-    const home = ports.homeDirectory;
-    const trackBugs = !!home && home !== process.env.RAF_QA_HOME;
-    const bugs = trackBugs ? await import('./close-archived-change-bugs-production.ts') : undefined;
-    const closer = bugs && home ? bugs.openArchivedBugCloser(ports.orchestratorRoot, home) : undefined;
-    try {
-      await settleArchiveEvents(ports.store, ports.orchestratorRoot, ports.catalog, closer ? { closeBugs: changeId => closer.close(changeId) } : undefined);
-    } catch (error) { process.emitWarning(String(error)); }
-    finally { closer?.finish(); }
-    if (gitAllowed()) {
-      try { await pruneArchivedTestGroups(ports.orchestratorRoot); }
-      catch (error) { process.emitWarning(String(error)); }
-    }
-    if (bugs && home) {
-      try { await bugs.closeArchivedBugsForHome(ports.orchestratorRoot, home); }
-      catch (error) { process.emitWarning(error instanceof Error ? error.message : String(error)); }
-    }
+    try { await settleArchiveEvents(ports.store, ports.orchestratorRoot, ports.catalog); }
+    catch (error) { process.emitWarning(String(error)); }
     try { await runtimeHealthSummary(ports.store, ports.orchestratorRoot, () => deliverHealthSummaries(ports)).settle(); }
     catch (error) { process.emitWarning(String(error)); }
   }
-  await settleResultNotices(ports);
+  const readiness = new Map<string, Promise<boolean>>();
+  const ready = (request: MessageRequest) => {
+    const key = JSON.stringify([request.to, request.runId ?? null]);
+    if (!readiness.has(key)) readiness.set(key, ports.deliveryReady?.(request) ?? Promise.resolve(true));
+    return readiness.get(key)!;
+  };
+  await settleResultNotices({ ...ports, deliveryReady: ready });
   const reminders = reminderService(ports);
   report.activated.push(...reminders.activateDue().map(reminder => reminder.id));
   applyPendingFacts(ports, clock());
   report.pruned.push(...reminders.pruneClosed());
   let owner: DeliveryClaimOwner | undefined;
   const claimOwner = () => owner ??= { token: randomUUID(), pid: process.pid, processStart: processStart(process.pid) };
-  const active = (address: string) => ports.store.reminderRepository.transaction(tx => tx.session(address)?.active === true);
+  const active = (address: string) => ports.store.reminderRepository.transaction(tx => tx.session(address)?.active === true, 'read');
   for (const reminder of reminders.list().filter(item => item.state === 'active')) {
     const key = reminderDeliveryKey(reminder);
     if (ports.store.reminderDeliveries.get(reminder.id)?.key === key) continue;
@@ -265,18 +298,39 @@ export async function settleCommandState(ports: CommandStatePorts): Promise<Comm
       report.undelivered.push({ id: reminder.id, reason: `Recipient session is not active: ${reminder.assignedTo}` });
       continue;
     }
+    if (!await ready({ to: reminder.assignedTo, text: reminderDeliveryText(reminder) })) {
+      report.undelivered.push({ id: reminder.id, reason: 'Message delivery failed: Recipient has no recognized empty agent composer' });
+      continue;
+    }
     const claimed = ports.store.reminderDeliveries.claim(reminder.id, claimOwner(), clock(), ownerAlive);
     if (!claimed) continue;
-    const receipt = await send(ports, { to: claimed.reminder.assignedTo, text: reminderDeliveryText(claimed.reminder) });
+    const receipt = await deliverClaimedReminder(ports, claimed, owner!.token, clock);
     if (receipt.accepted) {
-      ports.store.reminderDeliveries.confirm({ reminderId: reminder.id, key: claimed.key, receiptId: receipt.receiptId, deliveredAt: clock() }, owner!.token);
       report.delivered.push(reminder.id);
     } else {
-      ports.store.reminderDeliveries.release(reminder.id, owner!.token);
       report.undelivered.push({ id: reminder.id, reason: receipt.reason });
     }
   }
   return report;
+}
+
+export async function closeArchivedBugsAfterWorkerSession(root: string, homeDirectory: string | undefined): Promise<void> {
+  if (!homeDirectory || homeDirectory === process.env.RAF_QA_HOME) return;
+  try {
+    const bugs = await import('./close-archived-change-bugs-production.ts');
+    await bugs.closeArchivedBugsForHome(root, homeDirectory);
+  } catch (error) {
+    process.emitWarning(error instanceof Error ? error.message : String(error));
+  }
+}
+
+export async function pruneArchivedGroupsAfterWorkerSession(root: string): Promise<void> {
+  if (!gitAllowed()) return;
+  try {
+    await pruneArchivedTestGroups(root);
+  } catch (error) {
+    process.emitWarning(String(error));
+  }
 }
 
 const resultAlreadyPasted = [
@@ -299,31 +353,93 @@ function finishedNotice(store: StateStore, notice: ResultNotice): boolean {
   return (session?.state ?? notice.source.state) === 'finished';
 }
 
-export async function settleResultNotices(ports: Pick<CommandStatePorts, 'store' | 'now' | 'deliver'>): Promise<void> {
+export async function settleResultNotices(ports: Pick<CommandStatePorts, 'store' | 'now' | 'deliver' | 'deliveryReady'>): Promise<void> {
   let owner: DeliveryClaimOwner | undefined;
+  const readiness = new Map<string, Promise<boolean>>();
   const claimOwner = () => owner ??= { token: randomUUID(), pid: process.pid, processStart: processStart(process.pid) };
   for (const notice of ports.store.resultNotices.list().filter(row => row.state === 'pending')) {
+    if (ports.deliveryReady && notice.lastError?.endsWith('Recipient has no recognized empty agent composer')) {
+      const key = JSON.stringify([notice.recipient, notice.recipientRunId]);
+      if (!readiness.has(key)) readiness.set(key, ports.deliveryReady({ to: notice.recipient, ...(notice.recipientRunId ? { runId: notice.recipientRunId } : {}), text: notice.text }));
+      if (!await readiness.get(key)) continue;
+    }
+    const inactive = `Recipient session is not active: ${notice.recipient} (${notice.recipientRunId ?? 'unresolved run'})`;
+    if (notice.lastError === inactive) {
+      const eligible = ports.store.sessionRepository.transaction(tx => {
+        let recipient: SessionRecord | undefined;
+        if (notice.recipientRunId !== null) recipient = tx.getSession(notice.recipientRunId);
+        else if (!notice.id.startsWith(`${notice.runId}:report-rejected:`)) {
+          recipient = tx.findRunningSession ? tx.findRunningSession(notice.recipient)
+            : (tx.listActiveSessions?.() ?? tx.listSessions()).find(row => row.addressId === notice.recipient && row.state === 'running');
+        }
+        return recipient?.addressId === notice.recipient && recipient.state;
+      }, 'read');
+      if ((!eligible && notice.recipientRunId === null) || eligible === 'reserved') continue;
+    }
     if (resultNoticeAlreadyPasted(notice) && finishedNotice(ports.store, notice)) {
       const recipient = ports.store.sessionRepository.transaction(tx => tx.getSession(notice.recipientRunId ?? ''), 'read');
       if (notice.recipientRunId === null || recipient?.addressId === notice.recipient && (recipient.state === 'running' || recipient.state === 'reserved')) continue;
     }
-    const claimed = ports.store.resultNotices.claim(notice.id, claimOwner(), new Date(ports.now()).toISOString(), ownerAlive);
-    if (!claimed) continue;
+    const pending = ports.store.sessionRepository.transaction(() => {
+      const claimed = ports.store.resultNotices.claim(notice.id, claimOwner(), new Date(ports.now()).toISOString(), ownerAlive);
+      if (!claimed) return undefined;
+      try {
+        const target = ports.store.sessionRepository.transaction(tx => {
+          const row = claimed.recipientRunId === null ? undefined : tx.getSession(claimed.recipientRunId);
+          return row?.runId === claimed.recipientRunId && row.addressId === claimed.recipient && row.state === 'running' ? row : undefined;
+        }, 'read');
+        if (!target) throw new Error(`Recipient session is not active: ${claimed.recipient} (${claimed.recipientRunId ?? 'unresolved run'})`);
+        return { claimed, target };
+      } catch (failure) {
+        ports.store.resultNotices.complete(notice.id, owner!.token, failure instanceof Error ? failure.message : String(failure));
+        return undefined;
+      }
+    });
+    if (!pending) continue;
     let error: string | null = null;
     try {
-      const target = ports.store.sessionRepository.transaction(tx => (tx.listActiveSessions?.() ?? tx.listSessions()).find(row => row.addressId === claimed.recipient &&
-        row.runId === claimed.recipientRunId && row.state === 'running'), 'read');
-      if (!target) throw new Error(`Recipient session is not active: ${claimed.recipient} (${claimed.recipientRunId ?? 'unresolved run'})`);
-      const receipt = await send(ports, { to: claimed.recipient, runId: target.runId, text: claimed.text });
+      const receipt = await send(ports, { to: pending.claimed.recipient, runId: pending.target.runId, text: pending.claimed.text });
       if (!receipt.accepted) error = receipt.reason;
     } catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
     ports.store.resultNotices.complete(notice.id, owner!.token, error);
   }
 }
 
+export function inactiveRecipientNotice(notice: Pick<ResultNotice, 'state' | 'lastError'>): boolean {
+  if (notice.state === 'undelivered') return true;
+  const error = notice.lastError ?? '';
+  return notice.state === 'pending' && error.startsWith('Recipient session is not active:');
+}
+
+export function retainedFinishedSession(store: StateStore, id: string): SessionRecord | undefined {
+  const storedRunIds = store.sessionRepository.transaction(tx => tx.listSessions().map(row => row.runId), 'read');
+  const stored = new Set(storedRunIds);
+  const blocking = store.resultNotices.list().filter(notice => inactiveRecipientNotice(notice) && !stored.has(notice.runId));
+  const sameRun = blocking.filter(notice => notice.runId === id || notice.source.runId === id);
+  const sameAddress = blocking.filter(notice => notice.source.addressId === id);
+  const matches = sameRun.length > 0 ? sameRun : sameAddress;
+  const newest = matches.sort((left, right) => {
+    const byTime = (right.source.finishedAt ?? '').localeCompare(left.source.finishedAt ?? '');
+    if (byTime !== 0) return byTime;
+    return right.runId.localeCompare(left.runId);
+  })[0];
+  if (!newest) return undefined;
+  return { ...newest.source, state: 'finished' };
+}
+
+export function dismissInactiveRecipientNotices(store: StateStore, runId: string): void {
+  const ids = store.resultNotices.list()
+    .filter(notice => notice.runId === runId && inactiveRecipientNotice(notice))
+    .map(notice => notice.id);
+  if (ids.length === 0) return;
+  store.resultNotices.delete(ids);
+}
+
 export function resultNoticeViews(store: StateStore, sessions: readonly SessionRecord[]): PsSessionView[] {
   const notices = store.resultNotices.list();
-  const stored = store.sessionRepository.transaction(tx => tx.listSessions(), 'read');
+  const noticeRunIds = [...new Set(notices.filter(notice => notice.state !== 'delivered').map(notice => notice.runId))];
+  const stored = noticeRunIds.length === 0 ? [] : store.sessionRepository.transaction(tx =>
+    tx.listSessionsByRunIds?.(noticeRunIds) ?? tx.listSessions().filter(row => noticeRunIds.includes(row.runId)), 'read');
   const hidden = new Set(notices.filter(notice => notice.state === 'pending' && resultNoticeAlreadyPasted(notice) && (stored.find(row => row.runId === notice.runId)?.state ?? notice.source.state) === 'finished').map(notice => notice.runId));
   const rows = [...sessions];
   const pending = new Set(notices.filter(notice => notice.state !== 'delivered' && !hidden.has(notice.runId)).map(notice => notice.runId));
@@ -349,7 +465,9 @@ async function deliverHealthSummaries(ports: CommandStatePorts): Promise<void> {
   if (![budget.transitionMs, budget.pollMs].every(value => Number.isFinite(value) && value > 0)) throw new Error('Invalid conf/raf.json#/state/contention');
   let owner: DeliveryClaimOwner | undefined;
   const claimOwner = () => owner ??= { token: randomUUID(), pid: process.pid, processStart: processStart(process.pid) };
-  const facts = ports.store.sessionRepository.transaction(tx => tx.listPending().filter(intent => intent.event === 'raf.health-summary'), 'read');
+  const facts = ports.store.sessionRepository.transaction(tx => tx.listPending().filter(intent => intent.event === 'raf.health-summary'
+    && !(intent.payload as { mainDelivered?: boolean; mainDelivery?: unknown })?.mainDelivered
+    && !(intent.payload as { mainDelivery?: unknown })?.mainDelivery), 'read');
   for (const fact of facts) {
     const claimed = ports.store.healthSummary.claim(fact.id, claimOwner(), new Date(ports.now()).toISOString(), ownerAlive);
     if (!claimed) continue;

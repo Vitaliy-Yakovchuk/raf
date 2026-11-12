@@ -1,0 +1,64 @@
+{
+  "reviewedHead": "8a1424c78e4bb27d1ee6ae97baa6022fa29721c8",
+  "activatedHeadSource": "main message in this session",
+  "livePs": {
+    "startedAt": "2026-11-11T07:26:53.401Z",
+    "elapsedMs": 1375,
+    "chunk_id": "e62c76",
+    "wall_time_seconds": 0.165600644,
+    "exit_code": 0,
+    "original_token_count": 1533,
+    "output": "[{\"runId\":\"b09cec83-8f8b-4a94-bd02-ee076c7ccfcc\",\"addressId\":\"main\",\"revision\":100324,\"state\":\"running\",\"activity\":{\"type\":\"main\",\"project\":\"orchestrator\",\"features\":[],\"phase\":\"main\",\"cwd\":\"/srv/dev/work/orchestrator/raf-main\"},\"process\":{\"pid\":15315,\"startedAt\":\"2026-10-22T08:25:34.000Z\",\"runner\":\"main\",\"runnerSessionId\":\"%0\",\"tmuxSession\":\"main\",\"evidence\":{\"tmuxSocket\":\"/tmp/tmux-1000/default\",\"tmuxPane\":\"%0\",\"machineId\":\"05edcea976d34e69b22f660519c11f6f\",\"bootId\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\"}},\"observation\":{\"state\":\"alive\",\"observedAt\":\"2026-11-11T07:26:53.959Z\",\"identity\":{\"pid\":15315,\"startedAt\":\"2026-10-22T08:25:34.000Z\",\"runner\":\"main\",\"runnerSessionId\":\"%0\",\"tmuxSession\":\"main\",\"evidence\":{\"tmuxSocket\":\"/tmp/tmux-1000/default\",\"tmuxPane\":\"%0\",\"machineId\":\"05edcea976d34e69b22f660519c11f6f\",\"bootId\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\"}}}},{\"runId\":\"fc5c7e79-be07-4c06-be42-0c92a42575a2\",\"addressId\":\"erb-3-2-close\",\"revision\":31,\"state\":\"running\",\"activity\":{\"type\":\"implement\",\"project\":\"etchly\",\"features\":[],\"phase\":\"implement\",\"cwd\":\"/srv/dev/work/orchestrator/etchly-develop\"},\"process\":{\"pid\":2039654,\"startedAt\":\"2026-11-11T05:12:30.000Z\",\"runner\":\"codex\",\"runnerSessionId\":\"01a1c905-a66e-7d40-82a8-83a3a68cb99a\",\"tmuxSession\":\"5e1e7538-d8a7-4c36-a4e3-f91220458859\",\"evidence\":{\"runId\":\"fc5c7e79-be07-4c06-be42-0c92a42575a2\",\"tmuxPane\":\"%3512\",\"cwd\":\"/srv/dev/work/orchestrator/etchly-develop\",\"executable\":\"/home/dev/.local/bin/codex\",\"machineId\":\"05edcea976d34e69b22f660519c11f6f\",\"bootId\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\",\"tmuxSocket\":\"/home/dev/.raf/tmp/tmux/server.sock\"}},\"observation\":{\"state\":\"alive\",\"observedAt\":\"2026-11-11T07:26:53.959Z\",\"identity\":{\"pid\":2039654,\"startedAt\":\"2026-11-11T05:12:30.000Z\",\"runner\":\"codex\",\"runnerSessionId\":\"01a1c905-a66e-7d40-82a8-83a3a68cb99a\",\"tmuxSession\":\"5e1e7538-d8a7-4c36-a4e3-f91220458859\",\"evidence\":{\"runId\":\"fc5c7e79-be07-4c06-be42-0c92a42575a2\",\"tmuxPane\":\"%3512\",\"cwd\":\"/srv/dev/work/orchestrator/etchly-develop\",\"executable\":\"/home/dev/.local/bin/codex\",\"machineId\":\"05edcea976d34e69b22f660519c11f6f\",\"bootId\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\",\"tmuxSocket\":\"/home/dev/.raf/tmp/tmux/server.sock\"}}}},{\"runId\":\"1f3a5709-8dd8-4c0a-b2df-615e65f0f610\",\"addressId\":\"erb-3-2-5-20\",\"revision\":12,\"state\":\"running\",\"activity\":{\"type\":\"implement\",\"project\":\"etchly\",\"features\":[],\"phase\":\"implement\",\"cwd\":\"/srv/dev/work/orchestrator/etchly-develop\"},\"process\":{\"pid\":2080890,\"startedAt\":\"2026-11-11T06:24:55.000Z\",\"runner\":\"codex\",\"runnerSessionId\":\"01a1c947-f411-7232-b624-284c398b0d26\",\"tmuxSession\":\"6a088aeb-4347-41db-95c9-e5560bbecc1c\",\"evidence\":{\"runId\":\"1f3a5709-8dd8-4c0a-b2df-615e65f0f610\",\"tmuxPane\":\"%3520\",\"cwd\":\"/srv/dev/work/orchestrator/etchly-develop\",\"executable\":\"/home/dev/.local/bin/codex\",\"machineId\":\"05edcea976d34e69b22f660519c11f6f\",\"bootId\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\",\"tmuxSocket\":\"/home/dev/.raf/tmp/tmux/server.sock\"}},\"observation\":{\"state\":\"alive\",\"observedAt\":\"2026-11-11T07:26:53.959Z\",\"identity\":{\"pid\":2080890,\"startedAt\":\"2026-11-11T06:24:55.000Z\",\"runner\":\"codex\",\"runnerSessionId\":\"01a1c947-f411-7232-b624-284c398b0d26\",\"tmuxSession\":\"6a088aeb-4347-41db-95c9-e5560bbecc1c\",\"evidence\":{\"runId\":\"1f3a5709-8dd8-4c0a-b2df-615e65f0f610\",\"tmuxPane\":\"%3520\",\"cwd\":\"/srv/dev/work/orchestrator/etchly-develop\",\"executable\":\"/home/dev/.local/bin/codex\",\"machineId\":\"05edcea976d34e69b22f660519c11f6f\",\"bootId\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\",\"tmuxSocket\":\"/home/dev/.raf/tmp/tmux/server.sock\"}}}},{\"runId\":\"08817fa4-449d-4134-844a-226584f5044b\",\"addressId\":\"frcl-1-1\",\"revision\":6,\"state\":\"running\",\"activity\":{\"type\":\"hotfix\",\"project\":\"raf\",\"features\":[],\"phase\":\"hotfix\",\"cwd\":\"/srv/dev/work/orchestrator/raf-hotfix\"},\"process\":{\"pid\":2095267,\"startedAt\":\"2026-11-11T07:25:29.000Z\",\"runner\":\"codex\",\"runnerSessionId\":\"01a1c97f-64b9-7cd2-af9a-be5873683f2f\",\"tmuxSession\":\"0f292ef7-bb1d-4964-b3a6-b692038f9a34\",\"evidence\":{\"runId\":\"08817fa4-449d-4134-844a-226584f5044b\",\"tmuxPane\":\"%3521\",\"cwd\":\"/srv/dev/work/orchestrator/raf-hotfix\",\"executable\":\"/home/dev/.local/bin/codex\",\"machineId\":\"05edcea976d34e69b22f660519c11f6f\",\"bootId\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\",\"tmuxSocket\":\"/home/dev/.raf/tmp/tmux/server.sock\"}},\"observation\":{\"state\":\"alive\",\"observedAt\":\"2026-11-11T07:26:53.959Z\",\"identity\":{\"pid\":2095267,\"startedAt\":\"2026-11-11T07:25:29.000Z\",\"runner\":\"codex\",\"runnerSessionId\":\"01a1c97f-64b9-7cd2-af9a-be5873683f2f\",\"tmuxSession\":\"0f292ef7-bb1d-4964-b3a6-b692038f9a34\",\"evidence\":{\"runId\":\"08817fa4-449d-4134-844a-226584f5044b\",\"tmuxPane\":\"%3521\",\"cwd\":\"/srv/dev/work/orchestrator/raf-hotfix\",\"executable\":\"/home/dev/.local/bin/codex\",\"machineId\":\"05edcea976d34e69b22f660519c11f6f\",\"bootId\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\",\"tmuxSocket\":\"/home/dev/.raf/tmp/tmux/server.sock\"}}}},{\"runId\":\"afe65b09-660c-4799-8112-269f6b170ee5\",\"addressId\":\"cbabs-1-1\",\"revision\":5,\"state\":\"running\",\"activity\":{\"type\":\"spec\",\"project\":\"orchestrator\",\"features\":[],\"phase\":\"spec\",\"cwd\":\"/srv/dev/work/orchestrator\"},\"process\":{\"pid\":2096270,\"startedAt\":\"2026-11-11T07:26:10.000Z\",\"runner\":\"codex\",\"runnerSessionId\":\"01a1c980-03d3-7a81-99e6-b2193c023060\",\"tmuxSession\":\"ae7f6346-7313-4eea-abbf-e315eb17d8f9\",\"evidence\":{\"runId\":\"afe65b09-660c-4799-8112-269f6b170ee5\",\"tmuxPane\":\"%3522\",\"cwd\":\"/srv/dev/work/orchestrator\",\"executable\":\"/home/dev/.local/bin/codex\",\"machineId\":\"05edcea976d34e69b22f660519c11f6f\",\"bootId\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\",\"tmuxSocket\":\"/home/dev/.raf/tmp/tmux/server.sock\"}},\"observation\":{\"state\":\"alive\",\"observedAt\":\"2026-11-11T07:26:53.959Z\",\"identity\":{\"pid\":2096270,\"startedAt\":\"2026-11-11T07:26:10.000Z\",\"runner\":\"codex\",\"runnerSessionId\":\"01a1c980-03d3-7a81-99e6-b2193c023060\",\"tmuxSession\":\"ae7f6346-7313-4eea-abbf-e315eb17d8f9\",\"evidence\":{\"runId\":\"afe65b09-660c-4799-8112-269f6b170ee5\",\"tmuxPane\":\"%3522\",\"cwd\":\"/srv/dev/work/orchestrator\",\"executable\":\"/home/dev/.local/bin/codex\",\"machineId\":\"05edcea976d34e69b22f660519c11f6f\",\"bootId\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\",\"tmuxSocket\":\"/home/dev/.raf/tmp/tmux/server.sock\"}}}}]\n"
+  },
+  "sandboxReminderAttempt": {
+    "measuredAt": "2026-11-11T07:27:00.393Z",
+    "chunk_id": "dc3bb4",
+    "wall_time_seconds": 0.359293354,
+    "exit_code": 1,
+    "original_token_count": 257,
+    "output": "(node:2) Warning: Error: attempt to write a readonly database\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:2) Warning: Error: State store healthCpu.interval failed (SQLite 8): attempt to write a readonly database\n{\"code\":\"TIMING_FAILED\",\"message\":\"Command timing storage failed: State store recordCommandDuration failed (SQLite 8): attempt to write a readonly database\",\"details\":{\"command\":\"reminder list\",\"stage\":\"timing\",\"source\":\"command-timing\",\"sourceCode\":null,\"reason\":\"Command timing storage failed: State store recordCommandDuration failed (SQLite 8): attempt to write a readonly database\",\"received\":null,\"expected\":null,\"found\":null,\"completed\":[],\"pending\":[],\"retrySafe\":false},\"remediation\":[\"Перевірте доступність SQLite; перед повтором перевірте результат основної операції.\",\"raf help reminder list\"]}\n(node:2) Warning: State store healthCpu.transaction failed (SQLite 8): attempt to write a readonly database\n"
+  },
+  "coordination": {
+    "request": {
+      "chunk_id": "cc8107",
+      "wall_time_seconds": 0.1640683,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"670c54c9-fe8e-46c3-8f53-09af2c41f12c\"}\n"
+    },
+    "blockedAttempt": {
+      "chunk_id": "1e2bc1",
+      "wall_time_seconds": 0.173957888,
+      "exit_code": 1,
+      "original_token_count": 157,
+      "output": "{\"code\":\"MESSAGE_NOT_ACCEPTED\",\"message\":\"Message delivery failed: Recipient composer contains unrelated input\",\"details\":{\"command\":\"agent message\",\"stage\":\"message\",\"source\":\"agent-control.transport\",\"sourceCode\":\"MESSAGE_NOT_ACCEPTED\",\"reason\":\"Recipient composer contains unrelated input\",\"received\":\"main\",\"expected\":\"confirmed agent acceptance\",\"found\":null,\"completed\":[],\"pending\":[\"message-acceptance\"],\"retrySafe\":null},\"remediation\":[\"Перевірте фактичне прийняття повідомлення одержувачем перед повторним викликом.\",\"raf help agent message\"]}\n"
+    },
+    "findings": {
+      "chunk_id": "ea15e1",
+      "wall_time_seconds": 0.151813968,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"2914d8c8-62d0-4d94-9318-080a722fe37b\"}\n"
+    }
+  },
+  "mainMeasurements": {
+    "source": "main message in this session; raw timing files not supplied",
+    "reminderList": {
+      "exitCode": 0,
+      "wallMs": [
+        560,
+        350,
+        420,
+        400
+      ],
+      "averageMs": 428.7
+    },
+    "agentRun": {
+      "averageMs": 9836.8,
+      "individualWallTimesProvided": false
+    }
+  },
+  "newTestRuns": [],
+  "status": "failed",
+  "nextAction": "Optimize RAF launch overhead (3335/3275ms >3000ms) and investigate cold reminder list 560ms >500ms; use existing stable live-latency group and test-first for any code change. Main activates and repeats live measurements."
+}

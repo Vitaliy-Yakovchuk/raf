@@ -1,0 +1,12 @@
+{
+  "project": "raf",
+  "unitFilesAdded": [],
+  "group": "fix-raf-runner-model-selection/workspace-trust",
+  "entry": {
+    "profileId": "node",
+    "files": [
+      "test/workspace-trust.test.ts"
+    ]
+  },
+  "state": "written in-place; main commits conf/test-runs.json"
+}

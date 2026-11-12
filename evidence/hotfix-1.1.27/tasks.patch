@@ -1,0 +1,17 @@
+diff --git a/openspec/changes/fix-raf-cli-live-latency/tasks.md b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+index 4f7b482558..7f85ba0654 100644
+--- a/openspec/changes/fix-raf-cli-live-latency/tasks.md
++++ b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+@@ -118,3 +118,12 @@ Main запускає `evidence/hotfix-1.1.24/activate.sh` у фоні зі св
+ ## Перевірка 1.1.26
+ 
+ Стабільна unit-група `fix-raf-cli-live-latency/queued-admission`. Первинний RED: `raf test run --project raf --phase red --group fix-raf-cli-live-latency/queued-admission --files test/queued-test-orphan-admission.test.ts`. GREEN: `raf test run --project raf --phase hotfix --group fix-raf-cli-live-latency/queued-admission` (регресія orphan claim, disk accounting і host tick черги).
++
++## Перевірка 1.1.27
++
++Група `fix-raf-cli-live-latency/runner-admission`; RED перед виправленням:
++`node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/runner-admission --files test/hotfix-activation-wait.test.ts test/queued-test-disk-estimates.test.ts`.
++GREEN: та сама група з `--phase hotfix` без `--files` (включно з main-slot-busy та test-run-admission-z465).
++Уточнення main у сесії frcl-1-1-27: (a) повтор MAIN_SLOT_BUSY з повторною валідацією, збереженням A/B/pin; (b) ordinary queued профілі — estimate 2GiB, clone/quality лишаються 10GiB+, floor/RAM незмінні. peakDiskBytes=null не є виміряним нулем.
++
++Фактично: RED `cd13d437-801e-439e-a47d-bd3f6acc8fdf` — 6 assertion failures; GREEN `03856710-0a14-45f5-9f00-b18700d16708` — 20 passed, CLI/child 0, cleanup complete, timedOut=false, knownRed/unexecuted/unknown=[], groupState=complete. Повні результати та оцінки — `raf-hotfix/evidence/hotfix-1.1.27/README.md`. Live activation і повтор admission після конфігурації виконує main; фікстура не є живим прогоном.

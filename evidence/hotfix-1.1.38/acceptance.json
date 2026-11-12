@@ -1,0 +1,236 @@
+{
+  "assignment": "fix-raf-cli-live-latency:1.1.38",
+  "status": "succeeded",
+  "audit": {
+    "sources": [
+      "proposal.md Why/What Changes",
+      "tasks.md:1.1.38",
+      "src/production-runtime.ts:945",
+      "src/message-delivery.ts:154"
+    ],
+    "finding": "Existing initial composer/lease waiting is valid. Refusal occurs after insertion, so blindly resending can duplicate an already accepted message. Scope is current and consistent; activation belongs to main."
+  },
+  "implementation": {
+    "addresses": [
+      "src/message-delivery.ts:138 deliverInComposer",
+      "src/message-delivery.ts:166 pendingWrappedMessage",
+      "test/message-delivery-busy-main.test.ts:89-129"
+    ],
+    "changes": [
+      "An unrelated post-paste frame must remain unchanged across the existing poll before refusal. The first incomplete redraw only triggers observation; no additional paste or Enter. Queue or changed empty composer still confirms acceptance. Stable unrelated text still refuses.",
+      "Wrapped body ends at the last visible horizontal composer divider when the baseline has that divider. Footer hints may change without entering the body comparison. Full compact message equality remains required; the fallback footer comparison remains for other layouts.",
+      "Initial draft waiting, delivery lease, identity verification and one confirmed Enter retry remain covered. No timeout, resource cap, retry count or user-visible controls added."
+    ]
+  },
+  "validation": {
+    "group": "fix-raf-cli-live-latency/main-composer-delivery",
+    "files": [
+      "test/message-delivery-busy-main.test.ts",
+      "test/message-delivery-claude-queue.test.ts",
+      "test/message-delivery-draft-z449.test.ts"
+    ],
+    "runs": [
+      {
+        "resultFile": "red-initial-result.json",
+        "runId": "cd680014-e644-47fb-863e-c4f109953a68",
+        "phase": "hotfix",
+        "outcome": "passed",
+        "childExitCode": 0,
+        "passedCount": 26,
+        "knownRed": [],
+        "unexecuted": [],
+        "unknown": [],
+        "cleanup": {
+          "complete": true,
+          "remainingPids": []
+        },
+        "timedOut": false,
+        "groupState": "complete",
+        "nextAction": "complete"
+      },
+      {
+        "resultFile": "red-result.json",
+        "runId": "c89ed77f-47b3-4e50-abef-e351825f7693",
+        "phase": "hotfix",
+        "outcome": "assertions-failed",
+        "childExitCode": 1,
+        "passedCount": 25,
+        "knownRed": [
+          {
+            "file": "test/message-delivery-busy-main.test.ts",
+            "name": "main preserves a foreign draft then accepts its wrapped message when the footer changes"
+          }
+        ],
+        "unexecuted": [],
+        "unknown": [],
+        "cleanup": {
+          "complete": true,
+          "remainingPids": []
+        },
+        "timedOut": false,
+        "groupState": "idle",
+        "nextAction": "implement"
+      },
+      {
+        "resultFile": "green-result.json",
+        "runId": "db7b69f6-df4f-40ad-af16-b25aed031b99",
+        "phase": "hotfix",
+        "outcome": "passed",
+        "childExitCode": 0,
+        "passedCount": 26,
+        "knownRed": [],
+        "unexecuted": [],
+        "unknown": [],
+        "cleanup": {
+          "complete": true,
+          "remainingPids": []
+        },
+        "timedOut": false,
+        "groupState": "complete",
+        "nextAction": "complete"
+      },
+      {
+        "resultFile": "red-redraw-result.json",
+        "runId": "35d7a51b-0403-4b9a-aee6-592b2c07afcc",
+        "phase": "hotfix",
+        "outcome": "assertions-failed",
+        "childExitCode": 1,
+        "passedCount": 26,
+        "knownRed": [
+          {
+            "file": "test/message-delivery-busy-main.test.ts",
+            "name": "main observes an incomplete composer redraw until the queue confirms acceptance"
+          }
+        ],
+        "unexecuted": [],
+        "unknown": [],
+        "cleanup": {
+          "complete": true,
+          "remainingPids": []
+        },
+        "timedOut": false,
+        "groupState": "idle",
+        "nextAction": "implement"
+      },
+      {
+        "resultFile": "green-redraw-result.json",
+        "runId": "dccecd75-8d67-4ccc-815a-14215026c93b",
+        "phase": "hotfix",
+        "outcome": "passed",
+        "childExitCode": 0,
+        "passedCount": 27,
+        "knownRed": [],
+        "unexecuted": [],
+        "unknown": [],
+        "cleanup": {
+          "complete": true,
+          "remainingPids": []
+        },
+        "timedOut": false,
+        "groupState": "complete",
+        "nextAction": "complete"
+      },
+      {
+        "resultFile": "red-divider-initial-result.json",
+        "runId": "ec2120d7-03b5-4c19-b5e2-3194960c135c",
+        "phase": "hotfix",
+        "outcome": "passed",
+        "childExitCode": 0,
+        "passedCount": 28,
+        "knownRed": [],
+        "unexecuted": [],
+        "unknown": [],
+        "cleanup": {
+          "complete": true,
+          "remainingPids": []
+        },
+        "timedOut": false,
+        "groupState": "complete",
+        "nextAction": "complete"
+      },
+      {
+        "resultFile": "red-divider-result.json",
+        "runId": "81c5321f-0317-4545-a3e5-a301fa9a53ef",
+        "phase": "hotfix",
+        "outcome": "assertions-failed",
+        "childExitCode": 1,
+        "passedCount": 27,
+        "knownRed": [
+          {
+            "file": "test/message-delivery-busy-main.test.ts",
+            "name": "main keeps a horizontal divider inside the wrapped message body"
+          }
+        ],
+        "unexecuted": [],
+        "unknown": [],
+        "cleanup": {
+          "complete": true,
+          "remainingPids": []
+        },
+        "timedOut": false,
+        "groupState": "idle",
+        "nextAction": "implement"
+      },
+      {
+        "resultFile": "green-complete-result.json",
+        "runId": "46af6036-8e1e-4e7f-8dfd-f8f847fbe1ae",
+        "phase": "hotfix",
+        "outcome": "passed",
+        "childExitCode": 0,
+        "passedCount": 28,
+        "knownRed": [],
+        "unexecuted": [],
+        "unknown": [],
+        "cleanup": {
+          "complete": true,
+          "remainingPids": []
+        },
+        "timedOut": false,
+        "groupState": "complete",
+        "nextAction": "complete"
+      }
+    ],
+    "isolatedEnvironment": {
+      "HOME": "/tmp/raf-unit-1000/1ee10007bf6d5e71b39d6a2873064a767eeb928e7910599b166a0d60270ff685",
+      "statePath": "/tmp/raf-unit-1000/1ee10007bf6d5e71b39d6a2873064a767eeb928e7910599b166a0d60270ff685/.raf/state.sqlite",
+      "tmpPath": "/tmp/raf-unit-1000/1ee10007bf6d5e71b39d6a2873064a767eeb928e7910599b166a0d60270ff685/.raf/tmp",
+      "TMPDIR": "/srv/dev/work/r-A5HuJN"
+    },
+    "initialExperiments": "First mode-line-only regression passed before production edits. Divider regression with only one intermediate frame also passed under the redraw guard; strengthened to a stable pending frame and a confirmed Enter retry before changing findIndex to findLastIndex. All original and revised TestRunResult files retained.",
+    "output": "All exec outputs were tool-truncated. Immutable full TestRunResult files copied directly from actual RAF result paths. chunks JSON preserves received merged stdout/stderr, observed stderr markers and CLI exit code are separate; discarded tool output is not reconstructed. CLI codes are separate from TestRunResult child exitCode."
+  },
+  "liveObservation": {
+    "transport": "unmodified active main CLI, not candidate activation",
+    "successReceipts": [
+      "coordination.json",
+      "live-diagnostic-message.json",
+      "transient-message.json",
+      "final-handoff.json"
+    ],
+    "refusal": "handoff.json: CLI1 MESSAGE_NOT_ACCEPTED, completed [], pending [message-acceptance], retrySafe null. No blind retry. Next screenshot handoff-refused-screen.txt shows the submitted text in history and an empty composer. Failed exact transition frame was not captured, so its precise visual cause is unproven.",
+    "nativeRedrawFrames": [
+      "transient/000.txt",
+      "transient/001.txt",
+      "transient/002.txt"
+    ],
+    "candidateLiveValidation": "not performed; isolated unit candidate is ready for main activation and postactivation observation"
+  },
+  "readability": {
+    "assignmentBase": "d3abd131e6c477b177d6a1dbd3de7483b32f1585",
+    "workspaceBase": "057588c4840fc7070f1b6b4fd1ade4d377cdb401",
+    "reviewedRevision": "workspaceBase plus own workspace.diff",
+    "ownDiffSha256": "cedf185022e43255c7a30cb8f67a4b751f6a3c15b50d173ee42d6649beb7997d",
+    "finding": "deliverInComposer has one explicit previous-frame state used both for stable refusal and existing Enter confirmation. pendingWrappedMessage computes a named bodyEnd from a visible boundary, with the original fallback retained. Input -> verified recipient -> draft wait -> paste once -> observe -> accepted/refused remains traceable; helper names and local steps carry their meaning. No unrelated responsibility or new shared state. Stable foreign input, lease release, identity loss and single-delivery behavior pass in the same group.",
+    "checks": [
+      "git diff --check: exit 0",
+      "28 unit tests passed, knownRed/unexecuted/unknown empty, cleanup complete, timedOut false"
+    ]
+  },
+  "rootHandoff": {
+    "tasks": "Only verification lines added; all checkboxes unchanged. Exact patch tasks.patch. Root commit refused (root-commit-refusal.json), main must commit.",
+    "registry": "group-registration.json: written in-place, all three files were already registered unitFiles; main commits shared registry.",
+    "delivery": "final-handoff.json accepted=true receipt1886d175-5391-4fa0-9b2c-420c6301896f; earlier refused handoff preserved, no retry.",
+    "archive": "4 unchecked tasks remain; no archive or other assigned item implementation."
+  },
+  "nextAction": "main: commit root verification/registry, accept JSON and activate hotfix under workspace-routing contract"
+}

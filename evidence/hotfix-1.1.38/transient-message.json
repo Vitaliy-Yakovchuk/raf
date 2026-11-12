@@ -1,0 +1,8 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'fix-raf-cli-live-latency:1.1.38: попередній handoff повернув MESSAGE_NOT_ACCEPTED, але фактичний кадр уже містить надісланий текст у розмові, тому його не повторюю. Це окреме повідомлення про уточнення діагностики: перевіряю перехідний кадр після paste перед фінальним комітом і звітом; початковий фікс footer пройшов 26 тестів, але недостатній для пояснення фактичної відмови. Зберігаю отриманий ненульовий CLI-код і доказ, галочок та активації ще немає.'",
+  "chunk_id": "20514a",
+  "wall_time_seconds": 0.145957373,
+  "exit_code": 0,
+  "original_token_count": 18,
+  "output": "{\"accepted\":true,\"receiptId\":\"f1943c50-084b-4fb1-8cdf-0df4678fc5f4\"}\n"
+}

@@ -1,0 +1,402 @@
+{
+  "baseRevision": "9e571042ba44059e8d6d9b7120d7d28140d7d49f",
+  "testedRevision": "243cb74e42ddefdbab961cc07206c067d38a7231",
+  "historicalRevision": "ca5852dc40f65e8c3f1d66851320c3917250ea38",
+  "productionChanges": true,
+  "historicalSnapshot": {
+    "file": "evidence/fix-raf-runner-model-selection/1.1/model-routing-ca5852d.ts",
+    "sha256": "4d8c64e18950fbf827d81082f78bb676251d3b44575987c400ad51ce3fe8a3c9",
+    "identicalToCurrent": true
+  },
+  "runs": [
+    {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/role-model-selection",
+      "result": "evidence/fix-raf-runner-model-selection/1.1/initial-TestRunResult.json",
+      "stderr": "evidence/fix-raf-runner-model-selection/1.1/initial.stderr",
+      "cli": "evidence/fix-raf-runner-model-selection/1.1/initial-cli.json",
+      "testWorkspaceChanges": [
+        "test/role-model-selection-regression.test.ts",
+        "evidence/fix-raf-runner-model-selection/1.1/role-model-selection-ca5852d.test.ts",
+        "evidence/fix-raf-runner-model-selection/1.1/model-routing-ca5852d.ts"
+      ],
+      "toolOutputTruncated": true,
+      "runId": "a37e50b3-9f9e-455c-a32a-32a293027bfd",
+      "selection": {
+        "files": [
+          "test/role-model-selection-regression.test.ts",
+          "evidence/fix-raf-runner-model-selection/1.1/role-model-selection-ca5852d.test.ts",
+          "test/model-routing.test.ts",
+          "test/app-runtime.test.ts",
+          "test/runner-protocols.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "childExitCode": 0,
+      "cliExitCode": 0,
+      "passedCount": 102,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "isolatedHome": "/tmp/raf-unit-1000/1ee10007bf6d5e71b39d6a2873064a767eeb928e7910599b166a0d60270ff685"
+    },
+    {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/role-model-selection",
+      "result": "evidence/fix-raf-runner-model-selection/1.1/hotfix-TestRunResult.json",
+      "stderr": "evidence/fix-raf-runner-model-selection/1.1/hotfix.stderr",
+      "cli": "evidence/fix-raf-runner-model-selection/1.1/hotfix-cli.json",
+      "testWorkspaceChanges": [
+        "test/role-model-selection-regression.test.ts",
+        "evidence/fix-raf-runner-model-selection/1.1/role-model-selection-ca5852d.test.ts",
+        "evidence/fix-raf-runner-model-selection/1.1/model-routing-ca5852d.ts",
+        "test/app-runtime.test.ts"
+      ],
+      "toolOutputTruncated": true,
+      "runId": "c3a9a76e-0938-48a0-a16d-5286a4af8a29",
+      "selection": {
+        "files": [
+          "test/role-model-selection-regression.test.ts",
+          "evidence/fix-raf-runner-model-selection/1.1/role-model-selection-ca5852d.test.ts",
+          "test/model-routing.test.ts",
+          "test/app-runtime.test.ts",
+          "test/runner-protocols.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "childExitCode": 0,
+      "cliExitCode": 0,
+      "passedCount": 111,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "isolatedHome": "/tmp/raf-unit-1000/1ee10007bf6d5e71b39d6a2873064a767eeb928e7910599b166a0d60270ff685"
+    },
+    {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/role-model-selection",
+      "result": "evidence/fix-raf-runner-model-selection/1.1/red-TestRunResult.json",
+      "stderr": "evidence/fix-raf-runner-model-selection/1.1/red.stderr",
+      "cli": "evidence/fix-raf-runner-model-selection/1.1/red-cli.json",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "toolOutputTruncated": true,
+      "runId": "4ee5f65f-09f3-4e8a-b9eb-2ca66b9d7a78",
+      "selection": {
+        "files": [
+          "test/role-model-selection-regression.test.ts",
+          "evidence/fix-raf-runner-model-selection/1.1/role-model-selection-ca5852d.test.ts",
+          "test/model-routing.test.ts",
+          "test/app-runtime.test.ts",
+          "test/runner-protocols.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/role-model-selection-regression.test.ts",
+          "name": "production selection rereads disabled models and role bindings instead of a stale compiled catalog"
+        },
+        {
+          "file": "test/app-runtime.test.ts",
+          "name": "an existing runtime refreshes model policy before a new decision launch"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "removed": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "environmentSummary": {
+        "executable": "node",
+        "runtimeVersion": "v26.12.1",
+        "adapter": "node-test-events",
+        "isolation": "process",
+        "configurationFingerprints": {
+          "flow": "3887ef1ad9a5aae2d7d1756d18b733a191bb76ef05f71709fc81028d4f6207e8",
+          "testRuns": "2cd521240f867f39e48c7557b9054d6e73145dc697313f1ce66dacc3049b7012",
+          "projects": "6c2e348fdc638f2d1411fd47ab2b46c37a85de850504aa2cd97aa99e3e95eda4"
+        },
+        "tmpPathBytes": 13,
+        "privateRunTmp": true
+      }
+    },
+    {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/role-model-selection",
+      "result": "evidence/fix-raf-runner-model-selection/1.1/expanded-TestRunResult.json",
+      "stderr": "evidence/fix-raf-runner-model-selection/1.1/expanded.stderr",
+      "cli": "evidence/fix-raf-runner-model-selection/1.1/expanded-cli.json",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "toolOutputTruncated": true,
+      "runId": "59a5e988-d611-426a-95c9-5bfb3efa9b4e",
+      "selection": {
+        "files": [
+          "test/role-model-selection-regression.test.ts",
+          "evidence/fix-raf-runner-model-selection/1.1/role-model-selection-ca5852d.test.ts",
+          "test/model-routing.test.ts",
+          "test/app-runtime.test.ts",
+          "test/runner-protocols.test.ts",
+          "test/production-entry.test.ts",
+          "test/agent-run-queue.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/production-entry.test.ts",
+          "name": "wired empty ps uses canonical shared state without creating an agent"
+        },
+        {
+          "file": "test/production-entry.test.ts",
+          "name": "configured state basename is the single location used by all read-only invocations"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "removed": [],
+      "groupState": "idle",
+      "nextAction": "fix-implementation",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "environmentSummary": {
+        "executable": "node",
+        "runtimeVersion": "v26.12.1",
+        "adapter": "node-test-events",
+        "isolation": "process",
+        "configurationFingerprints": {
+          "flow": "3887ef1ad9a5aae2d7d1756d18b733a191bb76ef05f71709fc81028d4f6207e8",
+          "testRuns": "a4b44d5c710ad4b6a47836f8690a5fe63cf958b85e1a81b43da11ca14742df6e",
+          "projects": "6c2e348fdc638f2d1411fd47ab2b46c37a85de850504aa2cd97aa99e3e95eda4"
+        },
+        "tmpPathBytes": 13,
+        "privateRunTmp": true
+      }
+    },
+    {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/role-model-selection --only 'test/production-entry.test.ts::wired empty ps uses canonical shared state without creating an agent' 'test/production-entry.test.ts::configured state basename is the single location used by all read-only invocations'",
+      "result": "evidence/fix-raf-runner-model-selection/1.1/baseline-TestRunResult.json",
+      "stderr": "evidence/fix-raf-runner-model-selection/1.1/baseline.stderr",
+      "cli": "evidence/fix-raf-runner-model-selection/1.1/baseline-cli.json",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "toolOutputTruncated": true,
+      "runId": "55778e19-5d7e-4878-b976-7c68cbf8bb2c",
+      "selection": {
+        "files": [
+          "test/production-entry.test.ts"
+        ],
+        "testIds": [
+          {
+            "file": "test/production-entry.test.ts",
+            "name": "wired empty ps uses canonical shared state without creating an agent"
+          },
+          {
+            "file": "test/production-entry.test.ts",
+            "name": "configured state basename is the single location used by all read-only invocations"
+          }
+        ]
+      },
+      "outcome": "assertions-failed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/production-entry.test.ts",
+          "name": "wired empty ps uses canonical shared state without creating an agent"
+        },
+        {
+          "file": "test/production-entry.test.ts",
+          "name": "configured state basename is the single location used by all read-only invocations"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "removed": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "environmentSummary": {
+        "executable": "node",
+        "runtimeVersion": "v26.12.1",
+        "adapter": "node-test-events",
+        "isolation": "process",
+        "configurationFingerprints": {
+          "flow": "3887ef1ad9a5aae2d7d1756d18b733a191bb76ef05f71709fc81028d4f6207e8",
+          "testRuns": "a4b44d5c710ad4b6a47836f8690a5fe63cf958b85e1a81b43da11ca14742df6e",
+          "projects": "6c2e348fdc638f2d1411fd47ab2b46c37a85de850504aa2cd97aa99e3e95eda4"
+        },
+        "tmpPathBytes": 13,
+        "privateRunTmp": true
+      },
+      "productionBaseline": "5d636d42c1065d0127b848b3bd05509a8e818855: restored src/production-entry.ts, src/app-runtime.ts, src/production-agent-queue.ts during this run only; fixed copies restored before final GREEN"
+    },
+    {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-runner-model-selection/role-model-selection",
+      "result": "evidence/fix-raf-runner-model-selection/1.1/green-TestRunResult.json",
+      "stderr": "evidence/fix-raf-runner-model-selection/1.1/green.stderr",
+      "cli": "evidence/fix-raf-runner-model-selection/1.1/green-cli.json",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "toolOutputTruncated": true,
+      "runId": "c9b9a337-5b02-40a6-9565-16c7e0179969",
+      "selection": {
+        "files": [
+          "test/role-model-selection-regression.test.ts",
+          "evidence/fix-raf-runner-model-selection/1.1/role-model-selection-ca5852d.test.ts",
+          "test/model-routing.test.ts",
+          "test/app-runtime.test.ts",
+          "test/runner-protocols.test.ts",
+          "test/agent-run-queue.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "removed": [
+        {
+          "file": "test/production-entry.test.ts",
+          "name": "wired empty ps uses canonical shared state without creating an agent"
+        },
+        {
+          "file": "test/production-entry.test.ts",
+          "name": "configured state basename is the single location used by all read-only invocations"
+        }
+      ],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "environmentSummary": {
+        "executable": "node",
+        "runtimeVersion": "v26.12.1",
+        "adapter": "node-test-events",
+        "isolation": "process",
+        "configurationFingerprints": {
+          "flow": "3887ef1ad9a5aae2d7d1756d18b733a191bb76ef05f71709fc81028d4f6207e8",
+          "testRuns": "988c2c4c2e10718af66f6b30a2cfb41c0f386e093198ee67d3efd72a06d7972b",
+          "projects": "6c2e348fdc638f2d1411fd47ab2b46c37a85de850504aa2cd97aa99e3e95eda4"
+        },
+        "tmpPathBytes": 13,
+        "privateRunTmp": true
+      }
+    }
+  ],
+  "audit": {
+    "requirement": "projects/raf/model-routing: enabled=false is not enabled; configured role bindings; current availability. Main clarified actual long-lived runtime freshness failure.",
+    "finding": "Pure selection already filters disabled/unbound models on ca5852d and hotfix (initial 102/111 GREEN, not RED). Mac runtimeJson had fable enabled and empty bindings, unlike current confModels. Production readConfiguration consumed compiled catalog.models and runtime/queue retained it. Two true assertion REDs reproduced changing conf after startup for decision. Fix reads current conf/models.json on launch and prelaunch revalidation, with existing validation and refusal behavior, no new cache/hash/state.",
+    "macEvidence": "/srv/dev/work/orchestrator/openspec/changes/fix-raf-runner-model-selection/evidence/1.1/mac-launch.json",
+    "historicalLimit": "Historical pure selector tested using exact git-show ca5852d snapshot; this is not a full historical runtime run. True freshness RED reproduced on current hotfix before production edits.",
+    "unrelatedBaselineFailures": {
+      "expandedPassed": 199,
+      "baselineRunId": "55778e19-5d7e-4878-b976-7c68cbf8bb2c",
+      "reason": "Both production-entry failures repeat with all three production edits reverted to pre-fix 5d636d4. Empty ps warning expectation mismatch; configured state basename fixture drops required contention. No changes to these tests.",
+      "finalSelection": "Removed production-entry.test.ts from same group; QA HOME and aggregate identity unchanged. Final TestRunResult explicitly records removed test IDs.",
+      "finalPassed": 171
+    }
+  },
+  "readability": {
+    "baseRevision": "5d636d42c1065d0127b848b3bd05509a8e818855",
+    "reviewRevision": "243cb74e42ddefdbab961cc07206c067d38a7231 plus listed workspace changes",
+    "scope": [
+      "src/production-entry.ts:51,66,142",
+      "src/app-runtime.ts:222",
+      "src/production-agent-queue.ts:132-136",
+      "test/app-runtime.test.ts:208",
+      "test/role-model-selection-regression.test.ts:50"
+    ],
+    "review": "Reader follows current models.json -> existing validation -> role/availability selection -> existing adapter launch. Existing runtime explicitly reloads before each launch; queued prelaunch rereads through the same readConfiguration function. No extra cache state, hash protocol, timeout, restriction, or fallback. Existing fixture reused; tests explicitly change configuration after initial selection/startup and check role-bound selected model. Small changes retain component boundaries; dynamic import follows existing queue production-entry access pattern.",
+    "acceptance": "Two freshness assertions failed before implementation and passed afterward; 171 scoped tests pass, disabled/no-capacity cases refuse before reserve/start. Expanded production-entry coverage passed except two independently proven baseline failures."
+  },
+  "communication": [
+    {
+      "action": "agent message main",
+      "exitCode": 0,
+      "receiptId": "cfb4d7b4-d4e2-4888-9ffa-17241ada2f1b"
+    },
+    {
+      "action": "agent message main initial GREEN",
+      "exitCode": 1,
+      "code": "MESSAGE_NOT_ACCEPTED",
+      "reason": "Recipient composer contains unrelated input",
+      "delivered": false,
+      "remediation": "Перевірте фактичне прийняття повідомлення одержувачем перед повторним викликом; raf help agent message. Наступне доповнене повідомлення отримало підтверджений receipt."
+    },
+    {
+      "action": "agent message main updated GREEN",
+      "exitCode": 0,
+      "receiptId": "1f6ee64f-d5d2-4e0f-bb2a-c611da47d3d0"
+    },
+    {
+      "action": "agent message main diagnosis",
+      "exitCode": 0,
+      "receiptId": "c7f4a619-3e84-4bd2-b668-c14c11caa36f"
+    },
+    {
+      "action": "agent message main true RED",
+      "exitCode": 0,
+      "receiptId": "fede11c1-0052-494c-9871-ce6325391017"
+    },
+    {
+      "action": "agent message main unrelated baseline",
+      "exitCode": 0,
+      "receiptId": "c6fb7147-ff16-4f03-90e2-f3ca2ee152d6"
+    }
+  ],
+  "workspaceChanges": [
+    "src/production-entry.ts",
+    "src/app-runtime.ts",
+    "src/production-agent-queue.ts",
+    "test/app-runtime.test.ts",
+    "test/role-model-selection-regression.test.ts"
+  ],
+  "selectionConflict": {
+    "result": "evidence/fix-raf-runner-model-selection/1.1/selection-conflict-TestRunResult.json",
+    "stderr": "evidence/fix-raf-runner-model-selection/1.1/selection-conflict.stderr",
+    "cli": "evidence/fix-raf-runner-model-selection/1.1/selection-conflict-cli.json",
+    "exitCode": 1,
+    "reason": "--files and --only conflict; refusal before run, corrected to --only with unchanged group/home."
+  },
+  "rootDocumentCommit": {
+    "command": "git -C /srv/dev/work/orchestrator commit --only -m docs:record-model-freshness-hotfix-verification -- openspec/changes/fix-raf-runner-model-selection/tasks.md",
+    "exitCode": 128,
+    "error": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+    "patch": "evidence/fix-raf-runner-model-selection/1.1/tasks-result.patch",
+    "deliveredToMain": true,
+    "receiptId": "588c1191-1115-40e3-a34c-39aafe774228"
+  }
+}

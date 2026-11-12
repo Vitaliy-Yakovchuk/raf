@@ -34,12 +34,12 @@ const configuration: RuntimeConfiguration = {
 const selections = { codex: { runner: 'codex' as const, model: 'gpt-6.1-sol', effort: 'high' }, claude: { runner: 'claude' as const, model: 'claude-opus', effort: 'high' } };
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-const stub = (runner: Runner, settings: ProtocolSettings, paths: { pid: string; input: string; accepted: string }, sticky: boolean, sandboxExecutable: string | null) => String.raw`#!${process.execPath}
+const stub = (runner: Runner, settings: ProtocolSettings, paths: { pid: string; input: string; accepted: string }, delayedTrust: boolean, sandboxExecutable: string | null) => String.raw`#!${process.execPath}
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 const runner = ${JSON.stringify(runner)};
-const sticky = ${JSON.stringify(sticky)};
+const delayedTrust = ${JSON.stringify(delayedTrust)};
 if (process.argv.includes('--version')) { console.log(runner === 'claude' ? ${JSON.stringify(`${settings.version} (Claude Code)`)} : ${JSON.stringify(`codex-cli ${settings.version}`)}); process.exit(0); }
 const argv = process.argv.slice(2);
 let commandIndex = 0;
@@ -88,7 +88,12 @@ process.stdin.on('data', data => {
       if (runner === 'claude' && key !== '\r') { answer += key; continue; }
       if (key !== '\r') process.exit(93);
       if (runner === 'claude' && answer !== 'y') process.exit(94);
-      if (sticky) { answer = ''; render(trustScreen); continue; }
+      if (delayedTrust) {
+        answer = '';
+        render(trustScreen);
+        setTimeout(() => { trusting = false; ready(); }, ${settings.timeouts.transitionMs * 2});
+        continue;
+      }
       trusting = false;
       ready();
       continue;
@@ -129,7 +134,7 @@ process.stdin.on('data', data => {
 setTimeout(() => process.exit(91), 20000);
 `;
 
-async function trustFixture(t: TestContext, runner: Runner, placement: Placement, sticky = false, rootTask?: 'spec' | 'design') {
+async function trustFixture(t: TestContext, runner: Runner, placement: Placement, delayedTrust = false, rootTask?: 'spec' | 'design' | 'test-scaffold') {
   const f = await fixture(t, { productionQa: true, externalHome: rootTask !== undefined, tasks: rootTask ? 2 : 1 });
   const parameters = rootTask ? { ...f.params, type: rootTask, phase: rootTask, project: 'orchestrator' } : f.params;
   if (rootTask) {
@@ -157,7 +162,7 @@ async function trustFixture(t: TestContext, runner: Runner, placement: Placement
   }
   const base = configured(runner);
   const settings: ProtocolSettings = { ...base, timeouts: { ...base.timeouts, startupMs: 5000, transitionMs: 5000, overallMs: 15000, pollMs: 30 } };
-  await writeFile(join(f.confRoot, 'raf.json'), JSON.stringify({ ...conf, state: { fileName: 'isolated.sqlite' }, commandTiming: configuration.commandTiming, runnerProtocols: [settings] }));
+  await writeFile(join(f.confRoot, 'raf.json'), JSON.stringify({ ...conf, state: { ...conf.state, fileName: 'isolated.sqlite' }, commandTiming: configuration.commandTiming, runnerProtocols: [settings] }));
   await writeFile(join(f.confRoot, 'models.json'), JSON.stringify(configuration.models));
   f.store.initializeRunners(configuration.models.runners);
   const cliConfigs = { [join(f.home, '.claude.json')]: '{"projects":{}}\n', [join(f.home, '.codex', 'config.toml')]: '# fixture codex config\n' };
@@ -186,7 +191,7 @@ async function trustFixture(t: TestContext, runner: Runner, placement: Placement
     sandboxExecutable = lookup.stdout.trim();
     assert.ok(sandboxExecutable.startsWith('/') && !sandboxExecutable.startsWith(f.binRoot + '/'));
   }
-  await writeFile(executable, stub(runner, settings, paths, sticky, sandboxExecutable), { mode: 0o700 });
+  await writeFile(executable, stub(runner, settings, paths, delayedTrust, sandboxExecutable), { mode: 0o700 });
   await chmod(executable, 0o700);
   const runId = `trust-${runner}-${placement}${rootTask ? `-${rootTask}` : ''}`;
   const address = f.params.id;
@@ -317,20 +322,22 @@ for (const runner of ['codex', 'claude'] as const) {
       assert.deepEqual(f.derived.writeBoundaries, before.boundaries);
       assert.deepEqual([...(f.session()?.launchContext?.writeBoundaries ?? [])].sort(), [...before.boundaries].sort(), 'durable worker scope must preserve the prepared document scope');
       for (const denied of [f.root, f.confRoot, f.cwd + '/raf-develop', join(f.root, 'raf-develop/.git'), join(f.root, 'openspec/changes')]) assert.ok(!before.boundaries.includes(denied), denied);
-      assert.ok(before.boundaries.includes(join(f.root, 'openspec/changes/fixture-launch')));
+      const documentScope = type === 'spec' ? ['openspec', 'conf/briefs'] : ['openspec/changes/fixture-launch'];
+      for (const directory of documentScope) assert.ok(before.boundaries.includes(join(f.root, directory)), directory);
       assert.ok(before.boundaries.includes(join(f.root, '.git')), 'Z.11 document Git access is preserved');
       assert.equal(await readFile(join(f.confRoot, 'projects.json'), 'utf8'), before.conf);
       assert.equal(await readFile(join(f.root, '.git', 'HEAD'), 'utf8'), before.head);
       await f.configsUnchanged();
     });
 
-    test(`[workspace-trust] Z.12 ${runner}/${type}: sticky root prompt receives only one navigation answer`, { timeout: z12Timeout }, async t => {
+    test(`[workspace-trust] Z.12 ${runner}/${type}: delayed root prompt receives only one navigation answer and launch continues`, { timeout: z12Timeout }, async t => {
       const f = await trustFixture(t, runner, 'registered', true, type);
-      await assert.rejects(f.launch(), /RUNNER_WORKSPACE_UNTRUSTED/);
+      await f.launch();
       const navigation = f.settings.navigation.find(row => row.state === 'workspace_trust_required');
       assert.ok(navigation);
-      assert.equal((await f.inputs()).map(row => row.data).join(''), navigation.keys.map(key => key === 'Enter' ? '\r' : key).join(''));
-      assert.equal(await readFile(f.paths.accepted, 'utf8').catch(() => null), null);
+      assert.equal((await f.inputs()).filter(row => row.trusting).map(row => row.data).join(''), navigation.keys.map(key => key === 'Enter' ? '\r' : key).join(''));
+      assert.equal(JSON.parse(await readFile(f.paths.accepted, 'utf8')).brief, f.request.brief);
+      assert.equal(f.session()?.state, 'running');
       await f.configsUnchanged();
     });
 
@@ -372,6 +379,21 @@ for (const runner of ['codex', 'claude'] as const) {
   }
 }
 
+test('[workspace-trust] branchless Orchestrator test-scaffold starts after Codex trust confirmation', { timeout: z12Timeout }, async t => {
+  const f = await trustFixture(t, 'codex', 'registered', false, 'test-scaffold');
+  assert.equal(f.derived.activity.cwd, f.root);
+  const started = await f.launch();
+  const accepted = JSON.parse(await readFile(f.paths.accepted, 'utf8'));
+  assert.equal(accepted.brief, f.request.brief);
+  assert.equal(started.identity.pid, Number(await readFile(f.paths.pid, 'utf8')));
+  assert.equal(f.session()?.state, 'running');
+  const navigation = f.settings.navigation.find(row => row.state === 'workspace_trust_required');
+  assert.ok(navigation);
+  const answered = (await f.inputs()).filter(row => row.trusting).map(row => row.data).join('');
+  assert.equal(answered, navigation.keys.map(key => key === 'Enter' ? '\r' : key).join(''));
+  await f.configsUnchanged();
+});
+
 for (const runner of ['codex', 'claude'] as const) {
   test(`[workspace-trust] ${runner}: registered branch directory — raf confirms the trust prompt with protocol navigation keys and the launch continues`, async t => {
     const f = await trustFixture(t, runner, 'registered');
@@ -388,15 +410,15 @@ for (const runner of ['codex', 'claude'] as const) {
     await f.configsUnchanged();
   });
 
-  test(`[workspace-trust] ${runner}: trust prompt that stays after the confirmation keys — RUNNER_WORKSPACE_UNTRUSTED without a second answer`, async t => {
+  test(`[workspace-trust] ${runner}: trust prompt delayed beyond transition warning — launch continues without a second answer`, async t => {
     const f = await trustFixture(t, runner, 'registered', true);
-    const failure = await f.launch().then(() => assert.fail('a trust prompt that does not go away must fail'), (error: unknown) => error as Error);
-    assert.match(String(failure.message), /RUNNER_WORKSPACE_UNTRUSTED/);
+    await f.launch();
     const navigation = f.settings.navigation.find(item => item.state === 'workspace_trust_required');
     assert.ok(navigation);
-    const answered = (await f.inputs()).map(row => row.data).join('');
+    const answered = (await f.inputs()).filter(row => row.trusting).map(row => row.data).join('');
     assert.equal(answered, navigation.keys.map(key => key === 'Enter' ? '\r' : key).join(''), 'confirmation is sent exactly once');
-    assert.equal(await readFile(f.paths.accepted, 'utf8').catch(() => null), null);
+    assert.equal(JSON.parse(await readFile(f.paths.accepted, 'utf8')).brief, f.request.brief);
+    assert.equal(f.session()?.state, 'running');
     await f.configsUnchanged();
   });
 

@@ -1,0 +1,6 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/main-composer-delivery",
+  "cliExitCode": 0,
+  "outputTruncated": true,
+  "stderrSource": "merged exec stream; only observed RAF/warning lines extracted; full TestRunResult preserved separately"
+}

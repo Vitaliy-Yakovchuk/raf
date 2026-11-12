@@ -1,0 +1,12 @@
+diff --git a/openspec/changes/fix-raf-cli-live-latency/tasks.md b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+index 19d8f2188f..79231760ae 100644
+--- a/openspec/changes/fix-raf-cli-live-latency/tasks.md
++++ b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+@@ -113,3 +113,7 @@ RED `a911caf9-ef99-4ec7-b6d5-855f3a98525a`: 3000 повторних resolve од
+ Група `fix-raf-cli-live-latency/service-switch`: `test/hotfix-service-switch.test.ts`, `test/background-runtime.test.ts`, `test/resource-wait-service-stop-host.test.ts`. Первинний RED (перший файл): runId `41f167e1-e408-40bc-abf4-a4c655d8be58`, 5 відомих падінь (guard і відсутній restart); GREEN повної групи: `02cb7f7e-9239-4e8f-ae00-0a5b2b84852b`, 20 passed, cleanup complete, без timeout/knownRed/unexecuted/unknown, complete/complete. Докази: `raf-hotfix/evidence/hotfix-1.1.25/`.
+ 
+ Main запускає `evidence/hotfix-1.1.24/activate.sh` у фоні зі своєї tmux pane, залишаючи composer вільним для agent-message gate. Після switch скрипт виконує штатні service stop/start і agent ps на початковому live HOME. Це погоджений main перезапуск служби, а не безперервний handover; live активацію виконавець не запускав.
++
++## Перевірка 1.1.26
++
++Стабільна unit-група `fix-raf-cli-live-latency/queued-admission`. Первинний RED: `raf test run --project raf --phase red --group fix-raf-cli-live-latency/queued-admission --files test/queued-test-orphan-admission.test.ts`. GREEN: `raf test run --project raf --phase hotfix --group fix-raf-cli-live-latency/queued-admission` (регресія orphan claim, disk accounting і host tick черги).

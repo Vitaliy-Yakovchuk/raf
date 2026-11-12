@@ -1,0 +1,22 @@
+diff --git a/openspec/changes/fix-raf-runner-model-selection/tasks.md b/openspec/changes/fix-raf-runner-model-selection/tasks.md
+index c09a19b8b1..ea9d26bfa7 100644
+--- a/openspec/changes/fix-raf-runner-model-selection/tasks.md
++++ b/openspec/changes/fix-raf-runner-model-selection/tasks.md
+@@ -4,3 +4,17 @@
+ - [ ] 1.2 [hotfix] raf: після активації hotfix-слоту служба raf лишалась на попередньому слоті (raf-main-b) → `test run` висіли в resource wait до ручного `raf service stop/start` (Mac і Linux 2026-11-09). RED на активації: служба після успішної активації працює з активного слоту; виправити (перезапуск служби в межах активації або явна відмова/стан до переходу). GREEN.
+ - [ ] 1.3 [hotfix] raf: CLI `HANDLER_FAILED` кладе `Error.message` у `details.found` — cli-qa «never echo secrets» червоний (Mac 2026-11-09). Прибрати вміст повідомлення помилки з details (лише код/клас), тест cli-qa GREEN.
+ - [ ] 9.1 Виправлення за чинними вимогами `projects/raf/model-routing` (models[].enabled=false не вмикається), hotfix-activation і cli-catalog — без delta; archive після 1.1–1.3.
++
++## Перевірка 1.3
++
++Unit-група `fix-raf-runner-model-selection/cli-secrets`, профіль `node`, відбір `test/cli-qa.test.ts`. RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/cli-secrets --files test/cli-qa.test.ts`; GREEN — та сама команда з `--phase hotfix`. Політика: core/process/unit-test-runs.
++
++## Перевірка 1.1
++
++Unit-група `fix-raf-runner-model-selection/role-model-selection`, профіль `node`. Первинний прогін: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/role-model-selection`. Той самий відбір із `--phase hotfix` — підтвердження. Група включає регресію implement/spec/test-scaffold на поточному коді та знімку `ca5852d`, регресії model-routing, app-runtime й runner-protocols. Докази — `raf-hotfix/evidence/fix-raf-runner-model-selection/1.1/`. Політика: core/process/unit-test-runs.
++
++## Перевірка 1.2
++
++Unit-група `fix-raf-runner-model-selection/service-activation`, профіль `node`, відбір `test/hotfix-service-activation.test.ts`. RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-runner-model-selection/service-activation --files test/hotfix-service-activation.test.ts`; GREEN — та сама команда з `--phase hotfix`. Політика: core/process/unit-test-runs.
++
++Результат 1.3: RED `e8e98b87-c105-44e8-8356-a62f1ff3c0f0` — обидві регресії витоку assertions-failed; GREEN `393968f4-0403-4075-8728-efd7096e37e6` — 6 passed, knownRed/unexecuted/unknown порожні, cleanup complete, timeout=false, groupState=complete. Докази: `raf-hotfix/evidence/fix-raf-runner-model-selection/1.3/`, повні `red.TestRunResult.json`, `final.TestRunResult.json`.

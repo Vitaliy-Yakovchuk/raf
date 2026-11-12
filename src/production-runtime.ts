@@ -1,10 +1,13 @@
+import { prepareAgentTemporaryDirectory, runTemporaryEnvironment } from './run-temporary-storage.ts';
+import { capturePaneScreens } from './tmux-pane-screens.ts';
 import { loadCompiledCatalog } from './compiled-catalog.ts';
 import { runnerQuestionReadDenials } from './runner-question-scope.ts';
-import { deliverCheckedMessage } from './message-delivery.ts';
+import { deliverCheckedMessage, messageComposerReady } from './message-delivery.ts';
 import { deliverStartupContextEvents } from './startup-context-delivery.ts';
 import { tryWaitLease } from './resource-wait-identity.ts';
 import { runProductionModelHandoffs } from './production-model-handoff.ts';
 import { scheduleWorkerHealthSummary } from './health-summary-runtime.ts';
+import { recordLaunchStage } from './launch-timeline.ts';
 import { settleRuntimeHealthCpu } from './health-cpu-runtime.ts';
 import { RafCostRuntime, rafCostBoundary } from './raf-cost-runtime.ts';
 import { sameProcessOwnership } from './process-identity.ts';
@@ -23,6 +26,7 @@ import { recordReportRejection, type ReportRejectionSnapshot } from './report-re
 import { captureReportedCommitLaunchContext } from './reported-commits.ts';
 import type { ReportedCommitLaunchContext } from './reported-commits-contract.ts';
 import { prepareAgentClose } from './agent-close-preparation.ts';
+import { closeReservedSession } from './task-reservations.ts';
 import type { SandboxCallerControlSnapshot } from './sandbox-test-caller.ts';
 import type { SandboxTestControlSnapshot, SandboxTestAssignment } from './sandbox-test-run.ts';
 import { retainHotfixGeneration } from './hotfix-activation.ts';
@@ -30,7 +34,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { agentChannelReadOnlyPaths } from './main-switch-agent-launcher.ts';
 import { sharedLibraryReadOnlyPaths } from './shared-libs-sandbox.ts';
 import { describeHotfixWorktree, refreshHotfixWorktree, startHotfixCommitPort, type HotfixWorkspace } from './hotfix-worktree.ts';
-import { gitAllowed } from './git.ts';
+import { gitAllowed, readGitHead } from './git.ts';
 import { productionStateContext, stateContextEnvironment, stateFailure } from './state-migration-guard.ts';
 import { promises as fs, watch } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -39,17 +43,18 @@ import { dirname, isAbsolute, join, basename, resolve, relative, sep } from 'nod
 import { homedir, platform, availableParallelism, loadavg, totalmem } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { flushCompileCache } from 'node:module';
 import { createConnection } from 'node:net';
 import type { RuntimeConfiguration, RuntimeContext, RuntimeServices, RuntimeLaunch } from './app-runtime.ts';
 import { TmuxAgentAdapter, type AdapterCommandExecutor, type AgentRunner, type RunnerProtocol, type AdapterSession } from './agent-adapters.ts';
 import { redactDeliveryText, type DeliveryFrame } from './delivery-diagnostic.ts';
 import { preserveFailedDeliveryEvidence } from './delivery-evidence.ts';
-import { privateDeliveryEvidencePorts, cleanupExpiredDeliveryEvidence } from './delivery-evidence-storage.ts';
+import { privateDeliveryEvidencePorts } from './delivery-evidence-storage.ts';
 import { buildRunnerInvocation, observeRunnerScreen, nextRunnerAction, readNativeComposer, matchPendingBrief, readNativeSessionId, isNativeWorking, isNativeFinished, nativeDeliveryContext, matchesNativeDeliveryContext, nativeWriteScopeArgs, nativeSandboxArgs, type ProtocolSettings, type NativeDialect } from './runner-protocols.ts';
 import { openStateStore, retryStateOperation, type StateStore } from './state-store.ts';
 import { validateAssignment, composeAssignmentBrief, verifyAssignmentCompletion } from './assignment.ts';
 import { createAssignmentIdentityAdapter } from './assignment-identity.ts';
-import { createWorkspacePorts, executeCommand, observeKnownProcesses, observeProcessSnapshot, createResourceSnapshotReader, readMachineBootIdentity } from './os-runtime.ts';
+import { createWorkspacePorts, executeCommand, observeKnownProcesses, processSnapshotObserver, createResourceSnapshotReader, readMachineBootIdentity } from './os-runtime.ts';
 import { resolveWorkspaceRoute } from './workspace-routing.ts';
 import { selectModel, listModelAvailability, type RoutingSnapshot } from './model-routing.ts';
 import { createLaunchState, reserveLaunchInTransaction, evaluateLaunchAdmissionInTransaction } from './launch-state.ts';
@@ -61,23 +66,25 @@ import { buildAdmissionSnapshot, type AdmissionSnapshot } from './admission-snap
 import { loadFlowPolicy, type FlowPolicy } from './flow-policy.ts';
 import { deriveResourceAdmissionVolumes } from './home-disk-admission.ts';
 import { claimTaskReservations, handoffTaskReservations, startTaskReservations, completeTaskReservations, releaseTaskReservations, reconcileTaskReservations, listTaskReservations, type TaskReservationDependencies, type TaskReservationLease } from './task-reservations.ts';
+import { withUsageMeasurementSnapshots } from './resource-usage-runtime.ts';
 import { launchPersistentWrapper, runLaunchWrapper, consumeWrapperRequest, type LaunchHandshake, type LaunchOwnership, type PersistentWrapperFailure } from './launch-wrapper.ts';
 import { commandFailure, failureContext } from './cli-contract.ts';
 import { loadTaskContextConfiguration, deriveTaskContext, assignmentFingerprint, writeTaskContextFile, rafCommandFor, rafSubcommandsFor } from './task-context.ts';
 import { probeRunnerAvailability, resolveRunnerExecutable } from './runner-availability.ts';
+import { resolveRunnerRoutingSnapshot } from './runner-routing-snapshot.ts';
 import type { ReminderSessionEffect } from './reminder-repository.ts';
 import { collectRunnerQuotas, readQuotaViews, type CollectionError, type CollectionLock, type CollectionResult, type CurrentQuota, type ProbeTransport, type QuotaCurrentStore } from './quota-collection.ts';
 import { parseRunnerLimitScreen, runnerLimitDismissKeys, validateQuotaProtocol, quotaProbeInvocation, routingQuotaEntries, type QuotaProtocol, type ScreenQuotaView } from './quota-screens.ts';
 import type { RunnerId } from './runner-protocols.ts';
-import { NO_REPORT_REASON, NOTIFY_TARGET_INVALID } from './launcher-notice.ts';
-import { settleCommandState, settleResultNotices, resultNoticeViews } from './reminder-cli.ts';
+import { NO_REPORT_REASON, NOTIFY_TARGET_INVALID, runnerResultAnswer } from './launcher-notice.ts';
+import { settleCommandState, settleResultNotices, resultNoticeViews, retainedFinishedSession, dismissInactiveRecipientNotices, pruneArchivedGroupsAfterWorkerSession, closeArchivedBugsAfterWorkerSession } from './reminder-cli.ts';
 import { readPendingAgentReport, validAgentReport, rejectPendingAgentReport, type AgentReport, type AgentReportRequest } from './agent-report.ts';
 import { prepareReportedTaskCheckboxes, type TaskCheckboxOperation } from './task-checkbox-report.ts';
 import { finalizeStartupContextRun, reserveStartupContextReview, cleanupStartupContextCompleted } from './startup-context-lifecycle.ts';
 import { startupContextRuntimeFiles, startupContextAcceptedReport } from './startup-context-runtime.ts';
 import { readStartupContextTrace } from './startup-context.ts';
-import { prepareCodexRafCommandAccess, codexInvocationSandboxMode, type PreparedCodexRafCommandAccess } from './codex-raf-command-access.ts';
-import { prepareCodexSandbox, CodexSandboxUnavailable, type PreparedCodexSandbox } from './codex-sandbox.ts';
+import type { PreparedCodexRafCommandAccess } from './codex-raf-command-access.ts';
+import type { PreparedCodexSandbox } from './codex-sandbox.ts';
 import { interruptAgentAction } from './agent-interrupt.ts';
 
 const text = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
@@ -139,15 +146,15 @@ async function registeredBranchDirectory(orchestratorRoot: string, confRoot: str
   const candidate = resolve(root, relative(orchestratorRoot, cwd));
   if (await real(candidate) !== candidate || await real(cwd) !== candidate) return false;
   if (candidate === root) {
-    if (!task || !['spec', 'design'].includes(task.type) || task.project !== 'orchestrator' || !text(task.branch) || projects?.projects?.orchestrator?.path !== '.') return false;
+    if (!task || task.project !== 'orchestrator' || !text(task.branch) || projects?.projects?.orchestrator?.path !== '.') return false;
     const route = await resolveWorkspaceRoute({ root, project: task.project, branch: task.branch }, projects, createWorkspacePorts());
-    return route.ok && route.cwd === candidate;
+    return route.ok && route.cwd === candidate && readGitHead(candidate).branch === task.branch;
   }
   return paths.some(path => resolve(root, path) === candidate);
 }
 async function runnerWorkspaceUntrusted(request: { cwd: string; tmpRoot: string; runId: string }, runner: string, answered = false): Promise<never> {
   const root = request.cwd;
-  const answer = answered ? 'the prompt stayed after the protocol navigation keys' : 'raf answers it only for a registered branch directory or a verified spec/design Orchestrator root from conf/projects.json';
+  const answer = answered ? 'the prompt stayed after the protocol navigation keys' : 'raf answers it only for a registered branch directory or a verified Orchestrator project root from conf/projects.json';
   const reason = `RUNNER_WORKSPACE_UNTRUSTED: runner ${runner} asks to trust workspace ${request.cwd}; ${answer}; raf does not edit CLI configuration`;
   const failure = { code: 'RUNNER_WORKSPACE_UNTRUSTED', reason, found: { cwd: request.cwd, runner }, remediation: [`Запускайте агента з каталогу гілки з conf/projects.json branchPaths; інший каталог ${root} власник довіряє вручну в діалозі ${runner} CLI.`] };
   await fs.writeFile(launchFailurePath(request.tmpRoot, request.runId), JSON.stringify(failure), { mode: 0o600, flag: 'wx' }).catch(() => undefined);
@@ -275,7 +282,7 @@ export async function sandboxTestControlSnapshot(store: StateStore, root: string
     groups: workspaces.flatMap(row => config.projects?.[row.project]?.groups?.[group] ? [{ project: row.project, workspace: row.workspace, group }] : []),
   };
 }
-async function runtimeTmuxSocket(context: Pick<RuntimeContext, 'tmpRoot' | 'stateContext'>, environment: NodeJS.ProcessEnv): Promise<string> {
+async function runtimeTmuxSocket(context: Pick<RuntimeContext, 'tmpRoot' | 'stateContext'>, environment: NodeJS.ProcessEnv, readOnly = false): Promise<string> {
   const directory = join(context.tmpRoot, 'tmux');
   const logicalSocket = join(directory, 'server.sock');
   await fs.mkdir(directory, { recursive: true, mode: 0o700 });
@@ -284,7 +291,7 @@ async function runtimeTmuxSocket(context: Pick<RuntimeContext, 'tmpRoot' | 'stat
   const socketPath = socketPathFits(logicalSocket) ? logicalSocket : join(rafSocketDirectory(directory), 'server.sock');
   const socket = await fs.lstat(logicalSocket).catch(error => { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error; });
   if (socket && (!socket.isSocket() || socket.uid !== process.getuid?.())) fail('TMUX_CONTEXT_INVALID', 'RAF tmux socket has foreign ownership or file type');
-  if (context.stateContext?.mode === 'qa' && socket) {
+  if (context.stateContext?.mode === 'qa' && socket && !readOnly) {
     const live = await new Promise<boolean>((resolve, reject) => {
       const connection = createConnection(socketPath);
       connection.once('connect', () => { connection.destroy(); resolve(true); });
@@ -295,9 +302,11 @@ async function runtimeTmuxSocket(context: Pick<RuntimeContext, 'tmpRoot' | 'stat
       });
     });
     if (live) {
+      const observed = await executeCommand({ executable: 'tmux', args: ['-S', socketPath, 'show-environment', '-g'], environment });
+      const variables = observed.stdout.trim().split('\n');
       for (const key of ['HOME', 'RAF_QA_HOME']) {
-        const observed = await executeCommand({ executable: 'tmux', args: ['-S', socketPath, 'show-environment', '-g', key], environment });
-        if (observed.exitCode !== 0 || observed.stdout.trim() !== `${key}=${context.stateContext.homeDirectory}`) {
+        const values = variables.filter(line => line.startsWith(`${key}=`) || line === `-${key}`);
+        if (observed.exitCode !== 0 || values.length !== 1 || values[0] !== `${key}=${context.stateContext.homeDirectory}`) {
           throw stateFailure('STATE_CONTEXT_REFUSED', `Existing QA tmux server has foreign ${key}; stop the stand server and retry`);
         }
       }
@@ -306,6 +315,10 @@ async function runtimeTmuxSocket(context: Pick<RuntimeContext, 'tmpRoot' | 'stat
   return socketPath;
 }
 const runtimeEnvironments = new WeakMap<AdapterCommandExecutor, () => NodeJS.ProcessEnv>();
+const processExecutorRoots = new WeakMap<AdapterCommandExecutor, AdapterCommandExecutor>();
+function processExecutor(execute: AdapterCommandExecutor): AdapterCommandExecutor {
+  return processExecutorRoots.has(execute) ? processExecutor(processExecutorRoots.get(execute)!) : execute;
+}
 export function runtimeExecution(context: Pick<RuntimeContext, 'tmpRoot' | 'stateContext'>, override?: AdapterCommandExecutor, snapshotEnvironment = false): AdapterCommandExecutor {
   if (override) return override;
   const preparedEnvironment = snapshotEnvironment ? { ...(context.stateContext ? stateContextEnvironment(context.stateContext, process.env) : process.env) } : undefined;
@@ -324,16 +337,30 @@ export function runtimeExecution(context: Pick<RuntimeContext, 'tmpRoot' | 'stat
       ['capture-pane', 'display-message', 'list-panes', 'list-sessions', 'show-environment'].includes(command.args[0]);
     const environment = { ...(observation ? observationEnvironment : environmentForCommand()), ...command.environment };
     if (command.executable !== 'tmux') return executeCommand({ ...command, environment });
-    const socketPath = await runtimeTmuxSocket(context, environment);
+    const verifyInRead = observation && context.stateContext?.mode === 'qa';
+    const socketPath = await runtimeTmuxSocket(context, environment, verifyInRead);
     const args = [...command.args];
     if (context.stateContext && args[0] === 'new-session') {
       args.splice(1, 0, ...['HOME', 'RAF_QA_HOME'].flatMap(key => environment[key] === undefined ? [] : ['-e', `${key}=${environment[key]}`]));
     }
-    const result = await executeCommand({ ...command, environment, args: ['-S', socketPath, ...args] });
+    const prefix = verifyInRead ? ['show-environment', '-g', 'HOME', ';', 'show-environment', '-g', 'RAF_QA_HOME', ';'] : [];
+    let result = await executeCommand({ ...command, environment, args: ['-S', socketPath, ...prefix, ...args] });
+    if (verifyInRead && !result.stdout) {
+      await runtimeTmuxSocket(context, environment);
+      return result;
+    }
+    if (verifyInRead) {
+      const lines = result.stdout.split('\n');
+      for (const key of ['HOME', 'RAF_QA_HOME']) if (lines.shift() !== `${key}=${context.stateContext!.homeDirectory}`) {
+        throw stateFailure('STATE_CONTEXT_REFUSED', `Existing QA tmux server has foreign ${key}; stop the stand server and retry`);
+      }
+      result = { ...result, stdout: lines.join('\n') };
+    }
     await fs.chmod(socketPath, 0o600).catch(error => { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; });
     return result;
   };
   runtimeEnvironments.set(execute, environmentForCommand);
+  processExecutorRoots.set(execute, executeCommand);
   return execute;
 }
 async function bootIdentity(execute: AdapterCommandExecutor) {
@@ -341,6 +368,11 @@ async function bootIdentity(execute: AdapterCommandExecutor) {
   catch (error) { return fail('PROCESS_IDENTITY_UNAVAILABLE', error instanceof Error ? error.message : String(error)); }
 }
 async function processRows(execute: AdapterCommandExecutor, pid?: number) {
+  const pass = processObservationPass.getStore();
+  if (pass && processExecutor(pass.execute) === processExecutor(execute)) return pass.processes ??= scanProcessRows(execute);
+  return scanProcessRows(execute, pid);
+}
+async function scanProcessRows(execute: AdapterCommandExecutor, pid?: number) {
   const result = await execute({ executable: 'ps', args: pid === undefined ? ['-ww', '-axo', 'pid=,ppid=,lstart=,command='] : ['-ww', '-p', String(pid), '-o', 'pid=,ppid=,lstart=,command='] });
   if (result.exitCode !== 0) fail('PROCESS_IDENTITY_UNAVAILABLE', 'Cannot inspect process ancestry');
   return result.stdout.split('\n').filter(line => line.trim()).map(line => {
@@ -349,19 +381,54 @@ async function processRows(execute: AdapterCommandExecutor, pid?: number) {
     return { pid: Number(row[1]), ppid: Number(row[2]), startedAt: new Date(row[3]).toISOString(), command: row[4] };
   });
 }
+function commandChannelEnvironment(access: PreparedCodexRafCommandAccess | undefined): Record<string, string> {
+  const addedByChannel = Object.entries(access?.environment ?? {}).filter(([name, value]) => process.env[name] !== value);
+  return Object.fromEntries(addedByChannel);
+}
 async function belongsToPane(identity: ProcessIdentity, execute: AdapterCommandExecutor): Promise<boolean> {
   if (!/^[A-Za-z0-9_-]+$/.test(identity.tmuxSession)) return false;
-  const pane = await execute({ executable: 'tmux', args: ['display-message', '-p', '-t', `=${identity.tmuxSession}:0.0`, '#{pane_pid}'] });
-  if (pane.exitCode !== 0 || !/^\d+$/.test(pane.stdout.trim())) return false;
-  if (identity.nativeIdentity || identity.evidence.tmuxPane !== undefined) {
-    const paneId = await execute({ executable: 'tmux', args: ['display-message', '-p', '-t', `=${identity.tmuxSession}:0.0`, '#{pane_id}'] });
-    if (paneId.exitCode !== 0 || paneId.stdout.trim() !== identity.evidence.tmuxPane) return false;
+  const pass = processObservationPass.getStore();
+  if (pass && processExecutor(pass.execute) === processExecutor(execute)) {
+    const socket = identity.evidence.tmuxSocket ?? '';
+    let panes = pass.panes.get(socket);
+    if (!panes) {
+      panes = execute({ executable: 'tmux', args: ['list-panes', '-a', '-F', '#{session_name}|#{window_index}|#{pane_index}|#{pane_pid}|#{pane_id}'] });
+      pass.panes.set(socket, panes);
+    }
+    const [shown, observation, rows] = await Promise.all([panes, observeIdentity(identity, execute), processRows(execute)]);
+    if (shown.exitCode !== 0 || observation.state !== 'alive') return false;
+    const pane = shown.stdout.trim().split('\n').map(line => line.split('|')).find(row => row[0] === identity.tmuxSession && row[1] === '0' && row[2] === '0');
+    if (!pane || !/^\d+$/.test(pane[3]) || (identity.nativeIdentity || identity.evidence.tmuxPane !== undefined) && pane[4] !== identity.evidence.tmuxPane) return false;
+    const byPid = new Map(rows.map(row => [row.pid, row]));
+    const seen = new Set<number>();
+    for (let pid = identity.pid; pid && !seen.has(pid);) {
+      if (pid === Number(pane[3])) return true;
+      seen.add(pid);
+      const row = byPid.get(pid);
+      if (!row || pid === identity.pid && (row.startedAt !== identity.startedAt || row.command !== identity.evidence.command)) return false;
+      pid = row.ppid;
+    }
+    return false;
   }
-  if ((await observeIdentity(identity, execute)).state !== 'alive') return false;
+  const combined = runtimeEnvironments.has(execute) && (identity.nativeIdentity || identity.evidence.tmuxPane !== undefined);
+  const [pane, observation] = await Promise.all([
+    execute({ executable: 'tmux', args: ['display-message', '-p', '-t', `=${identity.tmuxSession}:0.0`, combined ? '#{pane_pid}|#{pane_id}' : '#{pane_pid}'] }),
+    observeIdentity(identity, execute),
+  ]);
+  const [panePid, paneId] = pane.stdout.trim().split('|');
+  if (pane.exitCode !== 0 || !/^\d+$/.test(panePid)) return false;
+  if (identity.nativeIdentity || identity.evidence.tmuxPane !== undefined) {
+    if (combined) { if (paneId !== identity.evidence.tmuxPane) return false; }
+    else {
+      const observed = await execute({ executable: 'tmux', args: ['display-message', '-p', '-t', `=${identity.tmuxSession}:0.0`, '#{pane_id}'] });
+      if (observed.exitCode !== 0 || observed.stdout.trim() !== identity.evidence.tmuxPane) return false;
+    }
+  }
+  if (observation.state !== 'alive') return false;
   let pid = identity.pid;
   const seen = new Set<number>();
   while (pid && !seen.has(pid)) {
-    if (pid === Number(pane.stdout.trim())) return true;
+    if (pid === Number(panePid)) return true;
     seen.add(pid);
     const row = (await processRows(execute, process.platform === 'linux' ? pid : undefined)).find(row => row.pid === pid);
     if (!row) return false;
@@ -376,7 +443,9 @@ async function ownIdentity(execute: AdapterCommandExecutor, runId: string, tmuxS
   return { pid: row.pid, startedAt: row.startedAt, runner: 'raf', runnerSessionId: runId, tmuxSession, evidence: { command: row.command, runId, ...await bootIdentity(execute) } };
 }
 function paneExecutor(socket: string, execute: AdapterCommandExecutor): AdapterCommandExecutor {
-  return command => execute(command.executable === 'tmux' ? { ...command, args: ['-u', '-S', socket, ...command.args] } : command);
+  const pane: AdapterCommandExecutor = command => execute(command.executable === 'tmux' ? { ...command, args: ['-u', '-S', socket, ...command.args] } : command);
+  processExecutorRoots.set(pane, execute);
+  return pane;
 }
 async function ancestry(execute: AdapterCommandExecutor) {
   const rows = await processRows(execute);
@@ -384,22 +453,34 @@ async function ancestry(execute: AdapterCommandExecutor) {
   for (let pid = process.pid; pid && !chain.includes(pid); pid = rows.find(row => row.pid === pid)?.ppid ?? 0) chain.push(pid);
   return { rows, chain };
 }
-const processObservationPass = new AsyncLocalStorage<{ execute: AdapterCommandExecutor; observations: Map<string, Promise<ProcessObservation>>; snapshot?: ReturnType<typeof observeProcessSnapshot> }>();
+const processObservationPass = new AsyncLocalStorage<{ execute: AdapterCommandExecutor; observations: Map<string, Promise<ProcessObservation>>; snapshot?: Promise<ReturnType<typeof processSnapshotObserver>>; processes?: ReturnType<typeof scanProcessRows>; panes: Map<string, ReturnType<AdapterCommandExecutor>>; screens: Map<string, string>; readiness: Map<string, Promise<boolean>> }>();
+export function withProcessObservations<T>(action: () => Promise<T>, execute: AdapterCommandExecutor = executeCommand): Promise<T> {
+  const pass = processObservationPass.getStore();
+  return pass && processExecutor(pass.execute) === processExecutor(execute) ? action()
+    : processObservationPass.run({ execute, observations: new Map(), panes: new Map(), screens: new Map(), readiness: new Map() }, () => withUsageMeasurementSnapshots(action));
+}
 async function observeIdentity(identity: ProcessIdentity, execute: AdapterCommandExecutor) {
   return (await observeIdentities([identity], execute))[0];
 }
 async function observeIdentities(identities: readonly ProcessIdentity[], execute: AdapterCommandExecutor) {
   const pass = processObservationPass.getStore();
-  const observationsByIdentity = pass?.execute === execute ? pass.observations : new Map<string, Promise<ProcessObservation>>();
+  const shared = pass && processExecutor(pass.execute) === processExecutor(execute) ? pass : undefined;
+  const observationsByIdentity = shared?.observations ?? new Map<string, Promise<ProcessObservation>>();
   const key = (identity: ProcessIdentity) => JSON.stringify(identity);
   const missing = [...new Map(identities.filter(identity => !observationsByIdentity.has(key(identity))).map(identity => [key(identity), identity])).values()];
-  const batch = pass?.execute === execute
+  const snapshot = async () => {
+    const observedAt = now();
+    try { return processSnapshotObserver(await processRows(execute), observedAt); }
+    catch { return (identities: readonly ProcessIdentity[]): ProcessObservation[] => identities.map(() => ({ state: 'unknown', observedAt, error: 'Process scan failed' })); }
+  };
+  const batch = shared
     ? missing.length ? (async () => {
-      const observe = await (pass.snapshot ??= observeProcessSnapshot({ execute }));
+      const observe = await (shared.snapshot ??= snapshot());
       const observations = observe(missing);
       if (!observations.some(observation => observation.state === 'unknown' && observation.error.startsWith('Process snapshot predates process start'))) return observations;
-      pass.snapshot = observeProcessSnapshot({ execute });
-      return (await pass.snapshot)(missing);
+      shared.processes = undefined;
+      shared.snapshot = snapshot();
+      return (await shared.snapshot)(missing);
     })() : Promise.resolve([])
     : observeKnownProcesses(missing, { execute });
   let boot: ReturnType<typeof bootIdentity> | undefined;
@@ -433,7 +514,7 @@ async function discardOwnedTmuxSession(execute: AdapterCommandExecutor, tmuxSess
     return /no server running|error connecting/i.test(sessions.stderr);
   }
   const roots = panes.stdout.split('\n').filter(line => /^\d+$/.test(line.trim())).map(Number);
-  const rows = await processRows(execute);
+  const rows = await processObservationPass.exit(() => processRows(execute));
   const descendants = new Set(roots);
   for (let size = -1; size !== descendants.size;) { size = descendants.size; for (const row of rows) if (descendants.has(row.ppid)) descendants.add(row.pid); }
   const owned = rows.filter(row => descendants.has(row.pid));
@@ -442,7 +523,7 @@ async function discardOwnedTmuxSession(execute: AdapterCommandExecutor, tmuxSess
   let deadline = Date.now() + budget.transitionMs;
   let forced = false;
   for (;;) {
-    const current = await processRows(execute);
+    const current = await processObservationPass.exit(() => processRows(execute));
     const survivors = owned.filter(row => current.some(candidate => candidate.pid === row.pid && candidate.startedAt === row.startedAt));
     if (!survivors.length) return true;
     if (Date.now() >= deadline) {
@@ -592,9 +673,38 @@ function reportIdentityPorts(store: StateStore, session: SessionRecord) {
 }
 function sessionTools(store: StateStore, execute: AdapterCommandExecutor, configuration: Pick<RuntimeConfiguration, 'catalog'>, context: RuntimeContext, settingsFor: (runner: string) => Promise<ProtocolSettings>, identityExecute?: AdapterCommandExecutor, protocolsFor?: () => Promise<readonly ProtocolSettings[]>) {
   const budgetFor = async (runner: string) => (await settingsFor(runner)).timeouts;
+  const direct = identityExecute ?? executeCommand;
+  const dismissCodexLimitModal = async (identity: ProcessIdentity) => {
+    const socket = identity.evidence.tmuxSocket;
+    const pane = identity.evidence.tmuxPane;
+    if (!socket || !isAbsolute(socket) || !pane || !/^%\d+$/.test(pane)) return;
+    const tmux = paneExecutor(socket, direct);
+    if (!await belongsToPane(identity, tmux)) return;
+    const settings = await settingsFor(identity.runner);
+    const dismissKeys = async () => {
+      const captured = await tmux({ executable: 'tmux', args: ['capture-pane', '-p', '-t', pane] });
+      return captured.exitCode === 0 ? runnerLimitDismissKeys(settings, captured.stdout) : null;
+    };
+    const screen = processObservationPass.getStore()?.screens.get(`${socket}\0${pane}`);
+    if (!(screen === undefined ? await dismissKeys() : runnerLimitDismissKeys(settings, screen))) return;
+    const directory = join(context.tmpRoot, 'message-locks');
+    await fs.mkdir(directory, { recursive: true, mode: 0o700 });
+    const key = createHash('sha256').update(`${socket}\0${pane}`).digest('hex');
+    const lease = await tryWaitLease(join(directory, key), settings.timeouts.transitionMs);
+    if (!lease) return;
+    try {
+      const keys = await dismissKeys();
+      if (!keys) return;
+      const owned = await processObservationPass.exit(async () => (await observeIdentity(identity, direct)).state === 'alive' && await belongsToPane(identity, tmux));
+      if (!owned) return;
+      const sent = await tmux({ executable: 'tmux', args: ['send-keys', '-t', pane, ...keys] });
+      if (sent.exitCode !== 0) throw new Error('Codex limit modal dismissal failed');
+    } finally {
+      await lease.release();
+    }
+  };
   const verified = new WeakMap<object, string>();
   const mainAuthority = new WeakMap<object, ProcessIdentity>();
-  const direct = identityExecute ?? executeCommand;
   const state = createSessionState({ repository: store.sessionRepository, verifyMainAuthority: (authority, identity) => !!authority && typeof authority === 'object' && isDeepStrictEqual(mainAuthority.get(authority), identity), verifyWorkResult: (runId, result) => verified.get(result) === runId });
   const current = (runId: string) => store.sessionRepository.transaction(tx => tx.getSession(runId), 'read');
   const reportDirectory = (session: SessionRecord) => /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(session.runId) && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(session.addressId) && session.launchContext?.reportPath === join(context.tmpRoot, session.runId, `${session.addressId}.json`) ? join(context.tmpRoot, session.runId) : undefined;
@@ -654,7 +764,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
     if (wrapper && wrapper.pid !== process.pid) { const observed = (await observeKnownProcesses([wrapper], { execute }))[0]; if (observed.state !== 'exited') fail('WORKER_RESULT_PENDING', `Worker result processing is ${observed.state}; preserve ${session.runId}. Inspect ${join(context.tmpRoot, session.runId, 'worker.log')}; use agent close --id ${session.addressId} --force --reason TEXT to stop its verified live runner, then agent ps after worker result processing exits`); }
     session = await acceptPendingReport(session);
     const finished = await finalizeStartupContextRun(session.runId, {
-      ...startupContextRuntimeFiles(context.tmpRoot, dirname(dirname(context.statePath))), database: store.startupContextDatabase,
+      ...startupContextRuntimeFiles(context.tmpRoot, dirname(dirname(context.statePath)), context.orchestratorRoot), database: store.startupContextDatabase,
       flowPath: join(context.confRoot, 'flow.json'), mainAddress: 'main', now,
       sessions: {
         get: current,
@@ -727,10 +837,29 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
   };
   const control = new AgentControlService({ repository: store.sessionRepository, scanner: {
     inspect: identity => observeIdentity(identity, execute),
-    inspectMany: identities => observeIdentities(identities, execute),
+    inspectMany: async identities => {
+      const observations = await observeIdentities(identities, execute);
+      const pass = processObservationPass.getStore();
+      if (!pass) return observations;
+      const panesBySocket = new Map<string, Set<string>>();
+      for (const [index, identity] of identities.entries()) {
+        const socket = identity.evidence.tmuxSocket;
+        const pane = identity.evidence.tmuxPane;
+        if (observations[index].state !== 'alive' || identity.runner !== 'codex' || !socket || !isAbsolute(socket) || !pane || !/^%\d+$/.test(pane)) continue;
+        if (!await belongsToPane(identity, paneExecutor(socket, direct))) continue;
+        if (!panesBySocket.has(socket)) panesBySocket.set(socket, new Set());
+        panesBySocket.get(socket)!.add(pane);
+      }
+      for (const [socket, panes] of panesBySocket) {
+        const screens = await capturePaneScreens(paneExecutor(socket, direct), [...panes]);
+        for (const [pane, screen] of screens) pass.screens.set(`${socket}\0${pane}`, screen);
+      }
+      return observations;
+    },
   }, authority: { resolve }, reminders,
     projects, agentTypes: types, agentPhases: configuration.catalog.commands.find(row => row.handlerName === 'agent update')?.parameters.find(row => row.name === 'phase')?.values?.map(row => row.id) ?? types,
     coordinator: {
+      closeReserved: async session => closeReservedSession(await reservationTools(store, context, execute, identityExecute), session),
       prepareClose: (session, options) => prepareAgentClose({
         repository: store.sessionRepository,
         acceptPendingReport,
@@ -747,31 +876,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
       }, session, options),
       observe: async (session, observation) => {
         if (observation.state === 'alive' && !session.result && session.process?.runner === 'codex') {
-          const identity = session.process;
-          const socket = identity.evidence.tmuxSocket;
-          const pane = identity.evidence.tmuxPane;
-          if (socket && isAbsolute(socket) && pane && /^%\d+$/.test(pane)) {
-            const tmux = paneExecutor(socket, direct);
-            const settings = await settingsFor(identity.runner);
-            const directory = join(context.tmpRoot, 'message-locks');
-            await fs.mkdir(directory, { recursive: true, mode: 0o700 });
-            const key = createHash('sha256').update(`${socket}\0${pane}`).digest('hex');
-            const lease = await tryWaitLease(join(directory, key), settings.timeouts.transitionMs);
-            if (lease) {
-              try {
-                if (await belongsToPane(identity, tmux)) {
-                  const captured = await tmux({ executable: 'tmux', args: ['capture-pane', '-p', '-t', pane] });
-                  const keys = captured.exitCode === 0 ? runnerLimitDismissKeys(settings, captured.stdout) : null;
-                  if (keys && (await observeIdentity(identity, direct)).state === 'alive' && await belongsToPane(identity, tmux)) {
-                    const sent = await tmux({ executable: 'tmux', args: ['send-keys', '-t', pane, ...keys] });
-                    if (sent.exitCode !== 0) throw new Error('Codex limit modal dismissal failed');
-                  }
-                }
-              } finally {
-                await lease.release();
-              }
-            }
-          }
+          await dismissCodexLimitModal(session.process);
         }
         if (observation.state === 'alive' && !session.result && (session.process?.runner === 'grok' || session.process?.runner === 'agy')) {
           const identity = session.process;
@@ -820,7 +925,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
       acceptPendingReport,
     },
     transport: {
-      deliver: async (identity, message) => {
+      deliver: async (identity, message, observeDelivery) => {
         if (!identity.evidence.tmuxSocket || !isAbsolute(identity.evidence.tmuxSocket)) return { accepted: false, reason: 'Session has no recorded tmux socket' };
         const pane = identity.evidence.tmuxPane;
         if (!pane || !/^%\d+$/.test(pane)) return { accepted: false, reason: 'Session has no recorded tmux pane' };
@@ -832,14 +937,14 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
         const protocolRows = identity.runner === 'main' && protocolsFor ? await protocolsFor() : [];
         const recorded = identity.runner === 'main' ? recordedMainRunner(identity.evidence.command ?? '', protocolRows) ?? await mainRunnerFromPaneLineage(identity.pid, direct, protocolRows) ?? 'claude' : identity.runner;
         const settings = await settingsFor(recorded);
-        const verify = async () => {
+        const verify = () => processObservationPass.exit(async () => {
           if ((await observeIdentity(identity, direct)).state !== 'alive') return false;
           if (identity.runner !== 'main') return belongsToPane(identity, tmux);
           const shown = await tmux({ executable: 'tmux', args: ['display-message', '-p', '-t', pane, '#{pane_id}\t#{pane_pid}'] });
           return shown.exitCode === 0 && shown.stdout.replace(/\n$/, '') === `${pane}\t${identity.pid}`;
-        };
+        });
         const result = await deliverCheckedMessage({
-          settings, waitForComposer: identity.runner === 'main' && !message.startsWith('[raf] '), verify,
+          settings, observeDelivery, waitForComposer: identity.runner === 'main' && !message.startsWith('[raf] '), verify,
           acquire: () => tryWaitLease(join(directory, key), settings.timeouts.transitionMs),
           capture: async () => {
             const result = await tmux({ executable: 'tmux', args: ['capture-pane', '-p', '-t', pane] });
@@ -892,6 +997,9 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
         }
         const wrapper = session.launchContext?.wrapper ?? session.worker ?? listTaskReservations(store).find(set => set.lease.owner.runId === session.runId)?.wrapper;
         if (!wrapper || wrapper.pid === process.pid) return;
+        const observation = await observeIdentity(wrapper, execute);
+        if (observation.state === 'exited') return;
+        if (observation.state === 'unknown') fail('WORKER_RESULT_PENDING', `Worker identity is unknown; preserve ${session.runId} and retry agent close after process observation is available`);
         const budget = await budgetFor(session.process?.runner ?? session.launchContext!.selection.runner);
         for (const signal of ['-TERM', '-KILL']) {
           const observed = await observeIdentity(wrapper, execute);
@@ -904,16 +1012,38 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
         fail('WORKER_RESULT_PENDING', `Worker termination could not be confirmed for ${session.runId}`);
       },
     },
+    resultNotices: {
+      retainedFinishedSession: id => retainedFinishedSession(store, id),
+      dismissInactive: runId => dismissInactiveRecipientNotices(store, runId),
+    },
   });
+  const readDeliveryReady = async (request: import('./agent-control.ts').MessageRequest): Promise<boolean> => {
+    const session = request.runId ? current(request.runId) : state.listReconciliationCandidates().find(row => row.addressId === request.to && row.state === 'running');
+    const identity = session?.process;
+    if (!identity || !identity.evidence.tmuxSocket || !identity.evidence.tmuxPane || (await observeIdentity(identity, direct)).state !== 'alive') return true;
+    const tmux = paneExecutor(identity.evidence.tmuxSocket, direct);
+    if (!await belongsToPane(identity, tmux)) return true;
+    const protocolRows = identity.runner === 'main' && protocolsFor ? await protocolsFor() : [];
+    const recorded = identity.runner === 'main' ? recordedMainRunner(identity.evidence.command ?? '', protocolRows) ?? await mainRunnerFromPaneLineage(identity.pid, direct, protocolRows) ?? 'claude' : identity.runner;
+    const captured = await tmux({ executable: 'tmux', args: ['capture-pane', '-p', '-t', identity.evidence.tmuxPane] });
+    return captured.exitCode !== 0 || messageComposerReady(await settingsFor(recorded), captured.stdout);
+  };
+  const deliveryReady = (request: import('./agent-control.ts').MessageRequest): Promise<boolean> => {
+    const pass = processObservationPass.getStore();
+    const session = request.runId ? current(request.runId) : state.listReconciliationCandidates().find(row => row.addressId === request.to && row.state === 'running');
+    if (!pass || !session?.process) return readDeliveryReady(request);
+    const key = JSON.stringify(session.process);
+    if (!pass.readiness.has(key)) pass.readiness.set(key, readDeliveryReady(request));
+    return pass.readiness.get(key)!;
+  };
   const deliverResults = async () => {
     await deliverStartupContextEvents(store, now, async intent => {
       const payload = intent.payload as { to: string; id: string; runIds: string[] };
       const receipt = await control.message({ to: payload.to, text: JSON.stringify({ event: intent.event, contextReviewId: intent.id, runIds: payload.runIds }) }, rafSystemCaller);
       return receipt.accepted;
     });
-    await cleanupExpiredDeliveryEvidence(context.tmpRoot, now()).catch(() => { process.stderr.write('Delivery evidence cleanup unavailable\n'); });
     cleanupStartupContextCompleted(now(), { database: store.startupContextDatabase, flowPath: join(context.confRoot, 'flow.json'), sessions: state });
-    return settleResultNotices({ store, now: Date.now, deliver: (request, sender) => {
+    return settleResultNotices({ store, now: Date.now, deliveryReady, deliver: (request, sender) => {
       if (sender.kind !== 'system') throw new Error('Result notices require a system sender');
       return control.message(request, rafSystemCaller);
     } });
@@ -934,7 +1064,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
       throw error;
     }
   };
-  return { state, current, verified, reminders, publish, control, authorize, resolve, finalize, attachMain, deliverResults, reportDiagnostic, acceptPendingReport };
+  return { state, current, verified, reminders, publish, control, authorize, resolve, finalize, attachMain, deliverResults, deliveryReady, reportDiagnostic, acceptPendingReport };
 }
 
 const quotaRemedy = 'Перевірте вхід, версію CLI та блок quota в conf/raf.json, потім повторіть raf runner limits.';
@@ -1045,7 +1175,13 @@ function runnerEnablement(store: StateStore, configuration: RuntimeConfiguration
   return Object.fromEntries(configuration.models.runners.map(runner => [runner.id, store.getRunnerEnabled(runner.id) ?? runner.initialEnabled])) as Record<RunnerId, boolean>;
 }
 function assignmentPorts(execute: AdapterCommandExecutor) {
-  return { cli: { exec: (args: readonly string[], cwd: string) => execute({ executable: 'openspec', args, cwd }) }, fs: { readText: (path: string) => fs.readFile(path, 'utf8') } };
+  return { cli: { exec: (args: readonly string[], cwd: string) => execute({ executable: 'openspec', args, cwd }) }, fs: {
+    readText: (path: string) => fs.readFile(path, 'utf8'),
+    listDirectories: async (path: string) => {
+      try { return (await fs.readdir(path, { withFileTypes: true })).filter(entry => entry.isDirectory()).map(entry => entry.name); }
+      catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []; throw error; }
+    },
+  } };
 }
 async function measureResources(paths: readonly string[], machineId: string, execute: AdapterCommandExecutor, loadAverage1m: () => number) {
   return createResourceSnapshotReader({ machineId, paths }, { platform, loadAverage1m, availableCores: availableParallelism, totalRamBytes: totalmem, readFile: path => fs.readFile(path, 'utf8'), execute }).read();
@@ -1104,6 +1240,11 @@ export async function createProductionServices(
   const budgetFor = async (runner: string) => (await settingsFor(runner)).timeouts;
   const tools = sessionTools(store, execute, configuration, context, settingsFor, options.execute, () => protocols(context.confRoot, options.protocolSettings));
   const assignments = assignmentPorts(execute);
+  const taskReader = createAssignmentIdentityAdapter({ assignment: context.orchestratorRoot }, options.execute ? { execute: options.execute } : {});
+  Object.assign(assignments, { readTasks: (root: string, change: string) => {
+    if (root !== context.orchestratorRoot) fail('INVALID_CONTEXT', 'Assignment root differs from runtime root');
+    return taskReader.readTasks('assignment', change);
+  } });
   const prepared = new Map<string, { testAssignment: SandboxTestAssignment; launch: RuntimeLaunch; reportPath: string; workspaceTrustDenied: boolean; reportedCommits?: ReportedCommitLaunchContext; handshake?: LaunchHandshake; brief?: string; spawnAttempted?: boolean; wrapperFailure?: PersistentWrapperFailure['wrapper']; wrapperGone?: boolean }>();
   const readSession = tools.current;
   const reconcileHandoffs = async () => {
@@ -1124,9 +1265,12 @@ export async function createProductionServices(
       stopRunner: async (tmuxSession, runner) => discardOwnedTmuxSession(execute, tmuxSession, await budgetFor(runner)),
     });
     const pass = processObservationPass.getStore();
-    if (stopped && pass?.execute === execute) {
+    if (stopped && pass && processExecutor(pass.execute) === processExecutor(execute)) {
       pass.observations.clear();
       pass.snapshot = undefined;
+      pass.processes = undefined;
+      pass.panes.clear();
+      pass.readiness.clear();
     }
   };
   const markOwnerAction = (id: string, action: 'paused' | 'stopped') => {
@@ -1154,6 +1298,7 @@ export async function createProductionServices(
     } else if (readSession(runId)?.state === 'reserved') tools.state.abortLaunch(runId, readSession(runId)?.abortReason ?? reason, now());
   };
   const api: RuntimeServices = {
+    deliveryReady: tools.deliveryReady,
     agentQueue: input => createProductionAgentQueue(input, { store, context, configuration, api, current: readSession,
       caller: async () => { try { const sender = await tools.resolve(await context.resolveCaller()); return sender.kind === 'agent' ? sender.runId : undefined; } catch { return undefined; } },
       observe: identity => observeIdentity(identity, execute),
@@ -1191,27 +1336,20 @@ export async function createProductionServices(
       }
       return resolveWorkspaceRoute(request, await json(join(context.confRoot, 'projects.json')), createWorkspacePorts());
     },
-    routingSnapshot: async () => {
-      const cliAvailable: Record<string, boolean> = {};
+    routingSnapshot: async selection => {
       let configured: readonly ProtocolSettings[] = [];
       try { configured = await protocols(context.confRoot, options.protocolSettings); } catch {}
-      const cliReasons: Record<string, string> = {};
-      const cliWarnings: Record<string, readonly string[]> = {};
-      for (const runner of configuration.models.runners) {
-        let availability;
-        try { availability = await probeRunnerAvailability(protocolFor(configured, runner.id), { env: process.env, execute }); }
-        catch (error) { availability = { available: false as const, reason: error instanceof Error ? error.message : String(error) }; }
-        cliAvailable[runner.id] = availability.available;
-        if (availability.available) cliWarnings[runner.id] = availability.warnings;
-        if (!availability.available) cliReasons[runner.id] = availability.reason;
-      }
       let quotas: RoutingSnapshot['quotas'] = [];
       try {
         const { rows } = await quotaProtocols(context.confRoot, options.protocolSettings);
         const views = await readQuotaViews(rows, runnerEnablement(store, configuration), { store: quotaStore(store), now });
         quotas = routingQuotaEntries(rows, views as ScreenQuotaView[], configuration.models.models, now());
       } catch {}
-      return { runnerEnabled: Object.fromEntries(configuration.models.runners.map(runner => [runner.id, store.getRunnerEnabled(runner.id) ?? runner.initialEnabled])), cliAvailable, cliReasons, cliWarnings, quotas };
+      const runnerEnabled = Object.fromEntries(configuration.models.runners.map(runner => [runner.id, store.getRunnerEnabled(runner.id) ?? runner.initialEnabled]));
+      return resolveRunnerRoutingSnapshot(configuration.models, { runnerEnabled, cliAvailable: {}, quotas }, async runner => {
+        try { return await probeRunnerAvailability(protocolFor(configured, runner), { env: process.env, execute }); }
+        catch (error) { return { runner, available: false, reason: error instanceof Error ? error.message : String(error) }; }
+      }, selection);
     },
     collectQuotas: async requested => {
       const { rows, invalid } = await quotaProtocols(context.confRoot, options.protocolSettings);
@@ -1251,7 +1389,7 @@ export async function createProductionServices(
       prepared.set(launch.tmuxSession, { testAssignment, launch: structuredClone(launch), reportPath, reportedCommits, workspaceTrustDenied });
       return { reportPath, reportedCommits, warnings: [], reportWrapper: { wrap: command => command }, cleanupUnstarted: async () => { if (readSession(launch.runId)?.state === 'running') fail('LAUNCH_RECOVERABLE', 'Cannot clean a running launch'); await fs.rm(directory, { recursive: true, force: true }); prepared.delete(launch.tmuxSession); } };
     },
-    reserve: async input => {
+    reserve: input => withProcessObservations(async () => {
       const dependencies = await reservationTools(store, context, execute, options.execute);
       await reconcileHandoffs();
       await reconcileTaskReservations(dependencies);
@@ -1281,7 +1419,7 @@ export async function createProductionServices(
       const requested = resolution.reservation;
       const estimate = { status: 'KNOWN' as const, sources: resolution.sources, reason: null };
       const candidates = tools.state.listReconciliationCandidates().filter(session => session.process);
-      const observed = await observeKnownProcesses(candidates.map(session => session.process!), { execute });
+      const observed = await observeIdentities(candidates.map(session => session.process!), execute);
       const measured = { measurement: resourceSnapshot.measurement, observedProcesses: candidates.flatMap((session, index) => observed[index].state === 'alive' ? [{ runId: session.runId, identity: session.process! }] : []) };
       let admissionSnapshot: AdmissionSnapshot | undefined;
       const evaluate = (value: ResourceAdmissionInput): ResourceAdmission => {
@@ -1386,7 +1524,7 @@ export async function createProductionServices(
         if (input.queueClaim && !input.queueClaim.rechecking) queueState!.transaction(() => { queueState!.remove(input.queueClaim!.record); });
         throw error;
       }
-    },
+    }, execute),
     adapter: { start: async request => {
       const selection = { runner: request.selection.runner, model: request.selection.model, effort: request.selection.effort };
       const record = prepared.get(request.tmuxSession);
@@ -1416,13 +1554,17 @@ export async function createProductionServices(
       }
       record.brief = request.brief;
       const modulePath = options.workerModulePath ?? fileURLToPath(import.meta.url);
-      const sessionStartEntry = new URL('./production-entry.ts', import.meta.url).href;
+      const sessionStartEntry = new URL('./agy-session-start-channel.ts', import.meta.url).href;
+      const sessionStartImport = settings.native?.identity.source === 'session_start'
+        ? `const entry=await import(${JSON.stringify(sessionStartEntry)});await m.runProductionWorker({prepareSessionStartChannel:entry.prepareOwnedAgySessionStartChannel});`
+        : 'await m.runProductionWorker();';
       if (!options.execute && context.stateContext?.mode === 'qa') await runtimeTmuxSocket(context, stateContextEnvironment(context.stateContext, process.env));
       record.spawnAttempted = true;
+      flushCompileCache();
       try {
         record.handshake = await launchPersistentWrapper({ tmpRoot: context.tmpRoot, statePath: context.statePath, cwd: request.cwd, runId: record.launch.runId, address: record.launch.addressId, phase: record.launch.activity.phase, assignment: record.launch.assignment, reportedCommits: session.launchContext?.reportedCommits, selection, tmuxSession: request.tmuxSession, brief: request.brief, readinessTimeoutMs: settings.timeouts.startupMs }, {
         timeoutMs: settings.timeouts.overallMs, signal: request.signal,
-        workerCommand: { executable: process.execPath, environment: context.stateContext ? stateContextEnvironment(context.stateContext, process.env) : process.env, args: ['--input-type=module', '-e', `const m=await import(${JSON.stringify(pathToFileURL(modulePath).href)});const entry=await import(${JSON.stringify(sessionStartEntry)});await m.runProductionWorker({prepareSessionStartChannel:entry.prepareProductionSessionStartChannel});`], cwd: request.cwd },
+        workerCommand: { executable: process.execPath, environment: context.stateContext ? stateContextEnvironment(context.stateContext, process.env) : process.env, args: ['--input-type=module', '-e', `const {enableCompileCache}=await import('node:module');enableCompileCache();const m=await import(${JSON.stringify(pathToFileURL(modulePath).href)});${sessionStartImport}`], cwd: request.cwd },
         });
       } catch (error) {
         record.wrapperFailure = (error as Partial<PersistentWrapperFailure>).wrapper;
@@ -1477,20 +1619,17 @@ export async function createProductionServices(
       await release(runId, 'cancelled');
     },
     control: {
-      ps: async () => {
-        const sessions = await processObservationPass.run({ execute, observations: new Map() }, async () => {
-          await reconcileHandoffs();
-          const sessions = await tools.control.ps();
-          if (sessions.some(session => session.observation?.state === 'unknown')) fail('PROCESS_SCAN_UNKNOWN', 'Process scan returned unknown; reservations retained');
-          await reconcileTaskReservations(await reservationTools(store, context, execute, options.execute));
-          await reconcileFinishedAgentQueues({ store, current: readSession, observe: identity => observeIdentity(identity, execute), cleanReport: cleanQueuedReport });
-          return sessions;
-        });
+      ps: () => withProcessObservations(async () => {
+        await reconcileHandoffs();
+        const sessions = await tools.control.ps();
+        if (sessions.some(session => session.observation?.state === 'unknown')) fail('PROCESS_SCAN_UNKNOWN', 'Process scan returned unknown; reservations retained');
+        await reconcileTaskReservations(await reservationTools(store, context, execute, options.execute));
+        await reconcileFinishedAgentQueues({ store, current: readSession, observe: identity => observeIdentity(identity, execute), cleanReport: cleanQueuedReport });
         await tools.deliverResults();
         const handoffs = await settleModelHandoffs(store, context, configuration, options);
         const started = handoffs.flatMap(result => result.status === 'started' ? [result.session] : []);
         return resultNoticeViews(store, [...sessions, ...started.filter(row => !sessions.some(session => session.runId === row.runId))]);
-      },
+      }, execute),
       update: async (id, patch, caller) => { await tools.authorize(id, caller); const session = tools.state.listReconciliationCandidates().find(session => session.addressId === id); if (!session?.activity) fail('SESSION_UNAVAILABLE', 'Session activity unavailable'); return tools.control.update(id, { ...session.activity, ...patch }); },
       message: (input, caller) => tools.control.message(input, caller),
       close: async (id, caller, options) => {
@@ -1522,6 +1661,7 @@ export async function runProductionWorker(
   const channel = await consumeWrapperRequest();
   if (channel.request.statePath !== stateContext.statePath || channel.request.tmpRoot !== stateContext.tmpRoot) throw stateFailure('STATE_CONTEXT_REFUSED', 'Worker state/tmp paths differ from selected HOME');
   const request = channel.request;
+  recordLaunchStage(request, 'worker-start', { runner: request.selection.runner });
   process.stderr.write(`${now()} worker started run=${request.runId} pid=${process.pid} ppid=${process.ppid}\n`);
   if (platform() === 'linux') {
     try {
@@ -1541,11 +1681,13 @@ export async function runProductionWorker(
   const context: RuntimeContext = { ...manifest.context, stateContext, resolveCaller: async () => undefined };
   const execute = runtimeExecution(context, options.execute, true);
   const configured = protocolFor(options.protocolSettings ?? manifest.protocolSettings ?? await protocols(context.confRoot), request.selection.runner);
+  recordLaunchStage(request, 'worker-runner-probe-start');
   const resolution = await resolveRunnerExecutable(configured.runner, configured.executable, process.env);
   if (resolution.status !== 'resolved' || !text(manifest.runnerPath) || resolution.path !== manifest.runnerPath) fail('RUNNER_PROTOCOL_UNAVAILABLE', resolution.status === 'resolved' ? `Worker runner path ${resolution.path} differs from launch runner path ${manifest.runnerPath ?? 'missing'}` : resolution.reason);
   const settings = { ...configured, executable: manifest.runnerPath as string };
   const availability = await probeRunnerAvailability(settings, { env: process.env, execute });
   if (!availability.available) fail('RUNNER_PROTOCOL_UNAVAILABLE', availability.reason);
+  recordLaunchStage(request, 'worker-runner-probe-end');
   const sqliteStartedAt = rafCostBoundary();
   const store = openStateStore(request.statePath, { context: stateContext });
   let costProfile: RafCostRuntime | undefined;
@@ -1561,14 +1703,13 @@ export async function runProductionWorker(
   try {
     costProfile = new RafCostRuntime(store, { scope: 'worker', command: null }, context.orchestratorRoot, 'preparation', costStartedAt, sqliteStartedAt);
     costProfile.install();
-    await settleRuntimeHealthCpu(store, context.orchestratorRoot);
+    recordLaunchStage(request, 'worker-store-ready');
     const tools = sessionTools(store, execute, manifest.configuration, context, async () => settings, options.execute);
     const session = tools.current(request.runId);
     if (session?.state !== 'reserved' || session.addressId !== request.address || session.activity?.cwd !== request.cwd || !session.launchContext || !isDeepStrictEqual(session.launchContext.assignment, request.assignment) || session.launchContext.reportPath !== join(request.tmpRoot, request.runId, `${request.address}.json`) || !isDeepStrictEqual({ runner: session.launchContext.selection.runner, model: session.launchContext.selection.model, effort: session.launchContext.selection.effort }, request.selection) || await fs.readFile(session.launchContext.briefPath, 'utf8') !== request.brief) fail('INVALID_CONTEXT', 'Worker launch does not match durable reserved context');
-    const settleWorkerHealth = () => settleCommandState({ store, orchestratorRoot: context.orchestratorRoot, homeDirectory: stateContext.homeDirectory, now: Date.now, nextReminderId: randomUUID,
-      catalog: loadEventCatalog(context.orchestratorRoot, manifest.configuration.catalog), deliver: message => tools.control.message(message, rafSystemCaller) });
-    try { await settleWorkerHealth(); } catch (error) { process.emitWarning(String(error)); }
-    stopHealthSummary = scheduleWorkerHealthSummary(store, context.orchestratorRoot, settleWorkerHealth);
+    const settleWorkerHealth = () => withProcessObservations(() => settleCommandState({ store, orchestratorRoot: context.orchestratorRoot, homeDirectory: stateContext.homeDirectory, now: Date.now, nextReminderId: randomUUID,
+      catalog: loadEventCatalog(context.orchestratorRoot, manifest.configuration.catalog), deliveryReady: tools.deliveryReady,
+      deliver: message => tools.control.message(message, rafSystemCaller) }), execute);
     const hotfix = manifest.workspaceRoute?.hotfix;
     if (hotfix) {
       if (hotfix.runId !== request.runId || manifest.workspaceRoute.branch !== 'hotfix' || !isDeepStrictEqual(hotfix, manifest.workspace) || request.cwd !== hotfix.cwd) fail('BRANCH_MISMATCH', 'Invalid persistent hotfix identity');
@@ -1579,20 +1720,29 @@ export async function runProductionWorker(
     const workspaceTrustDenied = session.launchContext.workspaceTrustDenied === true;
     if ((manifest.workspaceTrustDenied === true) !== workspaceTrustDenied) fail('INVALID_CONTEXT', 'Worker workspace trust decision does not match durable launch context');
     if (!Array.isArray(writeBoundaries) || !writeBoundaries.every(text) || !isDeepStrictEqual(writeBoundaries, session.launchContext.writeBoundaries ?? [])) fail('INVALID_CONTEXT', 'Worker write boundaries do not match durable launch context');
+    recordLaunchStage(request, 'worker-reservation-start');
     const dependencies = await reservationTools(store, context, execute, options.execute);
     let lease: TaskReservationLease | null | undefined = listTaskReservations(store).find(set => set.lease.owner.runId === request.runId)?.lease;
     if (!lease) fail('TASK_CLAIM_REQUIRED', 'Worker has no fenced task reservation');
-    lease = await handoffTaskReservations(dependencies, { lease, wrapper: await ownIdentity(execute, request.runId, request.tmuxSession) });
+    const handoffLease = lease;
+    lease = await withProcessObservations(async () => {
+      const wrapper = await ownIdentity(execute, request.runId, request.tmuxSession);
+      return handoffTaskReservations(dependencies, { lease: handoffLease, wrapper });
+    }, execute);
     if (!lease) fail('TASK_CLAIM_LOST', 'Worker handoff lost its task reservation');
+    recordLaunchStage(request, 'worker-reservation-end');
     const native = settings.native!;
     const deferred = native.identity.source === 'session_start';
     const identityCommand = native.identity.source === 'session_start' ? null : native.identity.command;
+    const temporaryDirectory = await prepareAgentTemporaryDirectory(context.orchestratorRoot, dirname(session.launchContext.reportPath));
     const assignedId = native.identity.source === 'assigned' ? randomUUID() : undefined;
     let invocation = buildRunnerInvocation(settings, { ...request.selection, ...(assignedId ? { sessionId: assignedId } : {}) });
     if (hotfix && settings.runner === 'codex') invocation.args.push('-C', request.cwd);
     let deliveryEvidenceIsolated = false;
     try {
+      recordLaunchStage(request, 'worker-sandbox-start');
       const writable = await runnerWritableDirectories(request.cwd, writeBoundaries, dirname(session.launchContext.reportPath), request.statePath, settings.runner === 'codex', context.orchestratorRoot);
+      writable.directories.push(temporaryDirectory);
       invocation.args.push(...nativeWriteScopeArgs(settings, hotfix ? [...new Set([...writable.directories, ...writable.workspace])] : writable.directories, writable.workspace));
       const scope = await runnerSandboxScope(session?.launchContext?.testAssignment?.type ?? session.activity?.type, dirname(session.launchContext.reportPath), request.statePath);
       const protectsMain = rafSubcommandsFor(session.launchContext.testAssignment?.type ?? session.activity?.type ?? '') !== null;
@@ -1627,9 +1777,12 @@ export async function runProductionWorker(
           invocation.args[index + 1] = JSON.stringify(settingsValue);
         }
       }
+      const hookTrustCacheInvocation = { ...invocation, args: [...invocation.args] };
+      const { prepareCodexRafCommandAccess, codexInvocationSandboxMode } = await import('./codex-raf-command-access.ts');
       if (settings.runner === 'codex' && codexInvocationSandboxMode(invocation.args) !== null) {
+        const { prepareCodexSandbox, CodexSandboxUnavailable } = await import('./codex-sandbox.ts');
         try {
-          codexSandbox = await prepareCodexSandbox({ runId: request.runId, invocation, scope, cwd: request.cwd, runDirectory: dirname(session.launchContext.reportPath), writableDirectories: [...writable.directories, ...writable.workspace], readOnlyDirectories: [...runnerReadOnly, ...(hotfix ? [hotfix.commonDirectory, join(hotfix.cwd, '.git')] : [])], environment: process.env });
+          codexSandbox = await prepareCodexSandbox({ runId: request.runId, invocation, scope, cwd: request.cwd, runDirectory: dirname(session.launchContext.reportPath), temporaryDirectory, writableDirectories: [...writable.directories, ...writable.workspace], readOnlyDirectories: [...runnerReadOnly, ...(hotfix ? [hotfix.commonDirectory, join(hotfix.cwd, '.git')] : [])], environment: process.env });
         } catch (error) {
           if (error instanceof CodexSandboxUnavailable) fail('RUNNER_SANDBOX_UNAVAILABLE', error.message);
           throw error;
@@ -1637,10 +1790,13 @@ export async function runProductionWorker(
         deliveryEvidenceIsolated = process.platform !== 'darwin';
         invocation = codexSandbox.invocation;
       }
-      if (settings.runner === 'codex') {
-        codexAccess = await prepareCodexRafCommandAccess({ invocation, scope, cwd: request.cwd, runDirectory: dirname(session.launchContext.reportPath), environment: process.env, timeoutMs: settings.timeouts.transitionMs,
+      recordLaunchStage(request, 'worker-sandbox-end');
+      if (settings.runner === 'codex' || settings.runner === 'claude') {
+        recordLaunchStage(request, 'command-access-start');
+        codexAccess = await prepareCodexRafCommandAccess({ runner: settings.runner, invocation, hookTrustCacheInvocation, scope, cwd: request.cwd, runDirectory: dirname(session.launchContext.reportPath), environment: process.env, timeoutMs: settings.timeouts.transitionMs,
           publication: { orchestratorRoot: context.orchestratorRoot, homeDirectory: stateContext.homeDirectory, runId: request.runId, agentId: request.address } });
         invocation = codexAccess.invocation;
+        recordLaunchStage(request, 'command-access-end');
         if (codexAccess.unavailable) process.stderr.write(`${request.runId}: ${codexAccess.unavailable}\n`);
       }
     } catch (error) {
@@ -1667,6 +1823,8 @@ export async function runProductionWorker(
     let screen = '';
     let screenCapturedAt: string | undefined;
     let nativeId: string | null = null;
+    let screenReadyRecorded = false;
+    let nativeIdRecorded = false;
     let dismissed = false;
     let actual: ProcessIdentity | undefined;
     const ownedProcessPath = join(dirname(session.launchContext.reportPath), 'owned-process.json');
@@ -1685,47 +1843,73 @@ export async function runProductionWorker(
     const emptyComposer = (pane: string) => { const input = readNativeComposer(settings, pane)?.input; return input !== undefined && (input === '' || !!settings.markers.ready?.includes(input)); };
     const protocol: RunnerProtocol = {
       nativeIdentitySource: native.identity.source,
-      invocation: () => invocation,
+      invocation: () => ({ ...invocation, environment: { ...commandChannelEnvironment(codexAccess), ...runTemporaryEnvironment(temporaryDirectory) } }),
       observe: pane => {
         screen = pane;
         screenCapturedAt = now();
         const observation = observeRunnerScreen(settings, { text: pane, version: availability.version, requestedCommand: nativeId ? identityCommand : null });
-        if (observation.state === 'limited') return { status: 'limited', reason: 'Runner limit: ' + settings.markers.limited!.find(marker => pane.includes(marker)) };
+        if (observation.state === 'ready' && !screenReadyRecorded) {
+          recordLaunchStage(request, 'native-screen-ready');
+          screenReadyRecorded = true;
+        }
         if (observation.state === 'workspace_trust_required') return { status: 'failed', reason: observation.state };
         const durable = tools.current(request.runId)?.process;
         if (deferred && actual && durable && sameIdentity(actual, durable)) { actual = structuredClone(durable); nativeId = actual.runnerSessionId; void publishOwnedProcess(actual); }
         const shown = readNativeSessionId(settings, pane)?.toLowerCase();
         if (assignedId && shown && shown !== assignedId) return { status: 'failed', reason: 'Native session identity differs from the assigned session id' };
         if (shown) nativeId = shown;
+        if (nativeId && !nativeIdRecorded) {
+          recordLaunchStage(request, 'native-id-visible');
+          nativeIdRecorded = true;
+        }
         if (deferred && observation.state === 'ready' && emptyComposer(pane)) return { status: 'ready', cliSessionId: nativeId, nativeIdentity: actual?.nativeIdentity ?? { state: 'pending', id: null, reason: 'Awaiting owned SessionStart conversationId' } };
         if (observation.state === 'ready' && nativeId && dismissed && (native.identity.source !== 'session_start' && !native.identity.dismissKeys.length || emptyComposer(pane))) return { status: 'ready', cliSessionId: nativeId };
         if (['auth_required', 'permission_required', 'quota_untrusted'].includes(observation.state)) return { status: 'failed', reason: observation.state };
         return { status: 'starting' };
       },
     };
-    const adapter = new TmuxAgentAdapter({ execute, protocols: { [request.selection.runner]: protocol } as Record<AgentRunner, RunnerProtocol> });
+    const adapter = new TmuxAgentAdapter({ execute, protocols: { [request.selection.runner]: protocol } as Record<AgentRunner, RunnerProtocol>, batchPaneReads: runtimeEnvironments.has(execute) });
     const adapterSession: AdapterSession = { tmuxSession: request.tmuxSession, selection: request.selection };
-    const ownership = async (): Promise<LaunchOwnership> => {
-      if (actual) { const durable = tools.current(request.runId)?.process; if (deferred && durable && sameIdentity(actual, durable)) { actual = structuredClone(durable); nativeId = actual.runnerSessionId; void publishOwnedProcess(actual); } const result = (await observeKnownProcesses([actual], { execute }))[0]; if (result.state === 'alive') return await belongsToPane(actual, execute) ? { state: 'owned', identity: actual, processKind: 'agent' } : { state: 'mismatch', reason: 'Native runner no longer belongs to the owned tmux pane' }; return { state: result.state, reason: result.state === 'unknown' ? result.error : result.evidence }; }
+    const ownership = (): Promise<LaunchOwnership> => withProcessObservations(async () => {
+      if (actual) {
+        const durable = tools.current(request.runId)?.process;
+        if (deferred && durable && sameIdentity(actual, durable)) {
+          actual = structuredClone(durable);
+          nativeId = actual.runnerSessionId;
+          void publishOwnedProcess(actual);
+        }
+        const observation = await observeIdentity(actual, execute);
+        if (observation.state !== 'alive') {
+          return { state: observation.state, reason: observation.state === 'unknown' ? observation.error : observation.evidence };
+        }
+        if (!await belongsToPane(actual, execute)) return { state: 'mismatch', reason: 'Native runner no longer belongs to the owned tmux pane' };
+        return { state: 'owned', identity: actual, processKind: 'agent' };
+      }
       if (!nativeId && !deferred) return { state: 'unknown', reason: 'Native runner identity unavailable' };
-      const pane = await execute({ executable: 'tmux', args: ['display-message', '-p', '-t', `=${request.tmuxSession}:0.0`, '#{pane_pid}'] });
-      if (pane.exitCode !== 0 || !/^\d+$/.test(pane.stdout.trim())) return { state: 'unknown', reason: 'Owned tmux pane PID unavailable' };
-      const rows = await processRows(execute);
-      const descendants = new Set([Number(pane.stdout.trim())]);
+      const combined = runtimeEnvironments.has(execute);
+      const [pane, rows] = await Promise.all([
+        execute({ executable: 'tmux', args: ['display-message', '-p', '-t', `=${request.tmuxSession}:0.0`, combined ? '#{pane_pid}|#{pane_id}' : '#{pane_pid}'] }),
+        processRows(execute),
+      ]);
+      const [panePid, paneIdentity] = pane.stdout.trim().split('|');
+      if (pane.exitCode !== 0 || !/^\d+$/.test(panePid)) return { state: 'unknown', reason: 'Owned tmux pane PID unavailable' };
+      const descendants = new Set([Number(panePid)]);
       for (let size = -1; size !== descendants.size;) { size = descendants.size; for (const row of rows) if (descendants.has(row.ppid)) descendants.add(row.pid); }
       const matching = rows.filter(row => descendants.has(row.pid) && row.command.split(/\s+/).some(word => basename(word) === basename(invocation.executable)) && !/^(?:\S*\/)?(?:sh|bash|zsh)\s/.test(row.command));
       const candidates = matching.filter(candidate => !matching.some(other => { let pid = other.ppid; const seen = new Set<number>(); while (pid && !seen.has(pid)) { if (pid === candidate.pid) return true; seen.add(pid); pid = rows.find(row => row.pid === pid)?.ppid ?? 0; } return false; }));
       if (candidates.length !== 1) return { state: 'unknown', reason: 'Actual runner PID is ambiguous or unavailable; shell PID is not identity' };
       const row = candidates[0];
-      const paneId = await execute({ executable: 'tmux', args: ['display-message', '-p', '-t', `=${request.tmuxSession}:0.0`, '#{pane_id}'] });
+      const paneId = combined ? { exitCode: 0, stdout: paneIdentity ?? '' } : await execute({ executable: 'tmux', args: ['display-message', '-p', '-t', `=${request.tmuxSession}:0.0`, '#{pane_id}'] });
       if (paneId.exitCode !== 0 || !/^%\d+$/.test(paneId.stdout.trim())) return { state: 'unknown', reason: 'Owned tmux pane identity unavailable' };
       actual = { pid: row.pid, startedAt: row.startedAt, runner: request.selection.runner, runnerSessionId: nativeId, ...(deferred ? { nativeIdentity: { state: 'pending' as const, id: null, reason: 'Awaiting owned SessionStart conversationId' } } : {}), tmuxSession: request.tmuxSession, evidence: { command: row.command, runId: request.runId, tmuxPane: paneId.stdout.trim(), cwd: request.cwd, executable: availability.path, ...await dependencies.currentBoot(), tmuxSocket: await runtimeTmuxSocket(context, stateContextEnvironment(stateContext, process.env)) } };
+      recordLaunchStage(request, 'runner-process-observed', { runnerPid: row.pid, runnerStartedAt: row.startedAt });
       await publishOwnedProcess(actual);
       return { state: 'owned', identity: actual, processKind: 'agent' };
-    };
+    }, execute);
     const transport = adapter.createLaunchTransport({ reportWrapper: { wrap: command => command }, inspectOwnership: ownership, pollIntervalMs: settings.timeouts.pollMs, waitForExit: session => adapter.waitForExit(session) });
     let requestedStatus = false;
     let submittedStatus = false;
+    let statusSubmissionPending = false;
     let retriedStatus = false;
     let statusDeadline = 0;
     let statusScreen = '';
@@ -1759,6 +1943,15 @@ export async function runProductionWorker(
       const startedAt = Date.now();
       let trustShown = false;
       let lastScreen = 'no pane captured';
+      let usageDialogTabbed = '';
+      let usageDialogClosed = false;
+      const usageSessionDialog = (pane: string) => ['Context usage', 'Usage limit', 'Session info', 'Esc close'].every(part => pane.includes(part));
+      const usageDialogStep = (): 'close' | 'tab' | 'refuse' | 'none' => {
+        if (!requestedStatus || !usageSessionDialog(screen)) return 'none';
+        if (nativeId && !dismissed) return 'close';
+        if (screen === usageDialogTabbed) return usageDialogClosed ? 'refuse' : 'close';
+        return 'tab';
+      };
       const expiry = setTimeout(() => {
         const stage = requestedStatus ? `native status transition (${nativeId ? 'session id shown' : 'session id not shown'})` : `startup screen ${lastScreen}`;
         process.stderr.write(`${request.runId}: Warning: native runner readiness still pending after ${Date.now() - startedAt} ms (readiness deadline ${timeoutMs} ms); last ${stage}; waiting\n`);
@@ -1771,7 +1964,13 @@ export async function runProductionWorker(
             if (workspaceTrustDenied) await untrusted();
             return { state: 'ready', runnerSessionId: observed.cliSessionId ?? null, ...(observed.nativeIdentity ? { nativeIdentity: observed.nativeIdentity } : {}) };
           }
-          if (observed.status === 'exited') return { state: 'exited', reason: 'Runner exited before native identity' };
+          if (observed.status === 'exited') {
+            const captured = await adapter.capture(adapterSession).catch(() => undefined);
+            if (captured?.text) screen = captured.text;
+            const output = redactDeliveryText(settings, { screen: captured?.text ?? '', brief: request.brief, phase: deliveryPhase, retried: deliveryRetried }).trim();
+            const reason = output ? `Runner exited before native identity\n${output}` : 'Runner exited before native identity';
+            return { state: 'exited', reason };
+          }
           if (trustShown) {
             await answerTrust();
             await new Promise(resolve => setTimeout(resolve, settings.timeouts.pollMs));
@@ -1784,6 +1983,20 @@ export async function runProductionWorker(
             await new Promise(resolve => setTimeout(resolve, settings.timeouts.pollMs));
             continue;
           }
+          const dialogStep = usageDialogStep();
+          if (dialogStep === 'refuse') return { state: 'unknown_screen', reason: 'Grok usage/session dialog stayed open during readiness. Close it with Esc and retry the launch.' };
+          if (dialogStep === 'tab') {
+            await sendKeys(['Tab']);
+            usageDialogTabbed = screen;
+            continue;
+          }
+          if (dialogStep === 'close') {
+            if (native.identity.source !== 'session_start' && native.identity.dismissKeys.length) await sendKeys([...native.identity.dismissKeys]);
+            if (nativeId) dismissed = true;
+            else usageDialogClosed = true;
+            continue;
+          }
+          if (usageDialogClosed && !nativeId && observation.state === 'ready') return { state: 'unknown_screen', reason: 'Grok usage/session dialog closed without a session id. Close it with Esc and retry the launch.' };
           if (observation.state === 'known_navigation') {
             const action = nextRunnerAction(settings, observation);
             if (action.kind !== 'keys') return { state: 'unknown_screen', reason: 'Unsupported startup navigation' };
@@ -1798,26 +2011,31 @@ export async function runProductionWorker(
             statusDeadline = Date.now() + settings.timeouts.transitionMs;
             if (!identityCommand) return { state: 'unknown_screen', reason: 'SessionStart composer is unavailable' };
             await sendKeys(['-l', identityCommand]);
+            continue;
           } else if (requestedStatus) {
             if (statusDeadline && Date.now() >= statusDeadline) { statusDeadline = 0; process.stderr.write(`${request.runId}: Warning: native status transition still pending after ${settings.timeouts.transitionMs} ms; waiting\n`); }
             if (nativeId && !dismissed) {
               if (native.identity.source !== 'session_start' && native.identity.dismissKeys.length) await sendKeys([...native.identity.dismissKeys]);
               dismissed = true;
+              continue;
             } else if (!submittedStatus && identityCommand !== null && screen.includes(identityCommand)) {
               statusScreen = screen;
               await sendKeys(['Enter']);
               submittedStatus = true;
+              statusSubmissionPending = true;
+              continue;
             } else if (submittedStatus && !nativeId && observation.state === 'ready' && emptyComposer(screen) && screen !== statusScreen) {
               requestedStatus = false;
               submittedStatus = false;
               retriedStatus = false;
-            } else if (submittedStatus && !retriedStatus && !nativeId && (composerInput(screen) === identityCommand || new RegExp(`>\\s*${identityCommand?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s|$)`, 'mu').test(screen))) {
+            } else if (submittedStatus && !statusSubmissionPending && !retriedStatus && !nativeId && (composerInput(screen) === identityCommand || new RegExp(`>\\s*${identityCommand?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s|$)`, 'mu').test(screen))) {
               await sendKeys(['Enter']);
               retriedStatus = true;
             } else if (nativeId && observation.state !== 'ready' && !['', identityCommand].includes(composerInput(screen) ?? '')) return { state: 'unknown_screen', reason: 'Unrecognized native-status transition screen' };
             else if (screen.trim() && (identityCommand === null || !screen.includes(identityCommand)) && !nativeId && !/\bSession\b/.test(screen) && observation.state !== 'ready') return { state: 'unknown_screen', reason: 'Unrecognized native-status transition screen' };
           } else if (screen.trim() && observation.state !== 'ready') return { state: 'unknown_screen', reason: `Runner readiness ${observation.state}` };
           await new Promise(resolve => setTimeout(resolve, settings.timeouts.pollMs));
+          statusSubmissionPending = false;
         }
       };
       try { return await poll(); }
@@ -1948,11 +2166,9 @@ export async function runProductionWorker(
       try { await deliverInitialBrief(brief); }
       catch (error) {
         const deliveryFailure = failureContext(error);
-        let configuration: unknown;
-        try { configuration = await json(join(context.confRoot, 'flow.json')); } catch {}
         const evidence = await preserveFailedDeliveryEvidence({
           runId: request.runId, generation: createHash('sha256').update(fileURLToPath(new URL('../', import.meta.url))).digest('hex'),
-          settings: { ...settings, version: availability.version }, firstFailureAt: now(), configuration,
+          settings: { ...settings, version: availability.version }, firstFailureAt: now(),
           primaryReason: deliveryFailure?.reason ?? (error instanceof Error ? error.message : String(error)),
           retrySafe: deliveryFailure?.retrySafe ?? true, cleanupFailures: [],
           capture: screenCapturedAt ? {
@@ -2001,7 +2217,9 @@ export async function runProductionWorker(
               if (!queueState.confirmReady(tx, queued)) fail('LAUNCH_FENCE_LOST', 'Queue launch readiness fence changed');
             }), settings.timeouts);
           }
-          await tools.control.started(request.runId);
+          recordLaunchStage(request, 'lifecycle-publish-start');
+          await withProcessObservations(() => tools.control.started(request.runId), execute);
+          recordLaunchStage(request, 'lifecycle-publish-end');
           if (queued?.eventHandle) await settleCommandState({ store, now: Date.now, nextReminderId: randomUUID,
             catalog: loadEventCatalog(context.orchestratorRoot, manifest.configuration.catalog),
             deliver: message => tools.control.message(message, rafSystemCaller),
@@ -2014,7 +2232,12 @@ export async function runProductionWorker(
             if (!verification.ok) fail('REPORT_UNVERIFIED', `OpenSpec completion changed before result acceptance: ${JSON.stringify(verification.issues)}`);
             checkboxCommits = verification.commits;
           }
-          const value: WorkResult = { status: result.status, response: result.report?.answer ?? `${NO_REPORT_REASON}: ${JSON.stringify(result.exit)}`, proof: { runId: request.runId, at: result.at, context: result.report?.context, ...(session!.launchContext?.reportedCommits ? { commits: result.report?.commits } : {}), checkboxCommits } };
+          const response = await runnerResultAnswer(result, async () => {
+            const captured = await adapter.capture(adapterSession).catch(() => undefined);
+            const output = captured?.text || screen;
+            return redactDeliveryText(settings, { screen: output, brief: request.brief, phase: deliveryPhase, retried: deliveryRetried });
+          });
+          const value: WorkResult = { status: result.status, response, proof: { runId: request.runId, at: result.at, context: result.report?.context, ...(session!.launchContext?.reportedCommits ? { commits: result.report?.commits } : {}), checkboxCommits } };
           tools.verified.set(value, request.runId);
           const accepted = tools.state.acceptWorkResult(request.runId, value, { pending: [{ id: `${request.runId}:${result.event}`, runId: request.runId, event: result.event, payload: { kind: result.event, id: request.address } }], domain: [], reportAccepted: !!result.report });
           if (!accepted && !tools.current(request.runId)?.result) fail('REPORT_UNVERIFIED', 'Result could not be durably accepted for the running session');
@@ -2066,7 +2289,16 @@ export async function runProductionWorker(
           }
         },
       },
-      handshake: async handshake => { await channel.handshake({ ...handshake, warnings: availability.warnings }); handedOff = true; },
+      handshake: async handshake => {
+        await channel.handshake({ ...handshake, warnings: availability.warnings });
+        handedOff = true;
+        recordLaunchStage(request, 'handshake-sent');
+        recordLaunchStage(request, 'worker-health-start');
+        await settleRuntimeHealthCpu(store, context.orchestratorRoot);
+        try { await settleWorkerHealth(); } catch (error) { process.emitWarning(String(error)); }
+        recordLaunchStage(request, 'worker-health-end');
+        stopHealthSummary = scheduleWorkerHealthSummary(store, context.orchestratorRoot, settleWorkerHealth);
+      },
     });
     try { await launched; await settleModelHandoffs(store, context, manifest.configuration, options); }
     catch (error) {
@@ -2082,5 +2314,5 @@ export async function runProductionWorker(
           connection.once('connect', () => { clearTimeout(timer); connection.destroy(); reject(new Error('Own tool tmux server is still live')); });
           connection.once('error', error => { clearTimeout(timer); connection.destroy(); if (['ENOENT', 'ECONNREFUSED'].includes((error as NodeJS.ErrnoException).code ?? '')) resolve(); else reject(error); });
         });
-      }); } finally { try { costProfile?.stage('completion'); costProfile?.finish(); await settleRuntimeHealthCpu(store, context.orchestratorRoot); } catch (error) { if (workerFailure === undefined) throw error; process.emitWarning(error instanceof Error ? error : String(error)); } finally { store.close(); await generationLease?.release(); } } } } }
+      }); } finally { try { costProfile?.stage('completion'); costProfile?.finish(); await pruneArchivedGroupsAfterWorkerSession(context.orchestratorRoot); await closeArchivedBugsAfterWorkerSession(context.orchestratorRoot, stateContext.homeDirectory); await settleRuntimeHealthCpu(store, context.orchestratorRoot); } catch (error) { if (workerFailure === undefined) throw error; process.emitWarning(error instanceof Error ? error : String(error)); } finally { store.close(); await generationLease?.release(); } } } } }
 }

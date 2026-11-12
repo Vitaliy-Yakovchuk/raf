@@ -221,8 +221,7 @@ test('wired empty ps uses canonical shared state without creating an agent', asy
   mkdirSync(bin);
   for (const protocol of settings.runnerProtocols) {
     assert.notEqual(protocol.version, installedVersion);
-    const versionOutput = protocol.runner === 'claude' ? `${installedVersion} (Claude Code)` : `${protocol.runner}-cli ${installedVersion}`;
-    writeFileSync(join(bin, protocol.executable), `#!/bin/sh\nprintf '%s\\n' '${versionOutput}'\n`);
+    writeFileSync(join(bin, protocol.executable), `#!/bin/sh\nprintf '%s\\n' '${installedVersion}'\n`);
     chmodSync(join(bin, protocol.executable), 0o755);
   }
   const previousPath = process.env.PATH;
@@ -243,7 +242,7 @@ test('wired empty ps uses canonical shared state without creating an agent', asy
     const hasNativeIdentity = Boolean(protocol.native?.identity);
     assert.equal(row.available, model.enabled && runner.initialEnabled && hasNativeIdentity, `Version mismatch must preserve switches and native identity requirements for ${model.id}`);
     assert.ok(Array.isArray(row.warnings), `Missing warnings for ${model.id}`);
-    if (hasNativeIdentity) assert.deepEqual(row.warnings, [`версія ${installedVersion} не збігається з перевіреною ${protocol.version}, протокол не перевірено`]);
+    assert.deepEqual(row.warnings, [`версія ${installedVersion} не збігається з перевіреною ${protocol.version}, протокол не перевірено`]);
     assert.equal(row.quota, 'unknown', 'A version warning must not imply measured quota');
   }
   const store = openStateStore(f.statePath);
@@ -292,7 +291,7 @@ test('invalid service operational budget fails before state or child creation', 
 
 test('configured state basename is the single location used by all read-only invocations', async t => {
   const f = await fixture(t);
-  writeFileSync(join(f.conf, 'raf.json'), JSON.stringify({ ...settings, state: { fileName: 'shared-fixture.sqlite' } }));
+  writeFileSync(join(f.conf, 'raf.json'), JSON.stringify({ ...settings, state: { ...settings.state, fileName: 'shared-fixture.sqlite' } }));
   const path = join(f.home, '.raf', 'shared-fixture.sqlite');
   success(await f.run(['runner', 'list']));
   success(await f.run(['command', 'stats']));
@@ -308,7 +307,7 @@ test('configured state basename is the single location used by all read-only inv
 for (const fileName of ['', '..', '.', '../escaped.sqlite', '/absolute.sqlite', 'nested/state.sqlite']) {
   test(`state filename must be a basename: ${fileName}`, async t => {
     const f = await fixture(t);
-    writeFileSync(join(f.conf, 'raf.json'), JSON.stringify({ ...settings, state: { fileName } }));
+    writeFileSync(join(f.conf, 'raf.json'), JSON.stringify({ ...settings, state: { ...settings.state, fileName } }));
     failure(await f.run(['runner', 'list']));
     assert.deepEqual(readdirSync(f.home), []);
   });

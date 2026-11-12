@@ -1,0 +1,8 @@
+Warning: truncated output (original token count: 4811)
+Total output lines: 41
+
+{"testKind":"unit","timeoutPolicy":{"source":"conf/flow.json#/unitTests/timeoutMs","timeoutMs":1200000},"callerPhase":"hotfix","diagnostics":[{"kind":"runner","message":"{\"size\":{\"sessions\":411,\"activeSessions\":5,\"notices\":486,\"pendingNotices\":115,\"reminders\":227,\"intents\":300},\"remin…4661 tokens truncated…nd-latency.test.ts; missing files are skipped
+Warning: unit inventory differs; missing: none; unexpected: test/reminder-command-latency.test.ts; missing files are skipped
+RAF test run result: /home/dev/.raf/tmp/aeb336af-c968-48f2-96fd-4e260dc559be/test-run-8334a504-3d1a-4997-b8c6-0afcb4d6e84a.json
+
+

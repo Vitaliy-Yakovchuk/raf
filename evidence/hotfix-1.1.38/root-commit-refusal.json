@@ -1,0 +1,7 @@
+{
+  "command": "git -C /srv/dev/work/orchestrator commit --only -m 'test(raf): document main composer delivery regression' -- openspec/changes/fix-raf-cli-live-latency/tasks.md",
+  "cliExitCode": 128,
+  "stderr": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+  "patch": "evidence/hotfix-1.1.38/tasks.patch",
+  "action": "main must commit only verification additions; checkboxes unchanged"
+}

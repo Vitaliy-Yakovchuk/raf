@@ -1,0 +1,116 @@
+{
+  "baseCommit": "9299b3562eca5506f239cc9687876ffcb47e7c8d",
+  "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+  "files": {
+    "src/test-run-integration-profiles.ts": "1f5beb8ddd42eb53ed5ce62a19def4940cb4d5d84cb182e4020c27e13f737646",
+    "src/test-run-runtime.ts": "90559f0c3035a62ea33c46f9ec8c501ca7f01e88df1efdfaf6c31d54d32f67ed",
+    "src/test-run-reservations.ts": "60b90b519ffae9d7df88995d4a28aa3447744393927cb9615538ecfa1b0b9603",
+    "src/test-runs.ts": "cb6fd201e281ce06eb0e7838bc704cc9e722b8af5a48544eb20aca73d80914bc",
+    "test/test-run-native-routing.test.ts": "69e3a6ec26e22f9412d7b787a09d23a68b109e30a0dd5ac3e881494300b0f420"
+  },
+  "testRuns": [
+    {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-native-test-routing/native-routing --files test/test-run-native-routing.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "runId": "cde94398-15b3-4524-9ef1-f77c211cb567",
+      "resultFile": "red.json",
+      "selection": {
+        "files": [
+          "test/test-run-native-routing.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/test-run-native-routing.test.ts",
+          "name": "native routing: conflicting worker/src/platform/pipeline-stage-trace.test.ts gives an explicit configuration error (preset)"
+        },
+        {
+          "file": "test/test-run-native-routing.test.ts",
+          "name": "native routing: conflicting worker/src/platform/pipeline-stage-trace.test.ts gives an explicit configuration error (files)"
+        },
+        {
+          "file": "test/test-run-native-routing.test.ts",
+          "name": "native routing: conflicting worker/src/reader-material-chat-agent-tests/context.test.ts gives an explicit configuration error (preset)"
+        },
+        {
+          "file": "test/test-run-native-routing.test.ts",
+          "name": "native routing: conflicting worker/src/reader-material-chat-agent-tests/context.test.ts gives an explicit configuration error (files)"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "stderrCapture": "red: tool output truncated; full unchanged TestRunResult preserved"
+    },
+    {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-native-test-routing/native-routing",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "f7e272c5-73de-4d16-a76b-2ed8d092e8cf",
+      "resultFile": "green.json",
+      "selection": {
+        "files": [
+          "test/test-run-native-routing.test.ts",
+          "test/test-run-integration-profiles.test.ts",
+          "test/test-run-profile-resolution.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "stderrCapture": "green-cli.json: full combined stdout/stderr and CLI code"
+    }
+  ],
+  "readability": {
+    "scope": [
+      "src/test-run-integration-profiles.ts",
+      "src/test-run-runtime.ts",
+      "src/test-run-reservations.ts",
+      "src/test-runs.ts",
+      "test/test-run-native-routing.test.ts"
+    ],
+    "result": "Явна адресна перевірка вибраного профілю; Map зберігає власника файла. Межі компонентів збережено; request передається до існуючої валідації початкового запуску, reload і reservation. Нових обмежень, таймаутів чи flow немає."
+  },
+  "registry": "main прибрав два дублікати та закомітив реєстрацію raf-групи; registry-additions.json містить точні записи",
+  "liveEvidence": [
+    {
+      "group": "endpoint-row-budgets/etchly-write-transport-native",
+      "runId": "32039fba-08b3-4fe1-8f93-894607889599",
+      "source": "main message",
+      "observation": "child started; повний результат очікується від etchly-агента"
+    }
+  ],
+  "delivery": {
+    "exitCode": 1,
+    "code": "MESSAGE_NOT_ACCEPTED",
+    "reason": "Recipient composer contains unrelated input",
+    "completed": [],
+    "pending": [
+      "message-acceptance"
+    ],
+    "remediation": [
+      "Перевірте фактичне прийняття повідомлення одержувачем перед повторним викликом.",
+      "raf help agent message"
+    ],
+    "delivered": false
+  },
+  "verificationNote": "Після GREEN у тесті змінено лише TypeScript type assertions any на TestRunConfig; runtime-поведінка та твердження незмінні. Build після цього пройшов."
+}

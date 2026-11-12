@@ -62,6 +62,7 @@ export interface SandboxTestRunPorts {
   readonly entrypoint: readonly string[];
   control(caller: SandboxProcessIdentity): Promise<SandboxTestControlSnapshot>;
   unitContext(key: TestRunGroupKey, assignment: SandboxTestAssignment): Promise<SandboxUnitContext>;
+  stderr?(text: string): void;
   wrapper?(request: TestRunRequest, context: SandboxUnitContext): Promise<SandboxCommandReply>;
   communicate(argv: readonly string[], caller: SandboxTestAssignment): Promise<SandboxCommandReply>;
 }
@@ -146,7 +147,10 @@ export async function runSandboxTestCommand(
     }
     if (unit.context.workspace !== key.workspace || unit.context.cwd !== key.workspace || !unit.context.projectWorkspaces[key.project]?.includes(key.workspace)) throw new SandboxCallerRefusal('Unit context workspace differs from the authorized workspace');
     let stdout = '', stderr = '';
-    const code = await runTestRunCli(argv.slice(2), { ...unit, context: { ...unit.context, agentId: assignment.agentId, callerPhase: assignment.phase }, stdout: value => { stdout += value; }, stderr: value => { stderr += value; } });
+    const code = await runTestRunCli(argv.slice(2), { ...unit, context: { ...unit.context, agentId: assignment.agentId, callerPhase: assignment.phase }, stdout: value => { stdout += value; }, stderr: value => {
+      if (ports.stderr) ports.stderr(value);
+      else stderr += value;
+    } });
     return warned({ code, stdout, stderr });
   } catch (error) {
     if (executingWrapper) throw error;

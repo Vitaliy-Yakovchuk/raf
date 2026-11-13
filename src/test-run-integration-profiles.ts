@@ -150,7 +150,7 @@ export function validateProfileInventories(configuration: RawConfiguration, _flo
           : undefined;
         const selectedFiles = selection?.files ?? selection?.only?.map(test => test.file) ?? [];
         const selectedProfile = selection?.project === projectId &&
-          (preset?.profileId === id || selectedFiles.some(file => files.includes(file)));
+          (preset ? preset.profileId === id : selectedFiles.some(file => files.includes(file)));
         const firstProfile = `${base}/profiles/${pointerToken(membership.get(duplicate)!)}`;
         if (selectedProfile) reject('CONFIGURATION_INVALID', pointer, duplicate, `duplicate inventory membership with ${firstProfile}`);
         warn(pointer, `duplicate inventory membership ${duplicate}`);

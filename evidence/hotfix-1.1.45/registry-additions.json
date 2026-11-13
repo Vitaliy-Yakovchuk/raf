@@ -1,0 +1,23 @@
+{
+  "project": "raf",
+  "unitFiles": [
+    "test/agent-unit-registry.test.ts"
+  ],
+  "groups": {
+    "fix-raf-cli-live-latency/agent-unit-registry": {
+      "profileId": "node",
+      "files": [
+        "test/agent-unit-registry.test.ts",
+        "test/test-run-native-routing.test.ts"
+      ]
+    }
+  },
+  "state": "already written in-place; root commit requested from main",
+  "etchlyStatisticsCurrent": {
+    "profileId": "vitest-app",
+    "files": [
+      "app/src/post-login-load-agent-tests/statistics-readiness.test.ts",
+      "app/src/learning-statistics-agent-tests/cache-isolation.test.ts"
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+Tool output was truncated; only received stderr lines are preserved. This is not the full original stderr.
+Warning: truncated output (original token count: 4716)
+Warning: conf/test-runs.json#/projects/etchly/groups/fix-etchly-owner-bugs-2026-11-08~1code-typography: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/fix-etchly-dev1-chats-and-slow-reload~1concept-import-legacy-removal-native: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/fix-etchly-dev1-chats-and-slow-reload~1concept-import-legacy-removal-sqlite: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/endpoint-row-budgets~1etchly-admin-prompts: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/endpoint-row-budgets~1etchly-step-live-native: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/endpoint-row-budgets~1etchly-adopt-native: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/endpoint-row-budgets~1etchly-create-course-native: invalid group or skipped profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/fix-etchly-dev1-chats-and-slow-reload~1qa-composer-ready/files: group file must belong to profile inventory: scripts/qa-course-composer.test.mjs; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/groups/speed-up-etchly-post-login-load~1consent-loading-unit/files: group file must belong to profile inventory: worker/src/post-login-consent-loading.test.ts; entry skipped
+Warning: conf/test-runs.json#/projects/stitchly/groups/improve-stitchly-ui-ux~1qa-row-budgets/files: group file must belong to profile inventory: worker/src/qa-thread-budget.test.ts; entry skipped
+RAF test run result: /home/dev/.raf/tmp/aa756a8f-1ec0-4b40-8366-46487890ea14/test-run-b0d3c669-d43c-497a-9889-883e61dd3ec9.json

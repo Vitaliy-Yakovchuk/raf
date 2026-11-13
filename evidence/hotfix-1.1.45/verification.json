@@ -1,0 +1,210 @@
+{
+  "assignment": "fix-raf-cli-live-latency:1.1.45",
+  "baseRevision": "4eed26541aad70f5ea2594a1e586da5ddf11fe1e",
+  "testedRevision": "4eed26541aad70f5ea2594a1e586da5ddf11fe1e",
+  "workingChanges": [
+    "src/test-run-integration-profiles.ts",
+    "test/agent-unit-registry.test.ts",
+    "test/test-run-native-routing.test.ts"
+  ],
+  "audit": "Завдання актуальне. Конфлікт відбору відтворено до зміни production-коду. Фаза не змінює flow; нових обмежень немає.",
+  "diagnosis": [
+    "runConfiguredTestRun src/test-run-runtime.ts:350–357 читає поточний root/conf/test-runs.json, не launchContext snapshot. Під час очікування refreshTestRuns оновлює цей об’єкт після recheck конфігурації.",
+    "createTestRunPorts.preflight src/test-run-runtime.ts:205–223 перевіряє realpath/stat на workspace; Git tracking не визначає наявність файлів.",
+    "validateProfileInventories помилково вважав сторонній native-профіль вибраним через збіг explicit files навіть за preset vitest-worker. Тепер preset визначає профіль; ad-hoc зберігає відбір файлами.",
+    "Початковий EMPTY_SELECTION generation не відтворився: synthetic group-only проходить на базовому коді; ff... fingerprint первинного JSON не збігається із 1475f5e624 (08c7c9...). Точної історичної причини/миті оновлення conf не встановлено.",
+    "statistics-unit у 1475f5e624 включала history-cache.test.tsx з integration inventory. Валідатор відкидав групу. Після адресного повідомлення main поточна група має лише два unit-файли; я реєстр Etchly не змінював.",
+    "node-test-events у preflight refusal є fallback diagnosticEnvironment до побудови команди; сам по собі не доводить запуск неправильного runner.",
+    "Початковий власний RED мав помилкове очікування vitestBatches у stub spawn: planTestRun повертає звичайний Vitest argv. Assertion виправлено на точний cwd/argv до production-фіксу; red-corrected доводить єдине цільове падіння.",
+    "Суміжний nativeHarness стабілізовано: початкова fixture без конфліктів, duplicateFiles явно у unit inventory; навмисні негативні сценарії й усі їхні assertions незмінні."
+  ],
+  "runs": [
+    {
+      "name": "red",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/agent-unit-registry --files test/agent-unit-registry.test.ts",
+      "runId": "ccd2e26d-3982-4f55-98f1-42e41db7c025",
+      "outcome": "assertions-failed",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "selection": {
+        "files": [
+          "test/agent-unit-registry.test.ts"
+        ],
+        "testIds": []
+      },
+      "counts": {
+        "passed": 0,
+        "knownRed": 2,
+        "unexecuted": 0,
+        "unknown": 0
+      },
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutCount": 0,
+      "groupState": "idle",
+      "nextAction": "implement",
+      "result": "evidence/hotfix-1.1.45/red-result.json",
+      "resultSha256": "9aeb0f4f22c221b1afba14989da544e1d13c61b92bb31761edd326d2341cafb1",
+      "outputTruncated": true
+    },
+    {
+      "name": "red-corrected",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/agent-unit-registry --files test/agent-unit-registry.test.ts",
+      "runId": "83ff01f4-5479-49b4-8b70-8a54a46a73a3",
+      "outcome": "assertions-failed",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "selection": {
+        "files": [
+          "test/agent-unit-registry.test.ts"
+        ],
+        "testIds": []
+      },
+      "counts": {
+        "passed": 1,
+        "knownRed": 1,
+        "unexecuted": 0,
+        "unknown": 0
+      },
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutCount": 0,
+      "groupState": "idle",
+      "nextAction": "implement",
+      "result": "evidence/hotfix-1.1.45/red-corrected-result.json",
+      "resultSha256": "0b06780d38887e19d93679e82067bc78b908905c3369e4530f11345790345af3",
+      "outputTruncated": true
+    },
+    {
+      "name": "green",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/agent-unit-registry",
+      "runId": "f3605f2e-d35d-45f5-9b20-8acd89ccf6b1",
+      "outcome": "assertions-failed",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "selection": {
+        "files": [
+          "test/agent-unit-registry.test.ts",
+          "test/test-run-native-routing.test.ts"
+        ],
+        "testIds": []
+      },
+      "counts": {
+        "passed": 6,
+        "knownRed": 6,
+        "unexecuted": 0,
+        "unknown": 0
+      },
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutCount": 0,
+      "groupState": "idle",
+      "nextAction": "fix-implementation",
+      "result": "evidence/hotfix-1.1.45/green-result.json",
+      "resultSha256": "ce4afcbcd5642018d02ac11e8d90980276e28310a12961bb5085cb7d6eb3179b",
+      "outputTruncated": true
+    },
+    {
+      "name": "green-corrected",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/agent-unit-registry",
+      "runId": "c8007473-5a17-47e4-ab35-82987859be69",
+      "outcome": "assertions-failed",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "selection": {
+        "files": [
+          "test/agent-unit-registry.test.ts",
+          "test/test-run-native-routing.test.ts"
+        ],
+        "testIds": []
+      },
+      "counts": {
+        "passed": 10,
+        "knownRed": 2,
+        "unexecuted": 0,
+        "unknown": 0
+      },
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutCount": 0,
+      "groupState": "idle",
+      "nextAction": "fix-implementation",
+      "result": "evidence/hotfix-1.1.45/green-corrected-result.json",
+      "resultSha256": "8a049d2daef695c4d90ec93f3da23699f0d94314f29d8cf3c1cd0903ee8b1b21",
+      "outputTruncated": true
+    },
+    {
+      "name": "green-final",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/agent-unit-registry",
+      "runId": "28680cab-3bfb-40b5-8971-397331633e34",
+      "outcome": "passed",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "selection": {
+        "files": [
+          "test/agent-unit-registry.test.ts",
+          "test/test-run-native-routing.test.ts"
+        ],
+        "testIds": []
+      },
+      "counts": {
+        "passed": 16,
+        "knownRed": 0,
+        "unexecuted": 0,
+        "unknown": 0
+      },
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutCount": 0,
+      "groupState": "complete",
+      "nextAction": "complete",
+      "result": "evidence/hotfix-1.1.45/green-final-result.json",
+      "resultSha256": "8877021314b7b154f1aba6bf8670d0cba61527579f97391e16ec99fb71ca3e93",
+      "outputTruncated": true
+    }
+  ],
+  "readability": {
+    "scope": [
+      "src/test-run-integration-profiles.ts:129 validateProfileInventories",
+      "test/agent-unit-registry.test.ts:14 fixture та сценарії",
+      "test/test-run-native-routing.test.ts:22 nativeHarness"
+    ],
+    "baseRevision": "4eed26541aad70f5ea2594a1e586da5ddf11fe1e",
+    "reviewedRevision": "own working changes before commit",
+    "conclusion": "Зміна production — один явний вибір: за наявності preset перевіряється його profileId, інакше explicit membership. Стан і обробка помилки незмінні. Фікстури описують вхідні profiles/groups, спостережені файли та події child; assertions перевіряють spawn, kind, profile, точний відбір. nativeHarness прибирає випадкові перетини поточного conf до окремого внесення навмисного конфлікту. Дубльованих production helper/нової абстракції немає.",
+    "validation": "16 passed; git diff --check exit 0"
+  },
+  "limitations": [
+    "Повні TestRunResult скопійовано без змін; merged tool stdout/stderr обрізані в усіх прогонах, отримані stderr-фрагменти окремо позначені неповними. Повторних прогонів для stderr не робив.",
+    "Unit harness перевіряє маршрутизацію та факт виклику stub child, не доводить GREEN продуктових тестів Etchly чи активацію main. Активація належить main."
+  ],
+  "communications": [
+    {
+      "receiptId": "e4b0f6c4-5c16-470b-8dff-8f231387f39d",
+      "accepted": true
+    },
+    {
+      "receiptId": "86da4d3e-5e68-4db3-9008-d83ecdc81df6",
+      "accepted": true
+    },
+    {
+      "receiptId": "436d1ef3-00ee-4788-bdcd-17f578d61ac9",
+      "accepted": true
+    }
+  ]
+}

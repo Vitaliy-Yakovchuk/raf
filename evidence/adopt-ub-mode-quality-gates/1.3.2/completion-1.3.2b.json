@@ -1,0 +1,22 @@
+{
+  "assignment": "adopt-ub-mode-quality-gates:1.3.2",
+  "status": "succeeded",
+  "implementationCommit": "d94d35e3d1c4ef37f2d25865d1ea79e7e07e8497",
+  "mainDecision": "[main] рішення main: verify+activate роблю я після завершення сусіда 5.2.1 (його незакомічені src/agent-adapters.ts, src/test-run-runtime.ts), одним кандидатом. Твоя частина завершена — запиши succeeded з SHA d94d35e3 і RED/GREEN runId; native-red — у 1.3.3.",
+  "red": {
+    "runId": "0de6084e-36b4-4660-bdd3-6477e5088979",
+    "outcome": "assertions-failed",
+    "evidence": "red.TestRunResult.json"
+  },
+  "green": {
+    "runId": "1cda7578-ba27-4230-b966-da786a7017ea",
+    "outcome": "passed",
+    "evidence": "hotfix.TestRunResult.json"
+  },
+  "group": "adopt-ub-mode-quality-gates/quality-package-topology",
+  "files": [
+    "test/quality-shared-libs-runtime.test.ts"
+  ],
+  "readability": "Прийнято наявну самоперевірку review.md: один явний symlink до вже ізольованої бібліотеки; регресія перевіряє резолвінг та незмінність snapshot після зміни оригіналу.",
+  "verification": "Нові прогони не виконувалися: використано прийняті main RED/GREEN. Verify+activate виконує main одним кандидатом; native-red належить 1.3.3. Галочки не змінено; інші пункти відкриті, архівація не виконується."
+}

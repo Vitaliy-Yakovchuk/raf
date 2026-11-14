@@ -1,0 +1,221 @@
+{
+  "item": "give-qa-agents-dev1-test-sessions:5.2.1",
+  "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+  "headAtReview": "fc92473bed47b0e98f4f73c849b551f53c0c751a",
+  "workspaceChanges": "src/host-browser-cache.ts, src/agent-adapters.ts, src/test-run-runtime.ts, test/test-run-browser-cache.test.ts; target changes uncommitted during RED/GREEN. Other agent changes excluded.",
+  "audit": "Current tasks 5.2.1 and actual code reproduce missing inherited browser cache; consistent with proposal and existing trust boundary; no new user flow.",
+  "readability": "Reviewed touched functions: hostBrowserCache resolves the host path once with explicit platform returns; createTestRunPorts sends the same resolved value to preflight and spawn. Existing tmux resolution consolidated. Executor HOME is never used for host fallback. No new options, limits or user interface.",
+  "trust": "Only the host runtime inherited environment and OS userInfo().homedir/context.operationalHome supply the cache; no requested command environment or isolated HOME fallback. Existing explicit host path retained; existing invalid-cache checks retained.",
+  "runs": [
+    {
+      "runId": "317be82a-d68d-44cb-9fb9-12144ba7f3dc",
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutCount": 0,
+      "knownRed": [
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: agent without inherited cache uses the operating system home, ignoring executor HOME"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "selection": {
+        "files": [
+          "test/test-run-browser-cache.test.ts"
+        ],
+        "testIds": []
+      },
+      "name": "red",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group give-qa-agents-dev1-test-sessions/browser-cache --files test/test-run-browser-cache.test.ts",
+      "cliExitCode": 1,
+      "result": "docs/qa/gqads-5-2-1/red-result.json",
+      "commandEvidence": "docs/qa/gqads-5-2-1/red-command.json",
+      "toolOutputMayBeTruncated": true,
+      "stderrNote": "Tool combines stdout/stderr; retained chunks are exact returned output, not a reconstruction of discarded output. Full unchanged TestRunResult copied separately."
+    },
+    {
+      "runId": "ad1382d3-0e79-45d3-8ebd-805503c7d090",
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutCount": 0,
+      "knownRed": [
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: child receives the host fallback despite missing agent environment"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "fix-implementation",
+      "selection": {
+        "files": [
+          "test/test-run-browser-cache.test.ts"
+        ],
+        "testIds": []
+      },
+      "name": "green",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group give-qa-agents-dev1-test-sessions/browser-cache --files test/test-run-browser-cache.test.ts",
+      "cliExitCode": 1,
+      "result": "docs/qa/gqads-5-2-1/green-result.json",
+      "commandEvidence": "docs/qa/gqads-5-2-1/green-command.json",
+      "toolOutputMayBeTruncated": true,
+      "stderrNote": "Tool combines stdout/stderr; retained chunks are exact returned output, not a reconstruction of discarded output. Full unchanged TestRunResult copied separately."
+    },
+    {
+      "runId": "933d6e75-79b3-4f80-b383-9f288735b1a5",
+      "outcome": "timed-out",
+      "exitCode": null,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": true,
+      "timeoutCount": 1,
+      "knownRed": [
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: child receives the host fallback despite missing agent environment"
+        }
+      ],
+      "unexecuted": [
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: child receives the host fallback despite missing agent environment"
+        },
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: preflight accepts executable chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell"
+        },
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: preflight accepts executable chromium_headless_shell-1200/chrome-linux/headless_shell"
+        },
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: preflight accepts executable chromium-1248/chrome-linux64/chrome"
+        },
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: preflight refuses absent cache as setup"
+        },
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: preflight refuses disabled cache as setup"
+        },
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: preflight refuses relative cache as setup"
+        },
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: preflight refuses missing-directory cache as setup"
+        },
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: preflight refuses non-executable cache as setup"
+        },
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: preflight refuses directory cache as setup"
+        },
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: preflight refuses wrong-engine cache as setup"
+        },
+        {
+          "file": "test/test-run-browser-cache.test.ts",
+          "name": "browser cache: a requested executor override cannot replace the trusted host cache"
+        }
+      ],
+      "unknown": [],
+      "groupState": "optimize",
+      "nextAction": "optimize",
+      "selection": {
+        "files": [
+          "test/test-run-browser-cache.test.ts"
+        ],
+        "testIds": []
+      },
+      "name": "green-final",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group give-qa-agents-dev1-test-sessions/browser-cache --files test/test-run-browser-cache.test.ts",
+      "cliExitCode": 1,
+      "result": "docs/qa/gqads-5-2-1/green-final-result.json",
+      "commandEvidence": "docs/qa/gqads-5-2-1/green-final-command.json",
+      "toolOutputMayBeTruncated": true,
+      "stderrNote": "Tool combines stdout/stderr; retained chunks are exact returned output, not a reconstruction of discarded output. Full unchanged TestRunResult copied separately."
+    },
+    {
+      "runId": "b3262223-acb9-4fbe-9756-d03cee340958",
+      "outcome": "passed",
+      "exitCode": 0,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutCount": 1,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "selection": {
+        "files": [
+          "test/test-run-browser-cache.test.ts"
+        ],
+        "testIds": []
+      },
+      "name": "green-verified",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group give-qa-agents-dev1-test-sessions/browser-cache --files test/test-run-browser-cache.test.ts",
+      "cliExitCode": 0,
+      "result": "docs/qa/gqads-5-2-1/green-verified-result.json",
+      "commandEvidence": "docs/qa/gqads-5-2-1/green-verified-command.json",
+      "toolOutputMayBeTruncated": true,
+      "stderrNote": "Tool combines stdout/stderr; retained chunks are exact returned output, not a reconstruction of discarded output. Full unchanged TestRunResult copied separately."
+    },
+    {
+      "runId": "774acb1c-0355-4d60-b1c7-fb3eb7d01ab6",
+      "outcome": "setup-failed",
+      "exitCode": null,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutCount": null,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": null,
+      "nextAction": "fix-setup",
+      "selection": {
+        "files": [],
+        "testIds": []
+      },
+      "name": "etchly",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project etchly --phase hotfix --group route-registration-to-regional-shards/onboarding-browser-100-6-3",
+      "cliExitCode": 1,
+      "result": "docs/qa/gqads-5-2-1/etchly-result.json",
+      "commandEvidence": "docs/qa/gqads-5-2-1/etchly-command.json",
+      "toolOutputMayBeTruncated": true,
+      "stderrNote": "Tool combines stdout/stderr; retained chunks are exact returned output, not a reconstruction of discarded output. Full unchanged TestRunResult copied separately."
+    }
+  ],
+  "testFixtureCorrections": "First hotfix run lacked TMPDIR in mock command. Second timed out because mock omitted spawn event; fixed fixture only; group and aggregate unchanged, final timeoutCount=1.",
+  "blocker": "Etchly repeat executes installed raf-main runtime, which is not activated by this commit and still fails browser cache. Main activation required before final same-run verification.",
+  "orchestratorCommit": "Denied: .git/index.lock Read-only file system. Exact tasks patch and registry addition saved beside summary for main; no checkbox changes."
+}

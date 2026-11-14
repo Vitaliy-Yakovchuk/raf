@@ -1,4 +1,5 @@
 import { runTemporaryEnvironment } from './run-temporary-storage.ts';
+import { hostBrowserCache } from './host-browser-cache.ts';
 import { createQualityRuntime } from './test-run-quality-runtime.ts';
 import { readGitHead } from './git.ts';
 import { iterateDatabaseTable, readDatabaseTable } from './database-table.ts';
@@ -120,7 +121,7 @@ export function verifyEtchlyDependencies(context: TestRunContext, profiles: impo
   try { actual = realpathSync(join(context.workspace, 'shared-libs')); } catch { }
   const has = (file: string) => existsSync(resolve(context.workspace, file));
   const browserEngines = etchlyBrowserRequirements(context.workspace, files);
-  const browserCache = inherited.PLAYWRIGHT_BROWSERS_PATH;
+  const browserCache = hostBrowserCache(inherited, context.operationalHome);
   const browserAvailable = !!browserCache && browserCache !== '0' && isAbsolute(browserCache) && browserEngines.every(engine => {
     try {
       return globSync(engine === 'chromium' ? ['chromium-*/**/chrome', 'chromium_headless_shell-*/**/headless_shell', 'chromium_headless_shell-*/**/chrome-headless-shell'] : engine === 'firefox' ? ['firefox-*/**/firefox'] : ['webkit-*/**/pw_run.sh'], { cwd: browserCache }).some(path => {
@@ -161,8 +162,9 @@ export async function verifyEtchlyD1Dependencies(context: TestRunContext, profil
 }
 
 export function createTestRunPorts(config: TestRunConfig, stateContext: StateContext, getStore: () => StateStore, inherited: Readonly<Record<string, string | undefined>> = process.env, configurationBytes?: DiagnosticEnvironmentInput['configurationBytes'], request?: import('./test-runs.ts').ParsedTestRunArgs, bindSpawn?: (identity: string) => void, spawnFailed?: () => void): TestRunPorts {
+  const browserCache = hostBrowserCache(inherited);
   let state: TestRunStatePort | undefined;
-  const environment = stateContextEnvironment(stateContext, inherited);
+  const environment = stateContextEnvironment(stateContext, { ...inherited, PLAYWRIGHT_BROWSERS_PATH: browserCache });
   if (request?.phase !== 'integration' && environment.PATH !== undefined) environment.PATH = environment.PATH.split(delimiter).filter(path => !path.split(sep).some(part => part.startsWith('codex-sandbox-'))).join(delimiter);
   const readConfiguration = (name: string) => readFileSync(join(stateContext.orchestratorRoot, 'conf', name));
   const snapshot = configurationBytes ?? { flow: readConfiguration('flow.json'), testRuns: readConfiguration('test-runs.json'), projects: readConfiguration('projects.json') };
@@ -221,7 +223,7 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
         try { const actual = realpathSync(resolve(context.workspace, file)); if (statSync(actual).isFile()) files[file] = { kind: 'file', realpath: actual, unit: true, testKind: 'unit' }; } catch { }
       }
       if (projectId === 'etchly') {
-        verifyEtchlyDependencies(context, profiles, selectedFiles, inherited);
+        verifyEtchlyDependencies(context, profiles, selectedFiles, { ...inherited, PLAYWRIGHT_BROWSERS_PATH: browserCache });
         if (profiles.some(profile => profile.testKind === 'integration')) await verifyEtchlyD1Dependencies(context, profiles);
       }
       const inheritedOperationalChannel = checkChannel(stateContext, inherited);
@@ -272,7 +274,7 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
           childEnvironment = prepared.env;
           temporaryEnvironment = { ...runTemporaryEnvironment(prepared.env.TMPDIR), npm_config_cache: prepared.env.npm_config_cache };
         }
-        child = spawn(command.executable, command.argv, { cwd: command.cwd, env: { ...childEnvironment, ...(inherited.PLAYWRIGHT_BROWSERS_PATH ? { PLAYWRIGHT_BROWSERS_PATH: inherited.PLAYWRIGHT_BROWSERS_PATH } : {}), ...vitestEnvironment, ...temporaryEnvironment, RAF_TEST_RUN_IDS: JSON.stringify(command.environment.testIds ?? []), ...(command.environment.qualitySettings ? { RAF_TEST_RUN_QUALITY_SETTINGS: command.environment.qualitySettings, ...(!vitestProfile ? { NODE_V8_COVERAGE: command.environment.qualityCoverage } : {}) } : {}), RAF_TEST_RUN_DIAGNOSTICS_PROTOCOL: '2' }, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+        child = spawn(command.executable, command.argv, { cwd: command.cwd, env: { ...childEnvironment, PLAYWRIGHT_BROWSERS_PATH: browserCache, ...vitestEnvironment, ...temporaryEnvironment, RAF_TEST_RUN_IDS: JSON.stringify(command.environment.testIds ?? []), ...(command.environment.qualitySettings ? { RAF_TEST_RUN_QUALITY_SETTINGS: command.environment.qualitySettings, ...(!vitestProfile ? { NODE_V8_COVERAGE: command.environment.qualityCoverage } : {}) } : {}), RAF_TEST_RUN_DIAGNOSTICS_PROTOCOL: '2' }, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
         await new Promise<void>((done, fail) => { child.once('spawn', done); child.once('error', fail); });
       } catch (error) {
         spawnFailed?.();

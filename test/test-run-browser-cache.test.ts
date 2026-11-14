@@ -2,12 +2,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { execFileSync } from 'node:child_process';
+import childProcess from 'node:child_process';
+import { EventEmitter } from 'node:events';
+import { syncBuiltinESMExports } from 'node:module';
+import { PassThrough } from 'node:stream';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir, userInfo } from 'node:os';
 import { TmuxAgentAdapter } from '../src/agent-adapters.ts';
 import type { AdapterCommand, AgentRunner, RunnerProtocol } from '../src/agent-adapters.ts';
-import { verifyEtchlyDependencies } from '../src/test-run-runtime.ts';
+import { createTestRunPorts, verifyEtchlyDependencies } from '../src/test-run-runtime.ts';
+import { fixtureConfig } from './helpers/test-run-fixture.ts';
+import type { StateContext } from '../src/state-migration-guard.ts';
 import { prepareEtchlyEnvironment } from '../src/test-run-etchly.ts';
 import type { TestRunContext, TestRunProfile } from '../src/test-runs.ts';
 
@@ -96,8 +102,45 @@ function fixture(t: TestContext) {
   const home = join(root, 'qa-home');
   const context: TestRunContext = { cwd: workspace, workspace, projectWorkspaces: { etchly: [workspace] }, agentPhases: ['hotfix'], activeChanges: ['add-raf-test-run'],
     agentId: 'fixture', sha: 'fixture', home, statePath: join(home, '.raf/state.sqlite'), tmpPath: join(home, '.raf/tmp'), operationalHome: join(root, 'host-home') };
-  return { cache, write, check: (path: string | undefined = cache) => verifyEtchlyDependencies(context, [profile], [file], path === undefined ? {} : { PLAYWRIGHT_BROWSERS_PATH: path }) };
+  return { cache, write, context, checkInherited: (env: Record<string, string>) => verifyEtchlyDependencies(context, [profile], [file], env), check: (path: string | undefined = cache) => verifyEtchlyDependencies(context, [profile], [file], path === undefined ? {} : { PLAYWRIGHT_BROWSERS_PATH: path }) };
 }
+
+test('browser cache: agent without inherited cache uses the operating system home, ignoring executor HOME', t => {
+  const f = fixture(t);
+  const cache = process.platform === 'darwin' ? join(f.context.operationalHome, 'Library', 'Caches', 'ms-playwright')
+    : process.platform === 'win32' ? join(f.context.operationalHome, 'AppData', 'Local', 'ms-playwright')
+      : join(f.context.operationalHome, '.cache', 'ms-playwright');
+  f.write(join(cache, 'chromium-1248/chrome-linux64/chrome'), '', 0o700);
+  assert.doesNotThrow(() => f.checkInherited({ HOME: f.context.home }));
+});
+
+test('browser cache: executor HOME cannot supply a replacement browser cache', t => {
+  const f = fixture(t);
+  f.write(join(f.context.home, '.cache/ms-playwright/chromium-1248/chrome-linux64/chrome'), '', 0o700);
+  assert.throws(() => f.checkInherited({ HOME: f.context.home }), error => (error as any).code === 'ENVIRONMENT_INVALID' && /browser cache/.test((error as Error).message));
+});
+
+test('browser cache: child receives the host fallback despite missing agent environment', async t => {
+  let environment: NodeJS.ProcessEnv | undefined;
+  t.mock.method(childProcess, 'spawn', (_executable: string, _argv: string[], options: { env: NodeJS.ProcessEnv }) => {
+    environment = options.env;
+    const child = Object.assign(new EventEmitter(), { pid: process.pid, stdout: new PassThrough(), stderr: new PassThrough() });
+    queueMicrotask(() => child.emit('spawn'));
+    return child;
+  });
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  const state = { homeDirectory: '/qa/home', statePath: '/qa/home/.raf/state.sqlite', orchestratorRoot: '/orchestrator', mode: 'qa' } as StateContext;
+  const ports = createTestRunPorts(fixtureConfig(), state, () => { throw new Error('Unexpected state access'); }, { HOME: '/executor/home' },
+    { flow: Buffer.alloc(0), testRuns: Buffer.alloc(0), projects: Buffer.alloc(0) });
+  await ports.spawn({ executable: process.execPath, argv: [], cwd: process.cwd(), shell: false, environment: { TMPDIR: tmpdir() } }, () => {});
+  const hostHome = userInfo().homedir;
+  const expected = process.platform === 'darwin' ? join(hostHome, 'Library', 'Caches', 'ms-playwright')
+    : process.platform === 'win32' ? join(hostHome, 'AppData', 'Local', 'ms-playwright')
+      : join(hostHome, '.cache', 'ms-playwright');
+  assert.equal(environment?.PLAYWRIGHT_BROWSERS_PATH, expected);
+  assert.equal(environment?.HOME, '/qa/home');
+});
 
 for (const executable of [
   'chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell',

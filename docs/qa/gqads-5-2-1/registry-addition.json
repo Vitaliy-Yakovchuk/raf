@@ -1,0 +1,16 @@
+{
+  "path": "/srv/dev/work/orchestrator/conf/test-runs.json",
+  "state": "already-written-in-place",
+  "projects": {
+    "raf": {
+      "groups": {
+        "give-qa-agents-dev1-test-sessions/browser-cache": {
+          "profileId": "node",
+          "files": [
+            "test/test-run-browser-cache.test.ts"
+          ]
+        }
+      }
+    }
+  }
+}

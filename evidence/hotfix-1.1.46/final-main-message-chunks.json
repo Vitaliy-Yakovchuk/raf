@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text '1.1.46 GREEN 30/30; код+докази SHA 7e2506a5ed0ebd2f082516ee1c10273fc1956834 (попередній власний доказ 1d9138d96cd239359ab9af712a83cabe843b8649). Z449 збережено: чужу чернетку не відправляємо; одна діагностика очікування, actionable resultNotice.lastError у agent ps, readiness без зайвого lease і доставка pending один раз після очищення. RED 838698a9-6d60-4111-b253-775d1028eca9; GREEN 21d4c4e6-7baf-43eb-899c-b4cc5147fdfc; повні TestRunResult evidence/hotfix-1.1.46/. conf/test-runs.json доповнено in-place: project raf, node unitFiles + test/message-delivery-main-draft-recovery.test.ts; group fix-raf-cli-live-latency/main-draft-recovery з новим файлом та трьома main-composer-delivery compatibility файлами. Точні записи: evidence/hotfix-1.1.46/registry-additions.json. tasks.md доповнено лише секцією Unit-регресія 1.1.46; точний доданий текст evidence/hotfix-1.1.46/tasks-addition.txt. Root Git commit відмовив: Unable to create /srv/dev/work/orchestrator/.git/index.lock: Read-only file system, exit 128; доказ orchestrator-commit-attempt.json. Прошу main закомітити ці метадані; активація й живий повтор лише main. Початковий завислий запит cell 15 після очищення отримав receipt 236dc313-3111-404f-842b-8ac45f32d875, exit 0.'",
+  "chunks": [
+    {
+      "chunk_id": "956b6b",
+      "wall_time_seconds": 0.123826929,
+      "exit_code": 0,
+      "original_token_count": 33,
+      "output": "{\"accepted\":true,\"receiptId\":\"8a6dcc41-9179-4155-95db-08fd54785299\"}\nWarning: another delivery owns the recipient composer; waiting\n"
+    }
+  ],
+  "exit_code": 0
+}

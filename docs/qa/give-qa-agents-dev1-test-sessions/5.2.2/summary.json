@@ -19,7 +19,7 @@
     ],
     "remediation": "Check recipient acceptance before retry."
   },
-  "activation": "Not authorized for this agent; main must activate commit, then repeat the Etchly group.",
+  "activation": "Main confirmed 7987f6a activated in raf-main-a and service restarted; integration repeated afterward.",
   "runs": [
     {
       "runId": "382fe83c-d729-400e-a9d0-0324fa2c714f",
@@ -101,6 +101,90 @@
       "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group give-qa-agents-dev1-test-sessions/browser-cache --files test/test-run-browser-cache.test.ts",
       "cliExitCode": 0,
       "passedCount": 26
+    },
+    {
+      "runId": "eb540a45-146d-4feb-b19a-a863b65d3727",
+      "outcome": "setup-failed",
+      "workspace": "/srv/dev/work/orchestrator/etchly-develop",
+      "selection": {
+        "files": [
+          "app/tools/user-paths/regional-onboarding.integration.test.mjs"
+        ],
+        "testIds": []
+      },
+      "exitCode": 1,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [
+        {
+          "file": "app/tools/user-paths/regional-onboarding.integration.test.mjs",
+          "name": "Country overrides continent on onboarding: DE + NA, chromium-desktop"
+        },
+        {
+          "file": "app/tools/user-paths/regional-onboarding.integration.test.mjs",
+          "name": "Country overrides continent on onboarding: DE + NA, webkit-mobile"
+        },
+        {
+          "file": "app/tools/user-paths/regional-onboarding.integration.test.mjs",
+          "name": "Country overrides continent on onboarding: IE + NA, chromium-desktop"
+        },
+        {
+          "file": "app/tools/user-paths/regional-onboarding.integration.test.mjs",
+          "name": "Country overrides continent on onboarding: IE + NA, webkit-mobile"
+        },
+        {
+          "file": "app/tools/user-paths/regional-onboarding.integration.test.mjs",
+          "name": "Country overrides continent on onboarding: IS + NA, chromium-desktop"
+        },
+        {
+          "file": "app/tools/user-paths/regional-onboarding.integration.test.mjs",
+          "name": "Country overrides continent on onboarding: IS + NA, webkit-mobile"
+        },
+        {
+          "file": "app/tools/user-paths/regional-onboarding.integration.test.mjs",
+          "name": "Country overrides continent on onboarding: LI + NA, chromium-desktop"
+        },
+        {
+          "file": "app/tools/user-paths/regional-onboarding.integration.test.mjs",
+          "name": "Country overrides continent on onboarding: LI + NA, webkit-mobile"
+        },
+        {
+          "file": "app/tools/user-paths/regional-onboarding.integration.test.mjs",
+          "name": "Country overrides continent on onboarding: NO + NA, chromium-desktop"
+        },
+        {
+          "file": "app/tools/user-paths/regional-onboarding.integration.test.mjs",
+          "name": "Country overrides continent on onboarding: NO + NA, webkit-mobile"
+        },
+        {
+          "file": "app/tools/user-paths/regional-onboarding.integration.test.mjs",
+          "name": "Country overrides continent on onboarding: GB + NA, chromium-desktop"
+        },
+        {
+          "file": "app/tools/user-paths/regional-onboarding.integration.test.mjs",
+          "name": "Country overrides continent on onboarding: GB + NA, webkit-mobile"
+        },
+        {
+          "file": "app/tools/user-paths/regional-onboarding.integration.test.mjs",
+          "name": "Country overrides continent on onboarding: CH + NA, chromium-desktop"
+        },
+        {
+          "file": "app/tools/user-paths/regional-onboarding.integration.test.mjs",
+          "name": "Country overrides continent on onboarding: CH + NA, webkit-mobile"
+        }
+      ],
+      "groupState": "incomplete",
+      "nextAction": "complete-integration",
+      "evidence": "integration-after.TestRunResult.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project etchly --phase integration --group route-registration-to-regional-shards/onboarding-browser-100-6-3",
+      "cliExitCode": 1,
+      "passedCount": 0
     }
-  ]
+  ],
+  "result": "Assigned raf cache defect fixed and regression verified; requested integration repeated after activation. Integration is not PASS: all 14 cases reach browser execution but waitForResponse times out at regional-onboarding.mjs:60:25. Product issue handed to main with accepted receipt 0403305b-0536-4d62-ac0b-ee299642ddb2; no Etchly code changes."
 }

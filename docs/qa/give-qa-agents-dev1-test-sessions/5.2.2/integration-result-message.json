@@ -1,0 +1,8 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text '5.2.2 повтор після активації виконано: run eb540a45-146d-4feb-b19a-a863b65d3727, CLI 1, outcome setup-failed, 14 unknown, cleanup complete, timedOut=false. Browser-cache preflight виправлено: Chromium/WebKit запущені, ENVIRONMENT_INVALID browser cache відсутній. Новий продуктовий блокер: усі 14 onboarding сценаріїв page.waitForResponse Timeout 30000ms, regional-onboarding.mjs:60:25 (DE/IE/IS/LI/NO/GB/CH × chromium-desktop/webkit-mobile). Повний JSON /home/dev/.raf/tmp/a189c515-1c1c-4657-a686-a74aa2232ac1/integration-after.TestRunResult.json; додаю до docs/qa/give-qa-agents-dev1-test-sessions/5.2.2/. Hotfix предметного дефекту завершено RED→GREEN 26/26, Etchly не PASS. Новий збій потребує адресного доручення Etchly; за межі raf hotfix не виходжу.'",
+  "chunk_id": "699500",
+  "wall_time_seconds": 0.228855731,
+  "exit_code": 0,
+  "original_token_count": 18,
+  "output": "{\"accepted\":true,\"receiptId\":\"0403305b-0536-4d62-ac0b-ee299642ddb2\"}\n"
+}

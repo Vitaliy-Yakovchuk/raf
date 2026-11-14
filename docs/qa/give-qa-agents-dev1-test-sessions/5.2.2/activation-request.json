@@ -1,0 +1,8 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'Потрібна активація для завершення give-qa-agents-dev1-test-sessions:5.2.2. Власний коміт raf-hotfix 7987f6a335c13a7746b430811428991369d50440. Sandbox Etchly run 382fe83c-d729-400e-a9d0-0324fa2c714f відтворив browser cache setup failure. Причина: etchlyBrowserRequirements додавав усі рушії для dynamic launch у файлі, який імпортує browserCases (chromium+webkit) з іншого модуля; тому вимагав відсутній Firefox. HOME/cache і regex коректні. Мінімальне виправлення збирає назви по всьому локальному import graph перед fallback. RED 3939a2ca-96ca-4bcb-920b-22128546aa17 assertion failure; GREEN 23642700-ae98-45e3-a8a3-41f48cef9528 passed 26/26, cleanup complete, no remainder. Повні докази docs/qa/give-qa-agents-dev1-test-sessions/5.2.2/. Активуй коміт штатно та повідом сюди, після чого я повторю etchly integration group route-registration-to-regional-shards/onboarding-browser-100-6-3 і запишу фінальний JSON. Попередній запит не доставлено MESSAGE_NOT_ACCEPTED (completed=[]).'",
+  "chunk_id": "f6a7c4",
+  "wall_time_seconds": 0.243645973,
+  "exit_code": 0,
+  "original_token_count": 18,
+  "output": "{\"accepted\":true,\"receiptId\":\"30c6abb9-8eb7-4397-98c3-c7f95b12e1d5\"}\n"
+}

@@ -133,8 +133,10 @@ export async function recoverTestRun(
     }
     if (flight && !flight.processIdentity) {
       const observed = await ports.observe(flight);
-      const ownerGone = (flight.ownerIdentity != null || flight.wrapperIdentity != null) && observed.owner === 'lost';
-      if (!ownerGone || observed.identity || !Number.isFinite(flight.deadlineMs) || input.nowMs < flight.deadlineMs) {
+      const ownerMissing = flight.ownerIdentity == null && flight.wrapperIdentity == null;
+      const ownerGone = ownerMissing || observed.owner === 'lost';
+      const beforeDeadline = Number.isFinite(flight.deadlineMs) && input.nowMs < flight.deadlineMs;
+      if (!ownerGone || observed.identity || observed.tree === 'alive' || beforeDeadline) {
         reply.recovery.reason = 'Owner of the in-flight hold without a process requires reconcile'; reply.recovery.needsMain = true;
         return forward(reply, ports);
       }
@@ -158,7 +160,7 @@ export async function recoverTestRun(
         current!.inFlight = null; current!.state = 'idle';
         tx.put(current!); return true;
       });
-      reply.recovery.reason = released ? 'Released expired in-flight hold without a process' : 'Recovery fence changed';
+      reply.recovery.reason = released ? 'Abandoned in-flight hold without a process' : 'Recovery fence changed';
       reply.recovery.needsMain = !released;
       return reply;
     }

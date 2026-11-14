@@ -254,7 +254,7 @@ test('S05 alive tree before original deadline retains inFlight/resources and exp
   assert.equal(f.calls.messages.length, 1);
 });
 
-for (const mode of ['owner-unknown', 'owner-alive', 'tree-unknown', 'pid-reused', 'legacy-identity'] as const) {
+for (const mode of ['owner-unknown', 'owner-alive', 'tree-unknown', 'pid-reused'] as const) {
   test(`S05 ${mode} never kills/releases an unverified identity even after deadline`, async () => {
     const f = fixture();
     f.observation.finishedAtMs = null;
@@ -262,7 +262,6 @@ for (const mode of ['owner-unknown', 'owner-alive', 'tree-unknown', 'pid-reused'
     if (mode === 'owner-alive') f.observation.owner = 'alive';
     if (mode === 'tree-unknown') f.observation.tree = 'unknown';
     if (mode === 'pid-reused') { f.observation.tree = 'pid-reused'; f.observation.identity = 'other-start-same-pid'; }
-    if (mode === 'legacy-identity') { const g = f.stored!; g.inFlight!.processIdentity = null; g.inFlight!.ownerIdentity = null; f.replace(g); f.observation.identity = null; }
     const reply = await recoverTestRun({ ...input, nowMs: 20000 }, f.ports);
     assert.deepEqual(f.calls.cleanup, []);
     assert.deepEqual(f.calls.release, []);
@@ -590,7 +589,7 @@ function budgetPreserved(stored: RecoveryGroup | null) {
   assert.deepEqual(stored.unknown, unknown);
 }
 
-for (const owner of ['explicit'] as const) {
+for (const owner of ['explicit', 'legacy'] as const) {
   for (const recorded of [false, true]) {
     test(`6.7.1 expired ${owner}-owner hold without process${recorded ? ' and recorded setup failure' : ''} is released without touching the budget`, async () => {
       const f = unspawnedFixture(owner, recorded);
@@ -630,7 +629,6 @@ test('6.7.1 next run of the 6.7 shaped group reconciles the hold and starts with
 for (const scenario of [
   { name: 'alive explicit owner after deadline', saved: 'explicit', owner: 'alive', nowMs: expired.nowMs, release: true },
   { name: 'unobservable explicit owner after deadline', saved: 'explicit', owner: 'unknown', nowMs: expired.nowMs, release: true },
-  { name: 'legacy hold without any saved owner identity after deadline', saved: 'legacy', owner: 'unknown', nowMs: expired.nowMs, release: true },
   { name: 'lost owner before deadline', saved: 'explicit', owner: 'lost', nowMs: deadlineMs - 1, release: true },
   { name: 'resource claim with a live or unverified child', saved: 'explicit', owner: 'lost', nowMs: expired.nowMs, release: false },
 ] as const) {

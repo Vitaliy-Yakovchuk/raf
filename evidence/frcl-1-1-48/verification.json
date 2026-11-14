@@ -1,0 +1,139 @@
+{
+  "item": "fix-raf-cli-live-latency:1.1.48",
+  "baseCommit": "59eb2e05e000d245b23b2f79ee2bce2b1a1b408e",
+  "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+  "workingChanges": [
+    "src/test-run-etchly.ts",
+    "src/test-run-vitest-reporter.ts",
+    "test/test-run-vitest-integration-warning.test.ts"
+  ],
+  "audit": "Чинна вимога projects/raf/test-runs: Integration без таймаут-обриву. Живий Vitest integration adapter переносив warning у test/hook timeout та file-timeout. Доручення актуальне, не суперечить proposal. Нових flow-обмежень немає.",
+  "cause": "src/test-run-etchly.ts planVitestInvocations appended integration warning as --testTimeout/--hookTimeout. VitestReporter.onTestModuleQueued scheduled a file timer for integration; file-timeout in src/test-runs.ts interrupted with timeout; runtime cleanup sent SIGKILL.",
+  "fix": "Integration Vitest test/hook timeouts use 0 (disabled); reporter skips file timers for integration. Unit policy and integration warning scheduler unchanged.",
+  "group": "fix-raf-cli-live-latency/integration-warning-only",
+  "configuration": {
+    "project": "raf",
+    "profileId": "node",
+    "unitFilesAdded": [
+      "test/test-run-vitest-integration-warning.test.ts"
+    ],
+    "groupFiles": [
+      "test/test-run-vitest-integration-warning.test.ts",
+      "test/test-run-vitest-file-timeout.test.ts",
+      "test/timeout-warning-regression.test.ts",
+      "test/test-run-etchly-profiles.test.ts"
+    ],
+    "state": "written in-place; already committed externally by time of final git status; main owns registry commit"
+  },
+  "readability": {
+    "baseRevision": "59eb2e05e000d245b23b2f79ee2bce2b1a1b408e",
+    "reviewedRevision": "base plus own working changes (committed with this evidence)",
+    "scope": [
+      "planVitestInvocations",
+      "VitestReporter.onTestModuleQueued",
+      "new regression test"
+    ],
+    "conclusion": "Явний вибір timeoutMs за testKind у планувальнику; ранній вихід integration перед створенням file timer. Потік даних не змінений, відповідальності компонентів збережено. Тест явно готує ізольовані HOME/TMPDIR і запускає реальний Vitest через production ports; hook та body перевищують warning. Нових шарів чи прихованого стану немає. Unit-регресії підтверджують чинний deadline та cleanup. git diff --check passed."
+  },
+  "limitations": [
+    "Живий ramus-cloud сценарій не перезапускався: main активує SHA; поточні докази стосуються ізольованої unit-регресії з реальним Vitest.",
+    "Вивід CLI обрізано інструментом; command chunks містять лише отриманий output, не відновлюють відкинутий stderr/stdout. Повні незмінені TestRunResult скопійовано окремо."
+  ],
+  "runs": [
+    {
+      "label": "red",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/integration-warning-only --files test/test-run-vitest-integration-warning.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "resultFile": "red-result.json",
+      "runId": "097e1306-da3a-4208-8684-562ab75da72c",
+      "selection": {
+        "files": [
+          "test/test-run-vitest-integration-warning.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "knownRed": [
+        {
+          "file": "test/test-run-vitest-integration-warning.test.ts",
+          "name": "Vitest integration finishes its file, hook and body beyond the warning threshold"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "outputTruncated": true,
+      "passedCount": 0,
+      "note": "Не є доказом дефекту: початкова fixture створювала HOME/TMPDIR з 0755, integration preflight вимагав 0700. Виправлено fixture до production-правки та повторено RED у тій самій групі; наступний RED показує вкладений timed-out."
+    },
+    {
+      "label": "red-confirmed",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/integration-warning-only --files test/test-run-vitest-integration-warning.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "resultFile": "red-confirmed-result.json",
+      "runId": "cdab054e-2776-4df0-b499-7b13d0c08ff7",
+      "selection": {
+        "files": [
+          "test/test-run-vitest-integration-warning.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "knownRed": [
+        {
+          "file": "test/test-run-vitest-integration-warning.test.ts",
+          "name": "Vitest integration finishes its file, hook and body beyond the warning threshold"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "outputTruncated": true,
+      "passedCount": 0
+    },
+    {
+      "label": "green",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/integration-warning-only",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "resultFile": "green-result.json",
+      "runId": "2898cb25-89e0-4090-8cb1-b5d6ffa0f553",
+      "selection": {
+        "files": [
+          "test/test-run-vitest-integration-warning.test.ts",
+          "test/test-run-vitest-file-timeout.test.ts",
+          "test/timeout-warning-regression.test.ts",
+          "test/test-run-etchly-profiles.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "outputTruncated": true,
+      "passedCount": 110
+    }
+  ]
+}

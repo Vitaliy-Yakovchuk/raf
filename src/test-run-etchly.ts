@@ -114,6 +114,7 @@ export function planVitestInvocations(
   if (profile.resultAdapter !== 'vitest-events' || profile.exactIds !== 'vitest-test-name') fail('EXACT_IDS_UNSUPPORTED', 'Expected Vitest adapter');
   if (profileTestKind(profile) === 'integration' && plan.selection.testIds.length) fail('UNSAFE_SELECTION', 'Integration does not allow --only');
   if (!Number.isSafeInteger(policy.timeoutMs) || policy.timeoutMs <= 0) fail('CONFIGURATION_INVALID', 'Positive selected timeoutPolicy required');
+  const timeoutMs = profileTestKind(profile) === 'integration' ? 0 : policy.timeoutMs;
   const run = profile.argv.indexOf('run');
   if (run < 1 || !profile.argv.includes('--configLoader') || profile.argv[profile.argv.indexOf('--configLoader') + 1] !== 'runner') fail('CONFIGURATION_INVALID', 'Local Vitest run and configLoader runner required');
   const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -128,7 +129,7 @@ export function planVitestInvocations(
       if (!cwdFile || cwdFile.startsWith('..') || isAbsolute(cwdFile)) fail('UNSAFE_SELECTION', file);
       return cwdFile;
     });
-    const argv = [...profile.argv.slice(0, run + 1), ...cwdFiles, ...profile.argv.slice(run + 1), '--testTimeout', String(policy.timeoutMs), '--hookTimeout', String(policy.timeoutMs), '--reporter', trustedReporter];
+    const argv = [...profile.argv.slice(0, run + 1), ...cwdFiles, ...profile.argv.slice(run + 1), '--testTimeout', String(timeoutMs), '--hookTimeout', String(timeoutMs), '--reporter', trustedReporter];
     if (ids.length) argv.push('-t', `^(?:${ids.map(id => escape(id.name)).join('|')})$`);
     return { ...plan.command, argv, shell: false, environment: { ...plan.command.environment, ...(ids.length ? { testIds: ids } : {}) } };
   });

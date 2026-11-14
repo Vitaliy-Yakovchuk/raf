@@ -40,6 +40,7 @@ export default class VitestReporter {
   }
   private fileKey(module: any): string { return JSON.stringify([module.project?.name, module.moduleId]); }
   onTestModuleQueued(module: any): void {
+    if (process.env.RAF_TEST_RUN_KIND === 'integration') return;
     const key = this.fileKey(module);
     const timer = setTimeout(() => {
       this.fileTimers.delete(key);

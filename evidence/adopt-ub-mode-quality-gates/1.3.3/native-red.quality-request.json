@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "mode": "baseline",
+  "source": {
+    "baseRevision": "b32ae4600519373c8f7dc15b89b96949b630f59c",
+    "revision": "b32ae4600519373c8f7dc15b89b96949b630f59c",
+    "files": [
+      {
+        "path": "worker/src/application/invite-commands.ts",
+        "sha256": "bea4b2a20a18e245725516ba6f809d4ef1fb7bfe2a26b3584744af1c7a49315b"
+      }
+    ]
+  },
+  "changedFunctions": [
+    {
+      "id": "inviteAccountState",
+      "path": "worker/src/application/invite-commands.ts",
+      "startByte": 2693,
+      "endByte": 3680
+    }
+  ]
+}

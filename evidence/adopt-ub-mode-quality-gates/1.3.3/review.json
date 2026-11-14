@@ -1,0 +1,122 @@
+{
+  "assignment": "adopt-ub-mode-quality-gates:1.3.3",
+  "result": "succeeded",
+  "audit": "Пункт актуальний: 1.3.2 активовано; цей точний маршрут після активації ще потребував доказу. Суперечностей із proposal/tasks не виявлено.",
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project etchly --phase red --group speed-up-etchly-post-login-load/latency-breakdown-unit --files worker/src/application/startup-account-overlap-native.test.ts --quality-request /srv/dev/work/orchestrator/etchly-develop/evidence/speed-up-etchly-post-login-load/3.31.1/native-red.quality-request.json",
+  "runId": "4c7f1975-4b57-46e3-b041-66f5c7de7189",
+  "environment": {
+    "os": "Linux 7.0.0-30-generic",
+    "runtime": {
+      "executable": "node",
+      "runtimeVersion": "v26.12.1",
+      "adapter": "vitest-events",
+      "isolation": "process",
+      "configurationFingerprints": {
+        "flow": "3887ef1ad9a5aae2d7d1756d18b733a191bb76ef05f71709fc81028d4f6207e8",
+        "testRuns": "4184a374dc01075606875ad9d4635afc0a7b7efaaa235112fc944adff9e70204",
+        "projects": "2d80f902b4449d7343098a1ca6b4fb6811a17eb5c94cdf1ddd1de35ea2360633"
+      },
+      "tmpPathBytes": 22,
+      "privateRunTmp": true
+    },
+    "rafMainSha": "2a81deabbff7a0a68072469c362f716d8ae9f8c6",
+    "rafDevelopSha": "48e38bcc3c93eead830081c776e377fccbca39b2",
+    "etchlyWorkspaceSha": "547ccd756df9426493698f762d7471960c7f02ba",
+    "sourceRevision": "b32ae4600519373c8f7dc15b89b96949b630f59c",
+    "workspaceChanges": "QA не змінював production-код, тести чи fixture. Цільові invite-commands.ts, startup-account-overlap-native.test.ts і taxonomy-snapshot.ts були без незакомічених змін."
+  },
+  "qa": {
+    "scenarios": [
+      {
+        "id": "exact-native-red-after-activation",
+        "expected": "assertion RED, без setup-failed",
+        "actual": "assertions-failed",
+        "status": "passed",
+        "diagnostics": [
+          {
+            "kind": "test-failure",
+            "test": {
+              "file": "worker/src/application/startup-account-overlap-native.test.ts",
+              "name": "startup subscription reads overlap slow invite scans without changing the snapshot"
+            },
+            "errorName": "Error",
+            "message": "Matcher did not succeed in time.",
+            "location": {
+              "file": "src/application/startup-account-overlap-native.test.ts",
+              "line": 63,
+              "column": 3
+            },
+            "stack": [
+              "    at throwWithCause (<external>/test.DNmyFkvJ.js:3708:57)",
+              "    at promise (<external>/test.DNmyFkvJ.js:3794:10)",
+              "    at src/application/startup-account-overlap-native.test.ts:63:3",
+              "    at src/test-support/native-scoped-test.ts:26:10",
+              "    at src/test-support/native-setup-database.ts:21:14",
+              "    at src/endpoint-row-budgets/native-entry.ts:62:3",
+              "    at src/endpoint-row-budgets/native-observation.ts:63:21",
+              "    at src/platform/database-row-scope.ts:109:16",
+              "    at src/platform/r2-budget-scope.ts:83:16",
+              "    at observeNativeOperation (src/endpoint-row-budgets/native-observation.ts:58:10)"
+            ],
+            "redacted": true,
+            "truncated": false,
+            "origin": "test-body"
+          }
+        ],
+        "evidence": [
+          "native-red.TestRunResult.json",
+          "native-red.command-chunks.json"
+        ]
+      }
+    ],
+    "findings": [],
+    "followUps": [
+      {
+        "action": "Зберегти наявний Mac Java/Gradle-пілот 1.2.9M та завершення 9.1 відкритими; ця перевірка їх не виконує."
+      }
+    ],
+    "automaticEvidenceBoundary": "Це реальний користувацький CLI-маршрут raf test run, який запускає native unit Etchly. Не browser/dev1/device QA Etchly і не GREEN його baseline. Очікуваний assertion RED — критерій приймання цього пункту, а не новий дефект raf. Власна red/fix/green регресія не потрібна: нового дефекту не знайдено."
+  },
+  "resultSummary": {
+    "selection": {
+      "files": [
+        "worker/src/application/startup-account-overlap-native.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "assertions-failed",
+    "failureKinds": [
+      "assertions"
+    ],
+    "callerPhase": "qa",
+    "phase": "red",
+    "testKind": "unit",
+    "timedOut": false,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "knownRed": [
+      {
+        "file": "worker/src/application/startup-account-overlap-native.test.ts",
+        "name": "startup subscription reads overlap slow invite scans without changing the snapshot"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "groupState": "idle",
+    "groupSnapshot": "loaded",
+    "timeoutCount": 0,
+    "nextAction": "implement"
+  },
+  "qualityReason": "Baseline is not verified green",
+  "fullResultSha256": "2cf33562f2556b45acf2c717dc452cd2f006fd24a0363e51d43f7b11eb6a3b9e",
+  "capture": {
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "outputTruncated": true,
+    "fullTestRunResultUnchanged": true,
+    "stderr": "Merged received output retained separately; raw full stderr unavailable through tool truncation."
+  },
+  "readabilityReview": "Production-функції не змінювалися; область crapper/dryer/mutator порожня. Перевірено відповідність звіту повному результату без зміни критеріїв."
+}

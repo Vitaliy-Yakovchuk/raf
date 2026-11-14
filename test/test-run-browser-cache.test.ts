@@ -15,6 +15,7 @@ import { createTestRunPorts, verifyEtchlyDependencies } from '../src/test-run-ru
 import { fixtureConfig } from './helpers/test-run-fixture.ts';
 import type { StateContext } from '../src/state-migration-guard.ts';
 import { prepareEtchlyEnvironment } from '../src/test-run-etchly.ts';
+import { etchlyBrowserRequirements } from '../src/test-run-etchly-inventory.ts';
 import type { TestRunContext, TestRunProfile } from '../src/test-runs.ts';
 
 const runners: AgentRunner[] = ['codex', 'claude', 'grok', 'agy'];
@@ -118,6 +119,38 @@ test('browser cache: executor HOME cannot supply a replacement browser cache', t
   const f = fixture(t);
   f.write(join(f.context.home, '.cache/ms-playwright/chromium-1248/chrome-linux64/chrome'), '', 0o700);
   assert.throws(() => f.checkInherited({ HOME: f.context.home }), error => (error as any).code === 'ENVIRONMENT_INVALID' && /browser cache/.test((error as Error).message));
+});
+
+test('browser cache: sandbox preflight requires only the onboarding Chromium and WebKit engines', t => {
+  const f = fixture(t);
+  const file = 'worker/scripts/browser.test.ts';
+  f.write(join(f.context.workspace, file), "import './onboarding.mjs';\n");
+  f.write(join(f.context.workspace, 'worker/scripts/onboarding.mjs'), `
+    import * as playwright from 'playwright';
+    import { browserCases } from './browser-cases.mjs';
+    for (const browserCase of browserCases) await playwright[browserCase.engine].launch();
+  `);
+  f.write(join(f.context.workspace, 'worker/scripts/browser-cases.mjs'), "export const browserCases = [{ engine: 'chromium' }, { engine: 'webkit' }];\n");
+  f.write(join(f.cache, 'chromium-1254/chrome-linux64/chrome'), '', 0o700);
+  f.write(join(f.cache, 'webkit-2388/pw_run.sh'), '', 0o700);
+  assert.deepEqual(etchlyBrowserRequirements(f.context.workspace, [file]), ['chromium', 'webkit']);
+  assert.doesNotThrow(() => f.checkInherited({
+    HOME: f.context.home, XDG_CACHE_HOME: join(f.context.home, '.cache'), PLAYWRIGHT_BROWSERS_PATH: f.cache,
+  }));
+});
+
+test('browser cache: unnamed dynamic launches still require every engine', t => {
+  const f = fixture(t);
+  const file = 'worker/scripts/browser.test.ts';
+  f.write(join(f.context.workspace, file), "import * as playwright from 'playwright'; playwright[process.env.ENGINE].launch();\n");
+  assert.deepEqual(etchlyBrowserRequirements(f.context.workspace, [file]), ['chromium', 'firefox', 'webkit']);
+});
+
+test('browser cache: importing named engines without launching needs no cache', t => {
+  const f = fixture(t);
+  const file = 'worker/scripts/browser.test.ts';
+  f.write(join(f.context.workspace, file), "import { chromium } from 'playwright'; export { chromium };\n");
+  assert.deepEqual(etchlyBrowserRequirements(f.context.workspace, [file]), []);
 });
 
 test('browser cache: child receives the host fallback despite missing agent environment', async t => {

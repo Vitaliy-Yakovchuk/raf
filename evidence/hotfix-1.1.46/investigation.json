@@ -1,0 +1,20 @@
+{
+  "baseCommit": "e49686fedf461ea5bdd084301739089c8742ccf0",
+  "assignment": "fix-raf-cli-live-latency:1.1.46",
+  "stateCopy": "/srv/dev/work/a-d96173bd/frcl-1-1-46/state.sqlite",
+  "messageCommand": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text <host lock owner and main composer evidence request>",
+  "messageToolCell": "15",
+  "messageReceipt": null,
+  "messageExitCode": null,
+  "messageObservation": "Initial exec yielded after 901 seconds; wait of the same cell yielded after 601 seconds without output. No retry, process interruption or delivery assumed.",
+  "hostProcObservation": "No message-lock descriptors visible from sandbox /proc; this does not prove no host owner.",
+  "productionChanges": [],
+  "testRuns": [],
+  "rootCause": "Not established. Historical stderr confirms wait for composer lease; copied notices separately show empty-composer recognition failure. These are distinct observations, not proof of one cause.",
+  "requiredMainEvidence": [
+    "Host PID/fd owners for /home/dev/.raf/tmp/message-locks/*",
+    "Main pane capture during the stall",
+    "Status of the still-pending request and earlier agent message processes"
+  ],
+  "readability": "No production functions changed; implementation/readability acceptance and RED/GREEN remain unperformed."
+}

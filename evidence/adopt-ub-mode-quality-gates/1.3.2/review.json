@@ -1,0 +1,98 @@
+{
+  "workspaceHead": "3d609f1fff5488b3c6d510fd635ef75f6bb96081",
+  "workspaceChanges": [
+    "test/quality-shared-libs-runtime.test.ts (RED)",
+    "src/test-run-quality-runtime.ts (GREEN)"
+  ],
+  "runs": [
+    {
+      "name": "red",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group adopt-ub-mode-quality-gates/quality-package-topology --files test/quality-shared-libs-runtime.test.ts",
+      "cliExitCode": 1,
+      "fullResult": "red.TestRunResult.json",
+      "toolOutputTruncated": true,
+      "runId": "0de6084e-36b4-4660-bdd3-6477e5088979",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "selection": {
+        "files": [
+          "test/quality-shared-libs-runtime.test.ts"
+        ],
+        "testIds": []
+      },
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/quality-shared-libs-runtime.test.ts",
+          "name": "quality snapshot resolves shared-libs imports relative to the product parent from sealed dependencies"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "timeoutCount": 0
+    },
+    {
+      "name": "hotfix",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group adopt-ub-mode-quality-gates/quality-package-topology --files test/quality-shared-libs-runtime.test.ts",
+      "cliExitCode": 0,
+      "fullResult": "hotfix.TestRunResult.json",
+      "toolOutputTruncated": true,
+      "runId": "1cda7578-ba27-4230-b966-da786a7017ea",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "outcome": "passed",
+      "exitCode": 0,
+      "selection": {
+        "files": [
+          "test/quality-shared-libs-runtime.test.ts"
+        ],
+        "testIds": []
+      },
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "timeoutCount": 0
+    },
+    {
+      "name": "native-red",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project etchly --phase red --group speed-up-etchly-post-login-load/latency-breakdown-unit --files worker/src/application/startup-account-overlap-native.test.ts --quality-request /srv/dev/work/orchestrator/etchly-develop/evidence/speed-up-etchly-post-login-load/3.31.1/native-red.quality-request.json",
+      "cliExitCode": 1,
+      "fullResult": "native-red.TestRunResult.json",
+      "toolOutputTruncated": true,
+      "runId": "d2bb6f11-6313-444e-8b37-028ee11d1b3c",
+      "workspace": "/srv/dev/work/orchestrator/etchly-develop",
+      "outcome": "setup-failed",
+      "exitCode": 1,
+      "selection": {
+        "files": [
+          "worker/src/application/startup-account-overlap-native.test.ts"
+        ],
+        "testIds": []
+      },
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "fix-setup",
+      "timeoutCount": 0
+    }
+  ]
+}

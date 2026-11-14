@@ -301,6 +301,7 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
             const libraryRoot = join(root, sharedLibraries.libraryDirectory);
             mkdirSync(libraryRoot, { recursive: true, mode: 0o700 });
             symlinkSync(sharedLibraries.target, join(productRoot, sharedLibraries.link));
+            symlinkSync(relative(root, libraryRoot), join(root, sharedLibraries.link));
             writeBranchMetadata(productRoot, sharedLibraries.branch);
             writeBranchMetadata(libraryRoot, sharedLibraries.branch);
           }

@@ -13,7 +13,7 @@ const group = 'fix-raf-quality-snapshot-shared-libs/quality-runtime';
 const source = 'export function answer() { return 42; }\n';
 const dependency = 'export const value = 7;\n';
 
-function fixture(t: TestContext, options: { branch?: string; trackedLink?: boolean; localLibrary?: boolean } = {}) {
+function fixture(t: TestContext, options: { branch?: string; trackedLink?: boolean; localLibrary?: boolean; relativeImport?: boolean } = {}) {
   const { branch = 'main', trackedLink = false, localLibrary = false } = options;
   const root = mkdtempSync(join(tmpdir(), 'raf-quality-shared-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -29,6 +29,10 @@ function fixture(t: TestContext, options: { branch?: string; trackedLink?: boole
   saveProjects();
   writeFileSync(join(workspace, '.gitignore'), 'node_modules\n' + (trackedLink ? '' : 'shared-libs\n'));
   writeFileSync(join(workspace, 'src/answer.ts'), source);
+  if (options.relativeImport) {
+    mkdirSync(join(workspace, 'worker/src/database'), { recursive: true });
+    writeFileSync(join(workspace, 'worker/src/database/taxonomy-snapshot.mjs'), "export { value } from '../../../../shared-libs/library/index.js';\n");
+  }
   writeFileSync(join(library, 'library/index.js'), dependency);
   if (localLibrary) {
     mkdirSync(join(workspace, 'shared-libs/library'), { recursive: true });
@@ -68,6 +72,17 @@ function fixture(t: TestContext, options: { branch?: string; trackedLink?: boole
   }
   return { root, workspace, library, projects, saveProjects, prepare, replaceLibraryLink };
 }
+
+test('quality snapshot resolves shared-libs imports relative to the product parent from sealed dependencies', async t => {
+  const f = fixture(t, { relativeImport: true });
+  const run = await f.prepare();
+  writeFileSync(join(f.library, 'library/index.js'), 'export const value = 0;\n');
+  const importer = join(run.settings.executionRoot, 'worker/src/database/taxonomy-snapshot.mjs');
+  assert.doesNotThrow(() => {
+    const value = execFileSync(process.execPath, ['--input-type=module', '-e', `import { value } from ${JSON.stringify(importer)}; console.log(value)`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    assert.equal(value.trim(), '7');
+  });
+});
 
 test('quality snapshot preserves package links and sibling imports within its private library tree', async t => {
   const f = fixture(t);

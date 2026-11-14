@@ -1,0 +1,8 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'adopt-ub-mode-quality-gates:1.3.2: кандидат d94d35e3d1c4ef37f2d25865d1ea79e7e07e8497 готовий у raf-hotfix. Один production symlink у private container відновлює product-parent shared-libs до тієї самої sealed branch library. Власна регресія RED assertions-failed run 0de6084e-36b4-4660-bdd3-6477e5088979; hotfix passed run 1cda7578-ba27-4230-b966-da786a7017ea, стабільна група adopt-ub-mode-quality-gates/quality-package-topology, test/quality-shared-libs-runtime.test.ts. Повтор точного Etchly RED через чинний raf-main run d2bb6f11-6313-444e-8b37-028ee11d1b3c знову setup-failed на ../../../../shared-libs, cleanup complete. Потрібна ваша окремо уповноважена активація кандидата і повтор того самого native-red маршруту (команда та повні докази raf-hotfix/evidence/adopt-ub-mode-quality-gates/1.3.2/). Без активації повтор не доводить кандидата; сам main не активую. Прошу після активації передати продовження для підтвердження або результат native-red. Пункт до цього лишається failed/неприйнятий, галочок не змінював.'",
+  "chunk_id": "babb8b",
+  "wall_time_seconds": 0.204248598,
+  "exit_code": 0,
+  "original_token_count": 18,
+  "output": "{\"accepted\":true,\"receiptId\":\"911149a8-2e4c-440e-898f-21c8d0eb3709\"}\n"
+}

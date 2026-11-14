@@ -3,6 +3,8 @@ import { runnerLimitDismissKeys } from './quota-screens.ts';
 import { createHash } from 'node:crypto';
 import type { MessageDeliveryObservation } from './reminder-delivery-diagnostics.ts';
 
+export const unsentComposerReason = 'Recipient composer contains unsent text; submit or clear it in the recipient pane, then run agent ps to retry pending delivery';
+
 export type MessageDeliveryPorts = {
   settings: ProtocolSettings;
   observeDelivery?: (value: MessageDeliveryObservation) => void;
@@ -109,6 +111,7 @@ async function deliverInComposer(
   };
   if (!await ports.verify()) return refuse('Recipient identity is no longer verified');
   let before = await ports.capture();
+  let draftWarned = false;
   for (;;) {
     const keys = runnerLimitDismissKeys(settings, before);
     if (keys) {
@@ -120,7 +123,11 @@ async function deliverInComposer(
     const composer = readNativeComposer(settings, before);
     if (!recognized(before) || !composer) return refuse('Recipient has no recognized empty agent composer');
     if (empty(composer.input)) break;
-    if (!ports.waitForComposer) return refuse('Recipient has no recognized empty agent composer');
+    if (!ports.waitForComposer) return refuse(queued(composer.input) ? 'Recipient has no recognized empty agent composer' : unsentComposerReason);
+    if (!queued(composer.input) && !draftWarned) {
+      process.stderr.write(`Warning: ${unsentComposerReason}; waiting for the owner\n`);
+      draftWarned = true;
+    }
     if (waitWhileOwned) {
       const reason = await waitWhileOwned();
       if (reason) return refuse(reason);

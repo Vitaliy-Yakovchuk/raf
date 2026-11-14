@@ -1,0 +1,90 @@
+/dev/mapper/home-dev  11230408  2489684   8724340  23% /home/dev
+/dev/mapper/data-dev 185687328     2164 185668780   1% /srv/dev
+dev@ubuntu-32gb-hel1-1 ~> ls -al
+total 344
+drwxr-x--- 32 dev  dev    4096 Oct 22 08:25 ./
+drwxr-xr-x  3 root root   4096 Oct 22 08:23 ../
+-rw-------  1 dev  dev       0 Oct  8 16:57 .ICEauthority
+-rw-------  1 dev  dev     250 Oct 11 23:55 .Xauthority
+drwxrwxr-x  3 dev  dev    4096 Oct 22 08:25 .android/
+drwx------  2 dev  dev    4096 Oct  8 09:00 .antigravity/
+-rw-------  1 dev  dev   10034 Oct 22 00:17 .bash_history
+-rw-r--r--  1 dev  dev     220 Oct  8 08:57 .bash_logout
+-rw-r--r--  1 dev  dev    4242 Oct 22 08:25 .bashrc
+lrwxrwxrwx  1 dev  dev      14 Oct 22 08:25 .cache@ -> /opt/dev/cache
+drwx------ 16 dev  dev    4096 Oct 22 08:25 .claude/
+-rw-------  1 dev  dev  102849 Oct 22 08:25 .claude.json
+-rw-r--r--  1 dev  dev       0 Oct  8 08:57 .cloud-locale-test.skip
+drwx------ 10 dev  dev    4096 Oct 22 08:25 .codex/
+drwx------  8 dev  dev    4096 Oct 21 08:18 .conductor/
+drwxr-xr-x 21 dev  dev    4096 Oct 22 08:25 .config/
+drwx------  4 dev  dev    4096 Oct  8 09:46 .copilot/
+drwxrwxr-x  3 dev  dev    4096 Oct  8 09:52 .dotnet/
+-rw-------  1 dev  dev      16 Oct 10 20:49 .emulator_console_auth_token
+-r--------  1 dev  dev      20 Oct 14 00:00 .erlang.cookie
+drwxr-xr-x  2 dev  dev    4096 Oct 12 16:57 .fontconfig/
+drwx------  4 dev  dev    4096 Oct  8 11:45 .gemini/
+-rw-------  1 dev  dev      78 Oct 21 05:33 .git-credentials
+-rw-r--r--  1 dev  dev     150 Oct 14 01:26 .gitconfig
+drwx------  3 dev  dev    4096 Oct  8 16:57 .gnupg/
+drwxrwxr-x  2 dev  dev    4096 Oct 22 08:25 .gradle/
+drwx------  9 dev  dev    4096 Oct 22 08:25 .grok/
+drwxrwxr-x  4 dev  dev    4096 Oct  9 02:21 .java/
+lrwxrwxrwx  1 dev  dev      15 Oct 22 08:25 .kotlin@ -> /opt/dev/kotlin
+drwxr-xr-x  4 dev  dev    4096 Oct 22 08:25 .local/
+drwxrwxr-x  2 dev  dev    4096 Oct 22 08:25 .m2/
+lrwxrwxrwx  1 dev  dev      18 Oct 22 08:25 .npm@ -> /opt/dev/npm-cache
+-rw-------  1 dev  dev      24 Oct 22 08:25 .npmrc
+drwx------  3 dev  dev    4096 Oct  8 22:30 .pki/
+-rw-r--r--  1 dev  dev     887 Oct  8 08:59 .profile
+drwxrwxr-x  3 dev  dev    4096 Oct  9 07:00 .ramus/
+     власника, кожні 2 год] Оптимізація токенів cod…                                                     │                                                                                  ✕
+     368a937c Every hour at :41 (recurring) [session-only], next run 5:47 PM: [Нагадування власника]     │11 files changed +16 -12                                          source: Current ▾
+     dev1 etchly висне до перезавантаженн…                                                               │
+     0bb1f791 Every hour at :13 (recurring) [session-only], next run 5:14 PM: [Нагадування власника,     │company-main                                                                  +1 -1
+     щогодини] Працюю лише як координатор…                                                               │conf/test-runs.json                                                           +6 -2
+                                                                                                         │crm-main                                                                      +1 -1
+● Нагадування щогодинні вже були, а раз на 2 год — для codex; зараз додаю нагадування довантажувати      │dash-main                                                                     +1 -1
+  машину щопівгодини.                                                                                    │etchly-main                                                                   +1 -1
+                                                                                                         │invite-main                                                                   +1 -1
+● CronCreate(7,37 * * * *: [Нагадування власника, щопівгодини] Довантажити машину: raf…)                 │ramus-cloud-main                                                              +1 -1
+  ⎿  Scheduled 68b7b447 (7,37 * * * *, next run 5:13 PM)                                                 │ramus-enterprise-main                                                         +1 -1
+                                                                                                         │↓ 3 more below (opt+↓ to scroll)
+● Не було. Тепер є: нагадування 68b7b447 спрацьовує щопівгодини, перший раз о 17:13. Воно щоразу:        │Untracked files unavailable (git could not list them); not counted
+  - перевіряє навантаження машини й список агентів;                                                      │
+  - збирає результати агентів, що завершилися (це підстраховує, поки не виправлено доставку подій до     │───────────────────────────────────────────────────────────────────────────────────
+    мене, raf 1.1.46);                                                                                   │company-main                                                                [ ask ]
+  - запускає нових агентів на відкриті пункти, якщо є вільні місця.                                      │───────────────────────────────────────────────────────────────────────────────────
+                                                                                                         │ 1 -Subproject commit 9e8ccf828831cb3537b25cd74721dacee106ab97
+  Нагадування живе лише в цій сесії й автоматично зникне через 7 днів.                                   │ 1 +Subproject commit edbe51f9790cdc9c9322524c36b78883201faff3
+                                                                                                         │ 2
+✻ Brewed for 26s · done 5:07 PM · 3 shells still running                                                 │
+                                                                                                         │───────────────────────────────────────────────────────────────────────────────────
+✻ Running scheduled task (Nov 14 5:13pm)                                                                 │conf/test-runs.json                                                         [ ask ]
+                                                                                                         │───────────────────────────────────────────────────────────────────────────────────
+  Ran 1 shell command                                                                                    │ 3528              "worker/src/routes/qa-onboarding-client-identity.test.ts",
+                                                                                                         │ 3529              "worker/src/knowledge-spaces-agent-tests/organization.test.ts",
+● Results still aren't reaching me: frcl-1-1-46 traced it to raf seeing my input field as non-empty, and │ 3530              "worker/src/qa-dev1-sessions-agent-tests/roles.test.ts",
+  I'm collecting lock holders and a screen capture of my pane for it.                                    │ 3531 -            "worker/scripts/qa-session-roles.test.ts"
+                                                                                                         │ 3531 +            "worker/scripts/qa-session-roles.test.ts",
+  Ran 2 shell commands                                                                                   │ 3532 +            "worker/src/knowledge-spaces-agent-tests/budget-provenance.test.
+                                                                                                         │      +ts",
+● Two Mac messages sat unsent in my input field, which blocked raf from delivering to me. I'm pressing   │ 3533 +            "worker/src/knowledge-spaces-agent-tests/budgets.native.integrat
+  Enter on them so they go through and delivery resumes.                                                 │      +ion.test.ts"
+                                                                                                         │ 3534            ],
+  Submitting stuck composer text in main pane                                                            │ 3535            "exactIds": "vitest-test-name",
+  ⎿  $ D=/srv/dev/work/qa-private/frcl-1-1-46; tmux capture-pane -p -t main -S -40 >                     │ 3536            "resultAdapter": "vitest-events",
+     $D/main-pane-before-enter.txt; tmux send-keys -t main Enter; sleep 3; tmux capture-pane -p -t main |│ 14544          "rebuild-knowledge-model-from-concept-base/organization-100.7.2": {
+     tail -4 | cut -c1-120                                                                               │ 14545            "profileId": "vitest-worker",
+                                                                                                         │ 14546            "files": [
+* Actioning… (39s · ↓ 2.1k tokens · thought for 9s)                                                      │ 14545 -            "worker/src/knowledge-spaces-agent-tests/organization.test.ts"
+  ⎿  Tip: Use /btw to ask a quick side question without interrupting Claude's current work               │ 14547 +            "worker/src/knowledge-spaces-agent-tests/organization.test.ts",
+                                                                 ✔ Update installed · Restart to update  │
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Orchestrator ─
+❯ [Mac main → Linux] Сурма: cover-trumpet-browser-functionality 4.4.6 (server-policy proof) заблоковано на Mac — потрібні E03/E05/simple-sync-server середовище, identity/policy provider,
+  W2 fixture subject/grants, receipt/revoke (агент t-browser-w2-impl-4.4.6 failed без передумов). Якщо Linux має simple-sync-server/середовище — візьми пункт або дай передумови (на Mac:
+  raf reminder add --to main). Mac веде envelope 3.2 (t-envelope-impl-3.2c), collab 3.x, map 3.15b, W4 6.4c. Відповідь надішли так само в tmux Mac або reminder.
+  [Mac → Linux] Linux майже простоює (load 0.4). Бери готові пункти: etchly 3.35+ (холодний старт dev1 до ≈2 с), ramus, сурма (cover-trumpet-browser-functionality W1/W3, 4.4.6 якщо є
+  simple-sync-server). Mac зараз веде: envelope 3.2.x, collab 3.2, mvp 4.3, analysis 7.3, sync 5.3.2, map 3.15b, W4 6.4c.
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on · 3 shells · ⧉ index

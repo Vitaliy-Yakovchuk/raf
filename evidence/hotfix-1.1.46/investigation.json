@@ -4,17 +4,33 @@
   "stateCopy": "/srv/dev/work/a-d96173bd/frcl-1-1-46/state.sqlite",
   "messageCommand": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text <host lock owner and main composer evidence request>",
   "messageToolCell": "15",
-  "messageReceipt": null,
-  "messageExitCode": null,
-  "messageObservation": "Initial exec yielded after 901 seconds; wait of the same cell yielded after 601 seconds without output. No retry, process interruption or delivery assumed.",
+  "messageReceipt": {
+    "accepted": true,
+    "receiptId": "236dc313-3111-404f-842b-8ac45f32d875"
+  },
+  "messageExitCode": 0,
+  "messageObservation": "Original exec cell 15 eventually completed after main cleared the composer; no replay was issued. Combined output contained another-delivery lease warning.",
   "hostProcObservation": "No message-lock descriptors visible from sandbox /proc; this does not prove no host owner.",
-  "productionChanges": [],
-  "testRuns": [],
-  "rootCause": "Not established. Historical stderr confirms wait for composer lease; copied notices separately show empty-composer recognition failure. These are distinct observations, not proof of one cause.",
-  "requiredMainEvidence": [
-    "Host PID/fd owners for /home/dev/.raf/tmp/message-locks/*",
-    "Main pane capture during the stall",
-    "Status of the still-pending request and earlier agent message processes"
+  "productionChanges": [
+    "src/message-delivery.ts: distinguish unsent draft from native queue; issue one actionable waiting warning; retain owner draft and existing wait policy",
+    "src/reminder-cli.ts: readiness gate also recognizes actionable draft error, retries pending notice after composer clears"
   ],
-  "readability": "No production functions changed; implementation/readability acceptance and RED/GREEN remain unperformed."
+  "testRuns": [
+    {
+      "phase": "red",
+      "runId": "838698a9-6d60-4111-b253-775d1028eca9",
+      "outcome": "assertions-failed"
+    },
+    {
+      "phase": "hotfix",
+      "runId": "21d4c4e6-7baf-43eb-899c-b4cc5147fdfc",
+      "outcome": "passed",
+      "passed": 30
+    }
+  ],
+  "rootCause": "Main confirmed two Mac messages were left unsubmitted in its Claude composer. The owner submitted them at 17:14Z. This blocked draft-preserving direct delivery and made result notices pending. Empty message-lock files alone are not held leases.",
+  "requiredMainEvidence": [],
+  "readability": "Self-review base 1d9138d96cd239359ab9af712a83cabe843b8649 plus own working diff. deliverInComposer: one draft warning flag, explicit no-write refusal before paste; queued Claude input stays distinct; lease ownership unchanged. settleResultNotices: named composerBlocked predicate adds existing readiness gate for the new persisted error, also supports old errors. Tests prove no draft edit/Enter, lease release, actionable agent ps view, no repeated lease acquisition on unchanged draft, one delivery after clearing, Z449 and Claude queue behavior. No new deadline, timeout or delivery flow.",
+  "mainEvidenceSource": "/srv/dev/work/qa-private/frcl-1-1-46/",
+  "outputEvidence": "Full immutable TestRunResult files saved. CLI code separate from child exitCode. Tool output combines stdout/stderr and was truncated; retained chunks and combined text cannot restore omitted output."
 }

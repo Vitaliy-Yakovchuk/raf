@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('../scripts/register-test-runs.py', import.meta.url));
 
-function python(source: string): Promise<{ code: number | null; output: string }> {
+function python(source: string, env = process.env): Promise<{ code: number | null; output: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn('python3', ['-c', source, script], { env: process.env });
+    const child = spawn('python3', ['-c', source, script], { env });
     let output = '';
     child.stdout.on('data', chunk => { output += chunk; });
     child.stderr.on('data', chunk => { output += chunk; });
@@ -17,9 +17,9 @@ function python(source: string): Promise<{ code: number | null; output: string }
 }
 
 const fixture = `
-import fcntl,json,os,pathlib,subprocess,sys,tempfile
+import fcntl,json,pathlib,subprocess,sys,tempfile
 script=sys.argv[1]
-temporary=tempfile.TemporaryDirectory(dir=os.environ['TMPDIR'])
+temporary=tempfile.TemporaryDirectory()
 root=pathlib.Path(temporary.name)
 config=root/'test-runs.json'
 initial={'projects':{'raf':{'profiles':{'node':{'unitFiles':['old.ts'],'argv':['runner']}},'groups':{'old/group':{'files':['old.ts'],'profileId':'node'}}}},'unrelated':{'keep':True}}
@@ -32,6 +32,16 @@ def finish(child):
     stdout,stderr=child.communicate()
     assert child.returncode==0,stderr.decode()
 `;
+
+test('registration works when the hotfix gate environment omits TMPDIR', async () => {
+  const env = { ...process.env, TEMP: process.env.TMPDIR };
+  delete env.TMPDIR;
+  const result = await python(fixture + `
+finish(start('gate',{'groups':{'change/gate':{'files':['gate.ts'],'profileId':'node'}}}))
+assert json.loads(config.read_text())['projects']['raf']['groups']['change/gate']['files']==['gate.ts']
+`, env);
+  assert.equal(result.code, 0, result.output);
+});
 
 test('registration waits for the writer lock and preserves both concurrent registrations', async () => {
   const result = await python(fixture + `

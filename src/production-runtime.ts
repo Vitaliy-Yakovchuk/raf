@@ -2286,7 +2286,6 @@ export async function runProductionWorker(
         recordLaunchStage(request, 'handshake-sent');
         recordLaunchStage(request, 'worker-health-start');
         await settleRuntimeHealthCpu(store, context.orchestratorRoot);
-        try { await settleWorkerHealth(); } catch (error) { process.emitWarning(String(error)); }
         recordLaunchStage(request, 'worker-health-end');
         stopHealthSummary = scheduleWorkerHealthSummary(store, context.orchestratorRoot, settleWorkerHealth);
       },

@@ -1,0 +1,52 @@
+{
+  "source": "read-only /home/dev/.raf/state.sqlite",
+  "sessions": [
+    {
+      "address": "main",
+      "state": "running",
+      "startedAt": "2026-10-22T08:25:34.000Z",
+      "observedAt": "2026-11-15T22:18:19.256Z",
+      "project": "orchestrator"
+    },
+    {
+      "address": "rcatu-2-50",
+      "state": "finished",
+      "startedAt": "2026-11-10T14:21:10.000Z",
+      "observedAt": null,
+      "project": null
+    },
+    {
+      "address": "fedcs-1-1-65",
+      "state": "finished",
+      "startedAt": "2026-11-11T15:33:10.000Z",
+      "observedAt": null,
+      "project": null
+    },
+    {
+      "address": "qa-femcd-1-2",
+      "state": "running",
+      "startedAt": "2026-11-15T19:50:18.000Z",
+      "observedAt": "2026-11-15T22:17:48.848Z",
+      "project": "etchly"
+    },
+    {
+      "address": "qa-mbrf-2-2b",
+      "state": "running",
+      "startedAt": "2026-11-15T21:53:28.000Z",
+      "observedAt": "2026-11-15T22:17:48.848Z",
+      "project": "etchly"
+    },
+    {
+      "address": "seplpl-3-27-5",
+      "state": "running",
+      "startedAt": "2026-11-15T22:12:24.000Z",
+      "observedAt": "2026-11-15T22:17:48.848Z",
+      "project": "etchly"
+    }
+  ],
+  "health": {
+    "rafInstanceId": "5375bb24-dc98-4753-ae04-728f39f9fcf2",
+    "boundary": "2026-11-15T21:30:53.359Z",
+    "since": "2026-10-25T20:51:49.576Z"
+  }
+}

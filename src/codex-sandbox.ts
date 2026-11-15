@@ -245,19 +245,7 @@ export async function prepareCodexSandbox(
       return null;
     });
     if (info?.isFile()) fileWrites.push(path);
-    else if (!info || info.isDirectory()) {
-      entries[path] = 'write';
-      // Native metadata masks create host mountpoints beneath writable binds.
-      // Missing metadata inherits the directory's write permission instead.
-      for (const name of ['.git', '.codex', '.agents', '.aws']) {
-        const metadata = join(path, name);
-        const existing = await fs.lstat(metadata).catch(error => {
-          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-          return null;
-        });
-        if (!existing) entries[metadata] = 'write';
-      }
-    }
+    else if (!info || info.isDirectory()) entries[path] = 'write';
     else unavailable(`writable path ${path} is not a file or directory`);
   }
   if (!writable.has(cwd)) entries[cwd] = 'read';
@@ -282,6 +270,19 @@ export async function prepareCodexSandbox(
     for (const path of fileWrites) entries[path] = 'write';
     for (const path of hidden) entries[path] = 'none';
   }
+  const mountpoints: { path: string; parent: string; dev: number; ino: number }[] = [];
+  for (const path of writable) {
+    const parent = await fs.stat(path).catch(() => null);
+    if (!parent?.isDirectory()) continue;
+    for (const name of ['.git', '.codex', '.agents', '.aws']) {
+      const target = join(path, name);
+      const existing = await fs.lstat(target).catch(error => {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        return null;
+      });
+      if (!existing) mountpoints.push({ path: target, parent: path, dev: parent.dev, ino: parent.ino });
+    }
+  }
   let identity: { dev: number; ino: number } | undefined;
   let toolDirectory: Awaited<ReturnType<typeof createRafToolSocketDirectory>> | undefined;
   const cleanup = async () => {
@@ -291,6 +292,13 @@ export async function prepareCodexSandbox(
       if (current && (!current.isDirectory() || current.dev !== identity.dev || current.ino !== identity.ino)) throw new Error('Codex sandbox cleanup directory identity mismatch');
       if (current) await fs.rm(directory, { recursive: true });
       identity = undefined;
+    }
+    for (const mountpoint of mountpoints.splice(0)) {
+      const parent = await fs.lstat(mountpoint.parent).catch(() => null);
+      if (!parent?.isDirectory() || parent.dev !== mountpoint.dev || parent.ino !== mountpoint.ino) continue;
+      await fs.rmdir(mountpoint.path).catch(error => {
+        if (!['ENOENT', 'ENOTEMPTY', 'EEXIST', 'ENOTDIR', 'EBUSY', 'EACCES', 'EPERM'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
+      });
     }
   };
   try {

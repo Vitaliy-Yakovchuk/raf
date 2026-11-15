@@ -62,11 +62,12 @@ for (const workspaceWritable of [false, true]) {
     await writeFile(join(change, '.aws', 'own.txt'), 'retained');
     await symlink(foreign, join(change, '.agents'));
     await prepared.cleanup();
-    assert.ok((await lstat(join(change, '.git'))).isDirectory(), 'preserve directories created by the command');
+    await assert.rejects(lstat(join(change, '.git')), { code: 'ENOENT' }, 'remove empty mountpoints created during this session');
     assert.ok((await lstat(join(change, '.codex'))).isDirectory(), 'preserve preexisting empty directories');
     assert.equal(await readFile(join(change, '.aws', 'own.txt'), 'utf8'), 'retained', 'preserve nonempty directories');
     assert.ok((await lstat(join(change, '.agents'))).isSymbolicLink(), 'preserve replacement symlinks');
     assert.ok((await lstat(foreign)).isDirectory());
+    await mkdir(join(change, '.git'));
     await prepared.cleanup();
     assert.ok((await lstat(join(change, '.git'))).isDirectory(), 'repeat cleanup must preserve later directories');
   });

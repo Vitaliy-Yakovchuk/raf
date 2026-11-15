@@ -1,0 +1,17 @@
+{
+  "project": "raf",
+  "state": "written in-place; commit by main",
+  "unitFiles": [
+    "test/codex-mountpoints.test.ts"
+  ],
+  "groups": {
+    "fix-raf-cli-live-latency/sandbox-mountpoints": {
+      "profileId": "node",
+      "files": [
+        "test/codex-mountpoints.test.ts",
+        "test/codex-directory-permissions.test.ts",
+        "test/codex-host-network.test.ts"
+      ]
+    }
+  }
+}

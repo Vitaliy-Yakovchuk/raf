@@ -1,0 +1,14 @@
+diff --git a/openspec/changes/fix-raf-cli-live-latency/tasks.md b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+index 8560cc4c7e..9ae87972f2 100644
+--- a/openspec/changes/fix-raf-cli-live-latency/tasks.md
++++ b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+@@ -64,6 +64,9 @@
+   - Код і незмінені TestRunResult: raf-hotfix `9d55a02cdbfa00a20bd44b435cbecfb49acbdf08`, `evidence/fix-raf-cli-live-latency/frcl-1-1-50/evidence.json`; live активацію виконує main. Backpressure доведено регресією; точний стан backpressure живого socket не виміряно.
+ - [ ] 1.1.51 [hotfix] raf: у корені orchestrator повторно зʼявляється порожній каталог `trumpet-main/.git` (2026-11-15 00:43Z і 01:09Z; поруч порожні `.agents`, `.aws`, `.codex` від 2026-11-08 15:11 — схоже на точки монтування sandbox запуску агента/перевірки hotfix), після чого `git status`/`git commit` в orchestrator падають «'trumpet-main/.git' not recognized as a git repository». Main видаляв його вручну тричі. Знайти, хто створює (bwrap/codex sandbox mount, verify-hotfix, agent run) і прибрати створення порожніх точок монтування в робочому дереві orchestrator; RED → GREEN; активація.
+ 
++  Перевірка 1.1.51: `raf test run --project raf --phase <red|hotfix> --group fix-raf-cli-live-latency/sandbox-mountpoints`; RED з `--files test/codex-mountpoints.test.ts`, GREEN — повна група (3 файли, 5 тестів). Первинний цільовий RED: `raf-hotfix/evidence/frcl-1-1-51/red-gitlink-TestRunResult.json`, runId `7fc1c424-861b-4a1a-b409-490523ea0f71`, `assertions-failed`: створено `trumpet-main/.git`. GREEN: `raf-hotfix/evidence/frcl-1-1-51/green-TestRunResult.json`, runId `c39cd1fe-19fd-4d8b-a736-8a5b7b5771ed`, `passed`, cleanup complete, knownRed/unexecuted/unknown порожні.
++
++
+ 
+ 
+ ## Unit-регресія 1.1

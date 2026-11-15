@@ -118,6 +118,7 @@ export class ResourceWaitProtocolService implements ResourceWaitProtocol {
   private cache: ResourceWaitProbeSnapshot | null = null;
   private cacheDirectories = new Set<string>();
   private warnedOffers = new Set<string>();
+  private reportedWaiting = new WeakMap<ResourceWaitPending, string>();
 
   constructor(options: ResourceWaitProtocolOptions, ports: ResourceWaitProtocolPorts) {
     if (![options.grantIntervalMs, options.hostTickIntervalMs, options.deliveryTimeoutMs, options.readinessTimeoutMs].every(positive) ||
@@ -154,10 +155,25 @@ export class ResourceWaitProtocolService implements ResourceWaitProtocol {
     if (!this.pending.size) { this.timer?.(); this.timer = undefined; this.cache = null; }
   }
 
-  private async reportWaiting(admission: AdmissionSnapshot) {
-    for (const item of this.ordered()) {
+  private reportWaiting(admission: AdmissionSnapshot) {
+    const ordered = this.ordered();
+    const head = ordered[0];
+    if (!head) return;
+    const owner = { requestId: head.requestId, pid: head.clientIdentity.pid,
+      workload: head.workload ?? 'agent', requested: head.requested ?? null };
+    const waiting = { ...admission, reason: `${admission.reason}; queue head ${JSON.stringify(owner)}` };
+    const status = JSON.stringify(waiting);
+    for (const item of ordered) {
       if (item.phase !== 'waiting' || !this.current(item)) continue;
-      await this.ports.sendWaiting?.(item.connectionId, { requestId: item.requestId, serviceEpoch: item.serviceEpoch, admission });
+      if (this.reportedWaiting.get(item) === status) continue;
+      this.reportedWaiting.set(item, status);
+      // Diagnostic socket backpressure must not hold admission for the queue.
+      void this.ports.sendWaiting?.(item.connectionId, { requestId: item.requestId, serviceEpoch: item.serviceEpoch, admission: waiting })
+        .catch(async error => {
+          if (!this.current(item)) return;
+          await this.fail(item, 'delivery_failed', message(error));
+          void this.pump();
+        });
     }
   }
 
@@ -242,6 +258,7 @@ export class ResourceWaitProtocolService implements ResourceWaitProtocol {
     if (admission.status === 'UNKNOWN' || !['ANY_RUN', 'HOTFIX_ONLY', 'NO_RESOURCES'].includes(admission.status)) { await this.fail(entry, 'resource_unknown', admission.reason); this.dirty = true; return; }
     if (admission.status === 'NO_RESOURCES' || admission.status === 'HOTFIX_ONLY' && entry.level !== 'hotfix') { await this.reportWaiting(admission); return; }
     if (entry.phase === 'waiting') {
+      this.reportedWaiting.delete(entry);
       const offer = { requestId: entry.requestId, serviceEpoch: this.epoch, offerId: this.ports.nextId(), deadline: this.ports.monotonicNow() + this.options.deliveryTimeoutMs };
       entry.offer = offer; entry.phase = 'offered';
       void this.ports.sendOffer(entry.connectionId, offer).catch(async error => { if (this.current(entry, offer)) { await this.fail(entry, 'delivery_failed', message(error)); void this.pump(); } });

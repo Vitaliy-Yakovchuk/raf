@@ -167,7 +167,6 @@ export class ResourceWaitProtocolService implements ResourceWaitProtocol {
       if (item.phase !== 'waiting' || !this.current(item)) continue;
       if (this.reportedWaiting.get(item) === status) continue;
       this.reportedWaiting.set(item, status);
-      // Diagnostic socket backpressure must not hold admission for the queue.
       void this.ports.sendWaiting?.(item.connectionId, { requestId: item.requestId, serviceEpoch: item.serviceEpoch, admission: waiting })
         .catch(async error => {
           if (!this.current(item)) return;

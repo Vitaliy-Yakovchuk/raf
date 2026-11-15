@@ -32,5 +32,7 @@
     ],
     "result": "Names identify queue head, owner, waiting status and signature. Delivery failure affects only the current client; asynchronous diagnostics are explicit. WeakMap keeps per-request cache without a separate cleanup lifecycle. No added admission rules, timers or resource limits. Tests cover slow socket, deduplication and queue owner/resource estimate."
   },
-  "activation": "Main only; request activation after commit. No activation claimed."
+  "activation": "activation.json: main confirmed activation of bee9110c to raf-main-b, service restarted and resourceWaitReady=true.",
+  "build": "build-command.json: npm run build exit 0 after removing the comment rejected by activation BUILD_FAILED.",
+  "completion": "Code/evidence commits 9d55a02cdbfa00a20bd44b435cbecfb49acbdf08 and bee9110cbba22062ced4ae46ede7fb235ea3e720. Registry and tasks verification metadata were handed to main; root commit refused with EROFS, own patch and refusal saved in run TMPDIR."
 }

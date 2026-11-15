@@ -5,6 +5,28 @@ import { ACTOR, canonical, createBugHarness, ETCHLY, serverKey, START } from './
 const KEY = canonical(ETCHLY, 'terminal');
 const SERVER_KEY = serverKey(ETCHLY, 'terminal');
 
+for (const status of ['closed', 'fixed', 'rejected']) {
+  test(`a fresh Dash lease is passed when closing in_progress as ${status}`, async (t) => {
+    const h = createBugHarness(t);
+    h.server.seedBug(ETCHLY, { rawId: 'terminal' });
+    await h.syncer.pullSection(ETCHLY.sectionId);
+    await h.writer.setStatus({ bugKey: KEY, status: 'in_progress' });
+    const claimed = structuredClone(h.server.state(SERVER_KEY));
+    const beforeClose = h.server.mcpCalls.length;
+
+    const result = await h.writer.setStatus({ bugKey: KEY, status, reason: 'Виправлення перевірено' });
+
+    const calls = h.server.mcpCalls.slice(beforeClose);
+    assert.deepEqual(calls.map(call => call.tool), ['read_bug', 'set_problem_status']);
+    assert.equal(calls[1]!.args.status, status);
+    assert.equal(calls[1]!.args.claimToken, claimed.claimToken);
+    assert.equal(calls[1]!.args.expected_revision, claimed.revision);
+    assert.equal(result.status, status);
+    assert.equal(h.repo.findBug(KEY).status, status);
+    assert.equal(h.server.state(SERVER_KEY).claimedBy, null);
+  });
+}
+
 test('awaiting_verification goes directly to fixed without taking a claim', async (t) => {
   const h = createBugHarness(t);
   h.server.seedBug(ETCHLY, { rawId: 'terminal', status: 'awaiting_verification' });

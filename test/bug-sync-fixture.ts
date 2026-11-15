@@ -567,7 +567,7 @@ export class FakeBugServer implements BugServerPort {
       state: bug.state,
       created_at: bug.createdAt,
       claimed_by: bug.claimedBy,
-      claim_expires_at: bug.claimExpiresAt,
+      lease_expires_at: bug.claimExpiresAt,
       ...(bug.claimedBy === ACTOR && bug.claimToken ? { claim_token: bug.claimToken } : {}),
       description: (bug.payload as { description?: string }).description ?? null,
     };

@@ -1018,7 +1018,7 @@ export function createBugWriter(dependencies: BugWriterDependencies): BugWriter 
 
   function ownLease(fresh: FreshBug): string | null {
     const raw = fresh.raw;
-    const expires = typeof raw.claim_expires_at === 'string' ? Date.parse(raw.claim_expires_at) : Number.NaN;
+    const expires = typeof raw.lease_expires_at === 'string' ? Date.parse(raw.lease_expires_at) : Number.NaN;
     if (raw.claimed_by !== config.actor || typeof raw.claim_token !== 'string' || !raw.claim_token) return null;
     return Number.isFinite(expires) && expires > clock.now().getTime() ? raw.claim_token : null;
   }

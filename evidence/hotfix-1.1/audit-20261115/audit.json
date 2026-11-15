@@ -1,0 +1,55 @@
+{
+  "assignment": "fix-raf-cli-live-latency:1.1",
+  "status": "failed",
+  "observedWorkspaceHead": "f5b5fabed0c2c4baf03194152d28c010f32bfc6d",
+  "changes": "Only this evidence directory; no production, test, registry or tasks.md edits. Shared HEAD advanced during session.",
+  "measured": {
+    "agentPs": {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent ps",
+      "cliExitCode": 0,
+      "toolWallSeconds": 0.278538468,
+      "outputTruncated": true,
+      "evidence": "agent-ps.command-chunks.json",
+      "qualification": "Tool wall time, not independent host measurement; truncated output cannot establish live inventory."
+    },
+    "launch": {
+      "runId": "3e00e502-ca57-4a11-8bdf-54cd2e081af9",
+      "source": "/home/dev/.raf/tmp/3e00e502-ca57-4a11-8bdf-54cd2e081af9/launch-timeline.jsonl",
+      "formula": "cli-response-flushed - cli-start - (readiness-end - readiness-start) - (delivery-end - delivery-start)",
+      "wallMs": 11755,
+      "readinessMs": 3475,
+      "deliveryMs": 1985,
+      "admissionMs": 3851,
+      "budgetMs": 3000,
+      "activeSha": "not yet confirmed by main",
+      "queueWait": "not yet established",
+      "rafOverheadMs": 6295
+    }
+  },
+  "unexecuted": [
+    "Fresh copied-live-state profile and current cardinality fixture RED/GREEN",
+    "Post-activation reminder list measurements, including cold invocation",
+    "Post-activation agent run measurement with confirmed active SHA and queue wait classification",
+    "Activation by main and final live budget acceptance"
+  ],
+  "unitTestRuns": {
+    "executed": false,
+    "TestRunResult": null,
+    "childExitCode": null,
+    "knownRed": null,
+    "unexecuted": "No unit run in this session",
+    "unknown": "Current group aggregate not inspected",
+    "cleanup": "No test child, copied tree or QA HOME created",
+    "timeout": null,
+    "group": "fix-raf-cli-live-latency/live-latency",
+    "nextAction": "Main will assign remaining verification separately; preserve existing group and QA HOME."
+  },
+  "coordination": {
+    "requestAccepted": true,
+    "receiptId": "9719b9fe-8f5e-438c-8e80-d6b4d718cb5a",
+    "mainDecision": "Рішення main: завершити з уже доведеним; нових довгих прогонів не починати; залишок main заведе окремим пунктом.",
+    "source": "Incoming verified [main] message in frcl-1-1 session, 2026-11-15; exact text in main-decision.txt"
+  },
+  "readability": "No production functions or tests changed; changed-code readability scope is empty. Evidence checked for explicit sources, measured values and unknowns.",
+  "qa": "No QA login or QA runtime started in this session; logout not applicable."
+}

@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'Рішення main: fix-raf-cli-live-latency/tasks.md#1.1. Аудит 2026-11-15: production і RED/GREEN уже в історії, потрібен актуальний живий повтор. Мій runId 3e00e502-ca57-4a11-8bdf-54cd2e081af9: wall 11755 ms, readiness 3475, delivery 1985, RAF-overhead 6295 >3000; admission 3851 ms (queue wait ще не встановлено), решта 2444 ms. Докази raf-hotfix/evidence/hotfix-1.1/audit-20261115/{launch-timeline.jsonl,launch-summary.json}. Потрібні від main: активний SHA; чи admission цього run мав штатне очікування (waited та причина); актуальні живі reminder list (холодний і повтори) та дозволений agent run з таймлайном/queue, бо в моєму raf_subcommands їх немає. agent ps exit 0, але output інструмента обрізаний. Будь ласка, надай також live cardinalities sessions/running/reminders/notices/pending/intents/processes для актуалізації фікстури; сам профілюватиму копію стану, без зміни live HOME. Нових production-правок чи запусків агентів ще не робив. Запитую виміри/факти, не зміну бюджетів.'",
+  "chunks": [
+    {
+      "chunk_id": "92ede6",
+      "wall_time_seconds": 0.243817165,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"9719b9fe-8f5e-438c-8e80-d6b4d718cb5a\"}\n"
+    }
+  ],
+  "exit_code": 0
+}

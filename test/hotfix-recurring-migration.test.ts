@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { activateHotfix, type HotfixActivationOptions, type VerifiedHotfix } from '../src/hotfix-activation.ts';
-import { migrateHotfixState } from '../src/hotfix-state-transfer.ts';
+import { createHotfixServiceTransfer, migrateHotfixState } from '../src/hotfix-state-transfer.ts';
+import { locked } from '../src/hotfix-host.ts';
 import { openStateStore } from '../src/state-store.ts';
 import type { StateContext } from '../src/state-migration-guard.ts';
 import { fixture as hotfixFixture, timeoutMs } from './hotfix-fixture.ts';
@@ -56,6 +57,32 @@ function oldState(t: test.TestContext) {
     statePath, tmpRoot: join(root, '.raf/tmp'), tmuxSocketPath: join(root, '.raf/tmp/tmux/server.sock') };
   return context;
 }
+
+test('recurring hotfix: internal service lifecycle works while activation refuses public CLI readers', { timeout: timeoutMs }, async t => {
+  const f = await hotfixFixture(t, true);
+  const transfer = createHotfixServiceTransfer(f.root, f.workingHome, f.environment);
+  await locked(f.host, async route => {
+    const intent = join(route.control, 'intent.json');
+    writeFileSync(intent, JSON.stringify({ activation: 'in-progress' }));
+    try {
+      const refused = f.cli(f.main, ['service', 'status'], true);
+      assert.notEqual(refused.code, 0);
+      assert.match(refused.stderr, /Hotfix activation busy; reader admission refused/);
+      await transfer.stop(f.main);
+      try {
+        await transfer.start(f.main);
+        await transfer.ready(f.main);
+        const readers = readdirSync(join(route.control, 'readers')).filter(name => name.endsWith('.json'))
+          .map(name => JSON.parse(readFileSync(join(route.control, 'readers', name), 'utf8')));
+        assert.ok(readers.some(reader => reader.root === realpathSync(f.main) && reader.pid !== process.pid), 'Live service must retain its pinned slot');
+      } finally {
+        await transfer.stop(f.main);
+      }
+    } finally {
+      rmSync(intent, { force: true });
+    }
+  });
+});
 
 test('recurring hotfix: explicit transfer preserves schema 20 backup and data, and a second transfer performs no DDL', async t => {
   const context = oldState(t);

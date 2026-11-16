@@ -101,6 +101,7 @@ export function createServiceHandlers(
 }
 
 export async function runServiceEntry(options?: {
+  prepareLayout?: boolean;
   environment?: NodeJS.ProcessEnv;
   loadPorts?: (modulePath: string, context: ServiceEntryContext) => Promise<ServicePorts>;
 }): Promise<{ close: () => Promise<void>; closed: Promise<void> }> {
@@ -118,7 +119,7 @@ export async function runServiceEntry(options?: {
   if (context.stateDirectory !== join(stateContext.homeDirectory, '.raf') || context.socketPath !== join(context.stateDirectory, 'service.sock')) throw stateFailure('STATE_CONTEXT_REFUSED', 'Service bootstrap paths differ from selected state context');
   required('RAF_MAIN_PATH');
   const modulePath = required('RAF_SERVICE_HOST_MODULE_PATH');
-  if (stateContext.mode === 'production') await prepareMainLayoutForProductionStart({ orchestratorRoot: context.orchestratorRoot, starter: Number(environment.RAF_SERVICE_STARTER_PID) || undefined });
+  if (stateContext.mode === 'production' && options?.prepareLayout !== false) await prepareMainLayoutForProductionStart({ orchestratorRoot: context.orchestratorRoot, starter: Number(environment.RAF_SERVICE_STARTER_PID) || undefined });
   const loadPorts = options?.loadPorts ?? (async (path: string, value: ServiceEntryContext): Promise<ServicePorts> => {
     const module = await import(pathToFileURL(path).href);
     if (typeof module.createServicePorts !== 'function') throw new Error(`Service host module ${path} must export createServicePorts`);

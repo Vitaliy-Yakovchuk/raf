@@ -1,0 +1,71 @@
+{
+  "boundary": "Real isolated SQLite, service entry/process, production ports and system agent-message transport, real tmux. Recipient is the synthetic native runner from agent-run-fixture, not an authenticated provider or working main.",
+  "scenarios": [
+    {
+      "id": "native-refusal-retains-deadline",
+      "outcome": "passed",
+      "stored": {
+        "target": "recurring-recipient",
+        "targetRunId": "df7cd6a3-836c-4189-b5de-5791df115d8d",
+        "text": "Refused while composer unavailable",
+        "periodSeconds": 1200,
+        "nextAt": "2026-11-16T10:23:35.754Z",
+        "id": "20e49537-acb0-47bb-9a02-d846477ceb58",
+        "version": 2
+      }
+    },
+    {
+      "id": "remove-survives-restart",
+      "outcome": "passed"
+    }
+  ],
+  "receipts": [
+    {
+      "at": 1794824619771,
+      "request": {
+        "to": "recurring-recipient",
+        "runId": "df7cd6a3-836c-4189-b5de-5791df115d8d",
+        "text": "Refused while composer unavailable"
+      },
+      "sender": {
+        "kind": "system"
+      },
+      "observation": {
+        "accepted": false,
+        "reason": "Recipient has no recognized empty agent composer",
+        "paneBeforeHash": "d742a8f4ceb828f551ab3ab29240dd89da3d0367f52b706d55dd6bb80b002862",
+        "paneAfterHash": null
+      }
+    },
+    {
+      "at": 1794824619771,
+      "request": {
+        "to": "recurring-recipient",
+        "runId": "df7cd6a3-836c-4189-b5de-5791df115d8d",
+        "text": "Refused while composer unavailable"
+      },
+      "sender": {
+        "kind": "system"
+      },
+      "error": {
+        "code": "MESSAGE_NOT_ACCEPTED",
+        "message": "Message delivery failed: Recipient has no recognized empty agent composer",
+        "reason": "Recipient has no recognized empty agent composer"
+      }
+    }
+  ],
+  "servicePids": [
+    3938830,
+    3938953
+  ],
+  "serviceStops": [
+    {
+      "exitCode": 0,
+      "signal": null
+    },
+    {
+      "exitCode": 0,
+      "signal": null
+    }
+  ]
+}

@@ -192,14 +192,14 @@ export type CommandFixture = Awaited<ReturnType<typeof commandFixture>>;
 
 export async function cliFixture(t: TestContext) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'raf-reminder-cli-')));
-  const main = join(root, 'raf-main-fixture');
+  const main = join(root, 'raf-main');
   const home = join(root, 'home');
   const stateDirectory = join(home, '.raf');
   await Promise.all([mkdir(join(root, 'conf')), mkdir(join(main, 'bin'), { recursive: true }), mkdir(stateDirectory, { recursive: true, mode: 0o700 })]);
   execFileSync('git', ['init', '-q', '-b', 'main', main]);
   const configuredProjects = structuredClone(projects);
-  configuredProjects.projects.raf.path = 'raf-main-fixture';
-  configuredProjects.projects.raf.branchPaths.main = 'raf-main-fixture';
+  configuredProjects.projects.raf.path = 'raf-main';
+  configuredProjects.projects.raf.branchPaths.main = 'raf-main';
   const catalog = compileCatalog(constants, models, constants.commands.map((command: { path: string[] }) => command.path.join(' ')), configuredProjects);
   await Promise.all([
     writeFile(join(root, 'conf', 'raf.json'), JSON.stringify(settings)),

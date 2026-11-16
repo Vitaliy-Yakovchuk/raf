@@ -1,0 +1,55 @@
+{
+  "decision": "Рішення main: openspec/changes/add-raf-recurring-reminders/tasks.md#2.1",
+  "audit": "Пункт актуальний: spec 1.1 прийнято, recurring тип/команди відсутні; суперечностей дорученому обсягу немає. Чинні одноразові контракти збережено. Галочки tasks.md не змінював; реалізація й QA відкриті, архівація не застосовна.",
+  "group": "add-raf-recurring-reminders/recurring",
+  "project": "raf",
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group add-raf-recurring-reminders/recurring --files test/recurring-reminder-cli.test.ts test/recurring-reminders.test.ts",
+  "registry": {
+    "status": "already merged in-place with register-test-runs.py; main owns commit",
+    "entries": "test-run-entries.json",
+    "handoff": "main-registry-handoff.json",
+    "receiptId": "1f406fc2-e348-4f85-8a3b-40ba88c29108"
+  },
+  "result": {
+    "file": "final-RED-TestRunResult.json",
+    "source": "/home/dev/.raf/tmp/92d743b2-6304-4e11-9d62-0661569751d1/test-run-6a0bda4c-2f85-4440-8e52-883bf168978c.json",
+    "exitCode": 1,
+    "outcome": "assertions-failed",
+    "assertions": 17,
+    "setupFailures": 0,
+    "unknown": 0,
+    "unexecuted": 0
+  },
+  "diagnostics": {
+    "completeResult": true,
+    "cliCombinedStdoutStderr": "final-cli-output.log",
+    "commandChunks": "final-red-command-chunks.json",
+    "finalTruncated": false,
+    "initialChunksTruncated": true,
+    "note": "exec_command exposes combined stdout/stderr. Initial truncated output is not reconstructed; full original initial-TestRunResult.json copied from actual artifact. Subsequent results and output are complete."
+  },
+  "coverage": [
+    "Existing SQLite reopen, stable ID/literal text/UTC first deadline; schema migration occurs when reopening preexisting state-store DB.",
+    "One-shot activate/close/close-all/reassign and author succeeded finalization leave recurring rows; no one-shot processing or session changes by host.",
+    "Controlled clock: first deadline, 1200 seconds, no CLI/idle wait, stop/start catch-up once and first future grid node.",
+    "System sender/shared message receipt; missing main, refusal, queued acceptance, new main registration; explicit address must retain original run identity.",
+    "Partial update/new grid; finite positive periods including fractional seconds and large period; invalid/empty/unknown updates atomic.",
+    "Separate SQLite handles compete for claim and update/remove while transport is held at a promise barrier; stale acceptance cannot resurrect/delete/overwrite; new attempt uses replacement payload.",
+    "Actual service host sees separate post-recovery writer, stops delivery on shutdown and resumes missed delivery after recover.",
+    "Shared CLI catalog CRUD/help; separate CLI invocations with stopped service persist fields and do not launch service."
+  ],
+  "scaffold": {
+    "file": "test/recurring-reminder-contract.ts",
+    "productionChanges": false,
+    "methods": "constructor/add/list/update/remove/recover/stop throw NotImplemented; test adapter asserts actual RecurringReminderService export in src/reminders.ts",
+    "wiring": "Proposed RecurringOptions/store/clock/schedule/shared deliver signatures and ServiceHostDependencies.deliverRecurring port. Implement may adapt wiring while retaining behavioral assertions. The scaffold is not the subject under test."
+  },
+  "limitations": [
+    "Absent-type assertion prevents deeper cases from executing until implement supplies type. RED proves missing target behavior, not GREEN of the future contracts.",
+    "Real separate-process service/native adapter acceptance and bug-sync/resource-wait regression remain implement/QA responsibilities per design Validation.",
+    "Optional standalone TypeScript check unavailable: repository lacks @types/node (2591 and resulting implicit-any test callback diagnostics); runtime Node test imports and setup complete.",
+    "No stronger exactly-once promise for ambiguous external acceptance; no history retention, product timeouts or period bounds introduced."
+  ],
+  "fixtureRepair": "test/reminder-fixture.ts: three fixture-path literals raf-main-fixture -> canonical raf-main; necessary to remove setup failure under current startup layout contract.",
+  "readability": "Self-review: production unchanged; one typed scaffold, shared isolated fixture, explicit scheduled clock and promise barrier; no sleeps, duplicated runtime implementation or live service side effects. git diff --check passed."
+}

@@ -1,0 +1,19 @@
+{
+  "profiles": {
+    "node": {
+      "unitFiles": [
+        "test/recurring-reminder-cli.test.ts",
+        "test/recurring-reminders.test.ts"
+      ]
+    }
+  },
+  "groups": {
+    "add-raf-recurring-reminders/recurring": {
+      "profileId": "node",
+      "files": [
+        "test/recurring-reminder-cli.test.ts",
+        "test/recurring-reminders.test.ts"
+      ]
+    }
+  }
+}

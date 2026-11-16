@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'Рішення main: add-raf-recurring-reminders/tasks.md#2.1. Реєстр уже доповнено in-place через register-test-runs.py: project raf; profiles.node.unitFiles += [\"test/recurring-reminder-cli.test.ts\",\"test/recurring-reminders.test.ts\"]; groups[\"add-raf-recurring-reminders/recurring\"]={\"profileId\":\"node\",\"files\":[\"test/recurring-reminder-cli.test.ts\",\"test/recurring-reminders.test.ts\"]}. Точний JSON: raf-develop/evidence/add-raf-recurring-reminders/test-scaffold/test-run-entries.json. conf/test-runs.json комітить main, я його не комічу. Власний test/reminder-fixture.ts виправляє тільки три згадки raf-main-fixture на канонічний raf-main: перший RED мав setup failure; після виправлення всі 17 падінь предметні assertions. Каркас API у test/recurring-reminder-contract.ts без production-змін; реалізація має прийняти RecurringReminderService і host port deliverRecurring або адаптувати wiring тестів зі збереженням сценаріїв. Після фінальної перевірки запишу звіт з комітом та повним TestRunResult.'",
+  "chunks": [
+    {
+      "chunk_id": "59b621",
+      "wall_time_seconds": 0.264068412,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"1f406fc2-e348-4f85-8a3b-40ba88c29108\"}\n"
+    }
+  ],
+  "exit_code": 0
+}

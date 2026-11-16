@@ -1,0 +1,17 @@
+{
+  "profiles": {
+    "node": {
+      "unitFiles": [
+        "test/health-summary-command-import.test.ts"
+      ]
+    }
+  },
+  "groups": {
+    "add-raf-recurring-reminders/health-summary-import": {
+      "profileId": "node",
+      "files": [
+        "test/health-summary-command-import.test.ts"
+      ]
+    }
+  }
+}

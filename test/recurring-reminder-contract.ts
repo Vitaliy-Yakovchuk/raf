@@ -3,8 +3,6 @@ import * as reminders from '../src/reminders.ts';
 import type { StateStore } from '../src/state-store.ts';
 import type { MessageRequest, VerifiedSender } from '../src/agent-control.ts';
 
-// Test-scaffold surface. Move the declarations to production during implement;
-// this class supplies signatures only and is never used as the tested subject.
 export type RecurringReminder = {
   id: string; text: string; target: string; periodSeconds: number; nextAt: string;
 };

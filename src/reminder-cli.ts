@@ -1,8 +1,9 @@
+import { RecurringReminderRecords } from './recurring-reminder-service.ts';
+import { processStart, ownerAlive, send } from './reminder-delivery.ts';
 import { runtimeHealthSummary } from './health-summary-runtime.ts';
 import { settleArchiveEvents } from './archive-events-runtime.ts';
 import { gitAllowed } from './git.ts';
 import { pruneArchivedTestGroups } from './prune-archived-test-groups.ts';
-import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import type { ReminderDeliveryAttempt } from './reminder-delivery-diagnostics.ts';
 import type { Handler } from './cli.ts';
@@ -17,6 +18,10 @@ import type { SessionRecord } from './session-state.ts';
 import type { PsSessionView, ResultNotice } from './launcher-notice.ts';
 
 export type ReminderCommand =
+  | 'reminder recurring add'
+  | 'reminder recurring list'
+  | 'reminder recurring update'
+  | 'reminder recurring remove'
   | 'reminder add'
   | 'reminder list'
   | 'reminder update'
@@ -48,6 +53,7 @@ export interface CommandSettleReport {
 const remediation: Record<string, string> = {
   MISSING_REQUIRED: 'Передайте всі обов’язкові параметри команди.',
   INVALID_VALUE: 'Передайте значення з дозволеного переліку conf/raf-constants.json.',
+  REMINDER_INVALID_PERIOD: 'Передайте додатне скінченне число секунд у --every.',
   REMINDER_INVALID_TIME: 'Передайте час ISO 8601 з явним зсувом або Z, наприклад 2026-10-22T18:00:00+03:00.',
   REMINDER_BINDING_INCOMPLETE: 'Задайте --event, --event-id та --event-action разом або не задавайте жодного.',
   REMINDER_UPDATE_EMPTY: 'Передайте хоча б одне з --at, --text або повну трійку прив’язки події.',
@@ -131,6 +137,7 @@ async function bindingFrom(params: Record<string, unknown>, ports: CommandStateP
 export function createReminderHandlers(ports: CommandStatePorts): Record<ReminderCommand, Handler> {
   const service = () => reminderService(ports);
   return {
+    ...createRecurringReminderHandlers(ports),
     'reminder add': async params => {
       const to = requiredText(params, '--to', 'to');
       const at = requiredText(params, '--at', 'at');
@@ -177,36 +184,10 @@ export function createReminderHandlers(ports: CommandStatePorts): Record<Reminde
   };
 }
 
-function processStart(pid: number): string | null {
-  try {
-    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
-    return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19] ?? null;
-  } catch { return null; }
-}
-
-function ownerAlive(owner: DeliveryClaimOwner): boolean {
-  if (!Number.isSafeInteger(owner.pid) || owner.pid <= 0) return false;
-  try { process.kill(owner.pid, 0); }
-  catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EPERM') return false; }
-  if (owner.processStart === null) return true;
-  const current = processStart(owner.pid);
-  return current === null || current === owner.processStart;
-}
-
 export function reminderDeliveryText(reminder: Pick<Reminder, 'id' | 'text' | 'createdFor' | 'assignedTo'>): string {
   return reminder.createdFor === reminder.assignedTo
     ? `Reminder ${reminder.id}: ${reminder.text}`
     : `Reminder ${reminder.id} (created for ${reminder.createdFor}, assigned to ${reminder.assignedTo}): ${reminder.text}`;
-}
-
-async function send(ports: Pick<CommandStatePorts, 'deliver'>, request: MessageRequest): Promise<DeliveryReceipt> {
-  try {
-    const receipt = await ports.deliver(request, { kind: 'system' });
-    if (receipt && receipt.accepted === true && typeof receipt.receiptId === 'string' && receipt.receiptId) return receipt;
-    return { accepted: false, reason: receipt && receipt.accepted === false && typeof receipt.reason === 'string' ? receipt.reason : 'Delivery receipt was not accepted' };
-  } catch (error) {
-    return { accepted: false, reason: error instanceof Error ? error.message : String(error) };
-  }
 }
 
 function applyPendingFacts(ports: CommandStatePorts, at: string): void {
@@ -474,4 +455,27 @@ async function deliverHealthSummaries(ports: CommandStatePorts): Promise<void> {
     const receipt = await send(ports, { to: 'main', runId: claimed.recipientRunId, text: JSON.stringify(claimed.event) });
     await retryStateOperation(() => ports.store.healthSummary.complete(fact.id, owner!.token, receipt.accepted), budget);
   }
+}
+
+function createRecurringReminderHandlers(ports: CommandStatePorts): Record<Extract<ReminderCommand, `reminder recurring ${string}`>, Handler> {
+  const records = new RecurringReminderRecords(ports.store, ports.nextReminderId);
+  return {
+    'reminder recurring add': async params => translated(() => records.add({
+      to: requiredText(params, '--to', 'to'), text: requiredText(params, '--text', 'text'),
+      every: Number(parameter(params, 'every')), at: requiredText(params, '--at', 'at'),
+    })),
+    'reminder recurring list': async () => records.list(),
+    'reminder recurring update': async params => translated(() => {
+      const id = requiredText(params, '--id', 'id');
+      const to = optionalText(params, '--to', 'to');
+      const text = optionalText(params, '--text', 'text');
+      const at = optionalText(params, '--at', 'at');
+      const every = parameter(params, 'every');
+      return records.update(id, {
+        ...(to !== undefined ? { to } : {}), ...(text !== undefined ? { text } : {}),
+        ...(at !== undefined ? { at } : {}), ...(every !== undefined ? { every: Number(every) } : {}),
+      });
+    }),
+    'reminder recurring remove': async params => translated(() => records.remove(requiredText(params, '--id', 'id'))),
+  };
 }

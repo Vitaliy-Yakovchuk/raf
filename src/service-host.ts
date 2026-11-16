@@ -1,3 +1,5 @@
+import { settleRecurringReminders, nextRecurringWake } from './recurring-reminder-service.ts';
+import type { DeliveryReceipt, MessageRequest, VerifiedSender } from './agent-control.ts';
 import { loadCompiledCatalog } from './compiled-catalog.ts';
 import { RafCostRuntime, rafCostBoundary, measureRafCost } from './raf-cost-runtime.ts';
 import { productionStateContext, stateFailure } from './state-migration-guard.ts';
@@ -12,6 +14,7 @@ import type { StateStore } from './state-store.ts';
 import type { ResourceWaitDependencies } from './resource-wait.ts';
 
 export type ServiceHostDependencies = {
+  deliverRecurring?: (request: MessageRequest, sender: VerifiedSender) => Promise<DeliveryReceipt>;
   disableLegacyResourceWait?: boolean;
   now: () => number;
   bindStore?: (store: StateStore) => void;
@@ -94,10 +97,13 @@ export async function createServicePorts(
       cancelWake?.();
       cancelWake = undefined;
       if (closed) return;
-      cancelWake = dependencies.schedule(clock() + cadence, async () => { cancelWake = undefined; await refresh(); });
+      const now = clock();
+      const wakeAt = dependencies.deliverRecurring ? nextRecurringWake(store, now, cadence) : now + cadence;
+      cancelWake = dependencies.schedule(wakeAt, async () => { cancelWake = undefined; await refresh(); });
     };
     const cycle = async () => {
       try {
+        if (dependencies.deliverRecurring) await settleRecurringReminders({ store, now: clock, deliver: dependencies.deliverRecurring });
         await measureRafCost('resource-queue', async () => resourceQueue?.pump());
       } finally { arm(); }
     };

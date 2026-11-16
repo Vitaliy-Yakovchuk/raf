@@ -24,7 +24,6 @@ async function fixture(t: TestContext) {
   });
   const service = make();
   t.after(() => service.stop());
-  // Drive scheduled callbacks, never invoke a CLI command to advance delivery.
   const advance = async (time: number) => {
     f.time(time);
     const due = [...wakes].filter(([at]) => at <= time);
@@ -105,7 +104,6 @@ test('recurring: absent main and refused native receipt preserve deadline until 
   await retry.recover();
   assert.equal(retry.list()[0].nextAt, row.nextAt);
   f.accept(() => true);
-  // Retry via the scheduler, with no CLI or idle notification.
   const nextWake = Math.min(...f.wakes.keys());
   assert.ok(Number.isFinite(nextWake));
   await f.advance(nextWake);
@@ -224,7 +222,6 @@ test('recurring: actual service host discovers separate CLI writes and recovers 
     disableLegacyResourceWait: true,
     now: f.now,
     schedule,
-    // Proposed new host port: the shared agent-message transport, not a text inserter.
     deliverRecurring: f.ports().deliver,
     resourceWait: {
       readSnapshot: async () => ({ status: 'ANY_RUN' as const, reason: 'fixture' }),
@@ -248,7 +245,6 @@ test('recurring: actual service host discovers separate CLI writes and recovers 
     f.time(time);
     for (const [at, wake] of [...scheduled]) if (at <= time) { scheduled.delete(at); await wake(); }
   };
-  // A background scan discovers a write made after host recovery.
   await pump(Math.max(epoch, Math.min(...scheduled.keys())));
   assert.equal(f.deliveries.filter(item => item.accepted && item.text === text).length, 1);
   assert.deepEqual(f.get(oneShot.id), oneShot);

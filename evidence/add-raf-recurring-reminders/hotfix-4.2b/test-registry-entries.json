@@ -1,0 +1,1 @@
+{"profiles": {"node": {"unitFiles": ["test/hotfix-recurring-migration.test.ts"]}}, "groups": {"add-raf-recurring-reminders/recurring": {"profileId": "node", "files": ["test/hotfix-recurring-migration.test.ts"]}}}

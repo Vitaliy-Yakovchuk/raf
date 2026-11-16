@@ -43,7 +43,8 @@ import { prepareUnitTestState, cleanupUnitTestArtifacts } from './test-run-unit-
 import { loadFlowPolicy } from './flow-policy.ts';
 import { planTestRun, parseTestRunArgs, validateTestRunConfig, cleanupClosedTestRunGroups, testRunFailureResult } from './test-runs.ts';
 import { cleanupTestProcessGroup, reconcileTestRunProcess } from './test-run-processes.ts';
-import type { ChildExit, ManagedTestProcess, RunnerEvent, TestRunConfig, TestRunContext, TestRunEnvironment, TestRunGroup, TestRunGroupKey, TestRunPorts, TestRunStatePort, TestRunTransaction } from './test-runs.ts';
+import { createTestRunInterruption, interruptedTestRunResult } from './test-run-interruption.ts';
+import type { ChildExit, ManagedTestProcess, RunnerEvent, TestRunConfig, TestRunContext, TestRunEnvironment, TestRunGroup, TestRunGroupKey, TestRunPorts, TestRunResult, TestRunStatePort, TestRunTransaction } from './test-runs.ts';
 import type { ExecutionResult } from './cli.ts';
 import type { StateStore } from './state-store.ts';
 
@@ -308,6 +309,7 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
         done({ exitCode, signal, stderr: readDiagnostics.stderrText(), stderrTruncated: readDiagnostics.readState().stderrTruncated });
       }));
       return { identity, wait: () => waited, cleanup: async (_deadline, reason) => {
+        if (reason !== 'exit') { child.stdout!.destroy(); child.stderr!.destroy(); }
         const cleaned = await cleanupTestProcessGroup(pid, {
           tree: processTree, start: processStart, kill: target => process.kill(target, 'SIGKILL'),
           settle: async (_rootSignalled, signalled) => {
@@ -315,7 +317,6 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
             if (processStart(pid) === null) await exited;
           },
         });
-        if (reason !== 'exit') { child.stdout!.destroy(); child.stderr!.destroy(); }
         return cleaned;
       } };
     },
@@ -334,6 +335,7 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
 }
 
 export async function runConfiguredTestRun(argv: readonly string[], options: { orchestratorRoot: string; homeDirectory: string; costStartedAt?: RafCostBoundary; commandTimingOwner?: 'production'; settle?: (store: StateStore) => Promise<void> }): Promise<ExecutionResult> {
+  const interruption = createTestRunInterruption();
   const costStartedAt = options.costStartedAt ?? rafCostBoundary();
   let costProfile: RafCostRuntime | undefined;
   let execution: ExecutionResult | undefined;
@@ -429,6 +431,7 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
         resultContext = stateContext;
         const runtimeConfigurationBytes = { flow: flowBytes, testRuns: configuration.get('test-runs.json')!, projects: configuration.get('projects.json')! };
         runtime = createTestRunPorts(config!, stateContext, () => store ??= openStore('unit', stateContext), { ...unitEnvironment, TMPDIR: stateContext.tmpRoot }, runtimeConfigurationBytes, args, resources.bindSpawn, resources.spawnFailed);
+        runtime.subscribeInterruption = interruption.subscribe;
         const refreshTestRuns = (value: import('./test-run-config-dependencies.ts').ConfigurationValue, text: string) => {
           const bytes = Buffer.from(text);
           const previous = configuration.get('test-runs.json')!;
@@ -538,22 +541,43 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
       else process.emitWarning(error instanceof Error ? error : String(error));
     }
     finally {
-      if (execution && callerRunDirectory) {
-        try {
-          const artifact = join(callerRunDirectory, `test-run-${randomUUID()}.json`);
-          mkdirSync(callerRunDirectory, { recursive: true, mode: 0o700 });
-          writeFileSync(artifact, execution.stdout + '\n', { flag: 'wx', mode: 0o600 });
-          execution.stderr = `RAF test run result: ${artifact}\n${execution.stderr}`;
-        } catch (error) {
-          execution.exitCode ||= 1;
-          execution.stderr = `RAF test run result save failed: ${error instanceof Error ? error.message : String(error)}\n${execution.stderr}`;
+      try {
+        const signal = interruption.current();
+        if (signal && execution) {
+          const original = JSON.parse(execution.stdout) as TestRunResult;
+          const hintId = config?.phases[original.phase]?.hints.interruption;
+          const hint = hintId && config?.hints[hintId] ? { id: hintId, text: config.hints[hintId] } : undefined;
+          const result = interruptedTestRunResult(original, signal, hint);
+          if (result !== original) {
+            if (store && unitKey && result.groupSnapshot === 'loaded') {
+              try {
+                await sqliteTestRunState(store).transaction(tx => {
+                  const group = tx.get(unitKey!);
+                  if (group?.lastResult?.runId !== result.runId) return;
+                  group.lastResult = result; group.state = result.groupState!; tx.put(group);
+                });
+              } catch { result.errorCode = 'STATE_FAILED'; result.groupState = 'reconcile'; result.nextAction = 'reconcile'; }
+            }
+            execution.exitCode = 1; execution.stdout = JSON.stringify(result);
+          }
         }
-      }
-      if (store && resultContext && unitKey) {
-        try { await cleanupUnitTestArtifacts(resultContext, unitKey, sqliteTestRunState(store)); }
-        catch (error) { process.stderr.write(`Unit temporary cleanup failed: ${String(error)}\n`); }
-      }
-      store?.close(); controlStore?.close();
+        if (execution && callerRunDirectory) {
+          try {
+            const artifact = join(callerRunDirectory, `test-run-${randomUUID()}.json`);
+            mkdirSync(callerRunDirectory, { recursive: true, mode: 0o700 });
+            writeFileSync(artifact, execution.stdout + '\n', { flag: 'wx', mode: 0o600 });
+            execution.stderr = `RAF test run result: ${artifact}\n${execution.stderr}`;
+          } catch (error) {
+            execution.exitCode ||= 1;
+            execution.stderr = `RAF test run result save failed: ${error instanceof Error ? error.message : String(error)}\n${execution.stderr}`;
+          }
+        }
+        if (store && resultContext && unitKey) {
+          try { await cleanupUnitTestArtifacts(resultContext, unitKey, sqliteTestRunState(store)); }
+          catch (error) { process.stderr.write(`Unit temporary cleanup failed: ${String(error)}\n`); }
+        }
+        store?.close(); controlStore?.close();
+      } finally { interruption.close(); }
     }
   }
 }

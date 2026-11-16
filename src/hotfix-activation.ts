@@ -7,8 +7,7 @@ import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { alive, command, configurationDigest, configurationInventory, configurationWithoutSealedRegistry, durable, exists, hash, inventory, json, locked, mainRoute, readLease, processStart, sealedRegistryPath, validateReleaseWorkspace, withReleaseWriter } from './hotfix-host.ts';
 import type { HotfixCleanupResult, HotfixHost, HotfixWorkspace } from "./hotfix-worktree.ts";
-import { migrateHotfixState, type HotfixServiceTransfer } from './hotfix-state-transfer.ts';
-import { productionStateContext } from './state-migration-guard.ts';
+import type { HotfixServiceTransfer } from './hotfix-state-transfer.ts';
 
 export type HotfixGateName = "build" | "regression" | "runtime-import" | "help" | "agent-ps" | "agent-message" | "service-start" | "service-ready" | "service-status" | "service-stop";
 export type HotfixCheckpoint = "before-intent" | "after-intent" | "before-switch" | "after-switch" | "after-refs" | "after-index" | "after-smoke" | "before-cleanup" | "after-cleanup";
@@ -144,7 +143,6 @@ export interface HotfixActivationOptions {
 }
 
 export interface HotfixActivationResult {
-  stateMigration?: unknown;
   status: "activated" | "already-active";
   commit: string;
   fingerprint: string;
@@ -245,15 +243,9 @@ async function verifyHotfixSnapshot(host: HotfixHost, request: HotfixVerificatio
     if (primary && specification.name !== 'service-stop') continue;
     let result: Awaited<ReturnType<typeof command>> | undefined;
     let verificationError: string | undefined;
-    let stateMigration: unknown;
     try {
       if (specification.name !== 'service-stop') {
         await checkSnapshot(host, workspace, snapshot);
-      }
-      if (specification.name === 'service-start') {
-        const context = productionStateContext(host.orchestratorRoot, join(qaMain, 'src/production-entry.ts'),
-          host.qaHome, 'cli', { ...host.environment, RAF_QA_HOME: host.qaHome });
-        stateMigration = await migrateHotfixState(context);
       }
       result = await command(host, snapshot.root, specification.argv[0], specification.argv.slice(1), environment);
       if (['service-ready', 'service-status'].includes(specification.name) && result.code === 0 && JSON.parse(result.stdout).state !== 'ready') throw new Error('Service is not ready');
@@ -263,7 +255,7 @@ async function verifyHotfixSnapshot(host: HotfixHost, request: HotfixVerificatio
       if (!primary) primary = new Error('Hotfix gate ' + specification.name + ' failed: ' + verificationError, { cause: error });
     }
     const logPath = join(evidenceRoot, specification.name + '.json');
-    await durable(logPath, { ...(result ?? { code: null, signal: null, stdout: '', stderr: '' }), executed: result !== undefined, verificationError, stateMigration });
+    await durable(logPath, { ...(result ?? { code: null, signal: null, stdout: '', stderr: '' }), executed: result !== undefined, verificationError });
     gates.push({ name: specification.name, status: verificationError ? 'failed' : result?.code === 0 ? 'passed' : result?.signal ? 'timeout' : 'failed', code: result?.code ?? null, command: specification.argv, cwd: snapshot.root, home: host.qaHome, commit: snapshot.commit, fingerprint: snapshot.fingerprint, logPath });
     if ((verificationError || result?.code !== 0) && !primary) primary = new Error('Hotfix gate ' + specification.name + ' failed: ' + (verificationError ?? result?.stderr));
   }
@@ -311,7 +303,6 @@ async function publishHotfixSnapshot(host: HotfixHost, candidate: VerifiedHotfix
   let stopped = false;
   let switched = false;
   let starting = false;
-  let stateMigration: unknown;
   try {
     if (transfer) {
       await transfer.stop(publication.currentDirectory);
@@ -326,7 +317,6 @@ async function publishHotfixSnapshot(host: HotfixHost, candidate: VerifiedHotfix
     await publication.reconcileGit();
     await checkpoint('after-index');
     if (transfer) {
-      stateMigration = await transfer.migrate(generationRoot);
       starting = true;
       await transfer.start(generationRoot);
       await transfer.ready(generationRoot);
@@ -353,14 +343,14 @@ async function publishHotfixSnapshot(host: HotfixHost, candidate: VerifiedHotfix
       }
       await publication.clearIntent();
     } catch (recoveryError) {
-      throw new AggregateError([error, recoveryError], 'Hotfix activation and service recovery failed; retain intent and migration backup');
+      throw new AggregateError([error, recoveryError], 'Hotfix activation and service recovery failed; retain activation intent');
     }
     throw error;
   }
   await checkpoint('before-cleanup');
   await publication.cleanup?.();
   await checkpoint('after-cleanup');
-  return { status: 'activated', commit: candidate.commit, fingerprint: candidate.fingerprint, generationRoot, stateMigration };
+  return { status: 'activated', commit: candidate.commit, fingerprint: candidate.fingerprint, generationRoot };
 }
 
 export async function activateHotfix(host: HotfixHost, candidate: VerifiedHotfix, options: HotfixActivationOptions = {}): Promise<HotfixActivationResult> {

@@ -1,0 +1,249 @@
+{
+  "decision": "Рішення main: add-raf-recurring-reminders/tasks.md#4.2, уточнення main у поточній сесії: прибрати schema21 і міграційну машину; окремий файл стану сумісний із max20 живих клієнтів. Це уточнення замінює початкову вимогу migration21 і попереднє повідомлення про блокер.",
+  "baseCommit": "66374260500fed40455610b64ba476640de26670",
+  "implementation": {
+    "storage": "Основна SQLite schema20 без нових таблиць; lazy ATTACH <statePath>.recurring AS recurring_state; окремі reminders+delivery_claims, індекс next_at. :memory: має власний attached :memory:. Транзакції/retry/context використовують наявний StateStore. Attach, одноразова transactional initialization і action явно впорядковані; flag initialized ставиться тільки після commit. Закриття головного connection закриває sidecar.",
+    "activation": "Прибрані migrateHotfixState, transfer.migrate, stateMigration result і migration service-start gate. Внутрішній pinned lifecycle, stop/start/ready і durable reader lease лишилися.",
+    "compatibility": "STATE_SCHEMA_VERSION=20 і supported17..20, як у базовому main. Невідома schema21 відхиляється без downgrade. Живий старий клієнт не побачить нової user_version чи recurring-даних у старих reminders.",
+    "tests": "Предметний RED: active schema20 client during activate. GREEN: {'green-verified': 21, 'live': 4, 'activation': 11}. Попередні migration21-тести вилучено за новим Рішенням main; стабільні група і шлях тесту збережені."
+  },
+  "readability": {
+    "scope": [
+      "src/state-store.ts/openStateStore recurring initializer",
+      "src/recurring-reminders.ts/createRecurringReminderRepository",
+      "src/hotfix-activation.ts/verifyHotfixSnapshot,publishHotfixSnapshot",
+      "src/hotfix-state-transfer.ts/createHotfixServiceTransfer",
+      "test/hotfix-recurring-migration.test.ts"
+    ],
+    "revision": "base 66374260500fed40455610b64ba476640de26670 → власний working diff цього коміту",
+    "conclusion": "Ініціалізація sidecar, створення таблиць, action, commit і flag мають явний порядок. SQL репозиторію використовує один schema prefix; delivery claims лишаються в тому самому attached файлі та транзакції. Видалено міграційну гілку активації замість дублювання machine. Нових timeout, перевірок CLI чи user-facing елементів немає. git diff --check=0; build=0; поведінка підтверджена цільовими GREEN."
+  },
+  "runs": [
+    {
+      "name": "red",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group add-raf-recurring-reminders/recurring --files test/hotfix-recurring-migration.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "runId": "499ea78e-c242-44e9-bc8c-d52f8d2459ff",
+      "outcome": "assertions-failed",
+      "selection": {
+        "files": [
+          "test/hotfix-recurring-migration.test.ts"
+        ],
+        "testIds": []
+      },
+      "knownRed": [
+        {
+          "file": "test/hotfix-recurring-migration.test.ts",
+          "name": "recurring hotfix: activation drains an active agent client before migrating schema 20"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "idle",
+      "nextAction": "implement",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "toolOutputTruncated": true,
+      "resultFile": "evidence/add-raf-recurring-reminders/hotfix-4.2d/red-TestRunResult.json"
+    },
+    {
+      "name": "compatible-red",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group add-raf-recurring-reminders/recurring --files test/hotfix-recurring-migration.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "runId": "04ac5c75-1c94-4a25-a58c-fb2609c8c2f8",
+      "outcome": "assertions-failed",
+      "selection": {
+        "files": [
+          "test/hotfix-recurring-migration.test.ts"
+        ],
+        "testIds": []
+      },
+      "knownRed": [
+        {
+          "file": "test/hotfix-recurring-migration.test.ts",
+          "name": "recurring hotfix: active schema 20 client survives activation and recurring writes without migration"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "idle",
+      "nextAction": "implement",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "toolOutputTruncated": true,
+      "resultFile": "evidence/add-raf-recurring-reminders/hotfix-4.2d/compatible-red-TestRunResult.json"
+    },
+    {
+      "name": "green",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group add-raf-recurring-reminders/recurring",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "19eca840-5162-4026-9253-6973dab9f63a",
+      "outcome": "passed",
+      "selection": {
+        "files": [
+          "test/recurring-reminder-cli.test.ts",
+          "test/recurring-reminders.test.ts",
+          "test/hotfix-recurring-migration.test.ts"
+        ],
+        "testIds": []
+      },
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "complete",
+      "nextAction": "complete",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "toolOutputTruncated": true,
+      "resultFile": "evidence/add-raf-recurring-reminders/hotfix-4.2d/green-TestRunResult.json"
+    },
+    {
+      "name": "green-final",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group add-raf-recurring-reminders/recurring",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "runId": "06c133ed-ff9a-4277-8210-2f519a8c4dc9",
+      "outcome": "assertions-failed",
+      "selection": {
+        "files": [
+          "test/recurring-reminder-cli.test.ts",
+          "test/recurring-reminders.test.ts",
+          "test/hotfix-recurring-migration.test.ts"
+        ],
+        "testIds": []
+      },
+      "knownRed": [
+        {
+          "file": "test/hotfix-recurring-migration.test.ts",
+          "name": "recurring hotfix: active schema 20 client survives activation and recurring writes without migration"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "idle",
+      "nextAction": "fix-implementation",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "toolOutputTruncated": true,
+      "resultFile": "evidence/add-raf-recurring-reminders/hotfix-4.2d/green-final-TestRunResult.json"
+    },
+    {
+      "name": "green-verified",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group add-raf-recurring-reminders/recurring",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "b99d636a-9f31-43ce-9a9a-2a6f648d1a51",
+      "outcome": "passed",
+      "selection": {
+        "files": [
+          "test/recurring-reminder-cli.test.ts",
+          "test/recurring-reminders.test.ts",
+          "test/hotfix-recurring-migration.test.ts"
+        ],
+        "testIds": []
+      },
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "complete",
+      "nextAction": "complete",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "toolOutputTruncated": true,
+      "resultFile": "evidence/add-raf-recurring-reminders/hotfix-4.2d/green-verified-TestRunResult.json"
+    },
+    {
+      "name": "live",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group add-raf-recurring-reminders/live-service",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "6cac9315-0a80-4c70-8f08-7c2599a7a2a2",
+      "outcome": "passed",
+      "selection": {
+        "files": [
+          "test/recurring-reminder-live.integration.test.ts",
+          "test/recurring-reminder-refusal.integration.test.ts"
+        ],
+        "testIds": []
+      },
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "complete",
+      "nextAction": "complete",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "toolOutputTruncated": true,
+      "resultFile": "evidence/add-raf-recurring-reminders/hotfix-4.2d/live-TestRunResult.json"
+    },
+    {
+      "name": "activation",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/activation-message --files test/hotfix-activation.test.ts",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "04920a94-934b-42a7-860b-46f076b781a1",
+      "outcome": "passed",
+      "selection": {
+        "files": [
+          "test/hotfix-activation.test.ts"
+        ],
+        "testIds": []
+      },
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "complete",
+      "nextAction": "complete",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "toolOutputTruncated": true,
+      "resultFile": "evidence/add-raf-recurring-reminders/hotfix-4.2d/activation-TestRunResult.json"
+    }
+  ],
+  "build": {
+    "command": "npm run build",
+    "cliExitCode": 0,
+    "evidence": "evidence/add-raf-recurring-reminders/hotfix-4.2d/build-command.json"
+  },
+  "registry": {
+    "status": "unchanged; потрібні groups/unitFiles вже зареєстровані; нових доповнень немає"
+  },
+  "diagnosticHistory": [
+    "red + drain-regression.patch — відкинутий варіант очікування короткого клієнта; main підтвердив довгі клієнти, patch лишився лише evidence.",
+    "compatible-red — предметний RED без міграції, на початковій production-реалізації.",
+    "green-final — моя помилка нового test assertion: reminderRepository.list не метод; виправлено викликом transaction(tx=>tx.list(), read). Останній green-verified включає виправлений тест."
+  ],
+  "remaining": "Main: штатні verify/activate-hotfix.ts нового SHA та доказ активного слота+PID/code path служби. Production activation не виконано агентом за межею повноважень. 4.2 загалом ще failed до активації; tasks.md не змінено, archive не застосовується.",
+  "stderr": "Повний незмінений TestRunResult скопійовано з фактичного resultPath кожного запуску. CLI code окремо у command.json; child exitCode у TestRunResult. CLI stdout/stderr інструмент об’єднує; спостережений stderr збережено у cli-output.txt і chunks. Деякі outputs інструмент обрізав; вони не відновлені, повні TestRunResult наявні."
+}

@@ -1,0 +1,13 @@
+{
+  "command": "npm run build",
+  "chunks": [
+    {
+      "chunk_id": "cf7123",
+      "wall_time_seconds": 6.809360433,
+      "exit_code": 0,
+      "original_token_count": 98,
+      "output": "\n> build\n> node scripts/build.ts\n\nКаталог перевірено та зібрано; доступність операцій визначають їхні обробники.\nnpm notice\nnpm notice New major version of npm available! 11.20.0 -> 12.2.2\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.2\nnpm notice To update run: npm install -g npm@12.2.2\nnpm notice\n"
+    }
+  ],
+  "exit_code": 0
+}

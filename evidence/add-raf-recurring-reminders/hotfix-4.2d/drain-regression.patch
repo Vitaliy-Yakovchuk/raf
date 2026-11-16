@@ -1,0 +1,40 @@
+diff --git a/test/hotfix-recurring-migration.test.ts b/test/hotfix-recurring-migration.test.ts
+index ae9d265..f95a16c 100644
+--- a/test/hotfix-recurring-migration.test.ts
++++ b/test/hotfix-recurring-migration.test.ts
+@@ -109,9 +109,33 @@ test('recurring hotfix: explicit transfer preserves schema 20 backup and data, a
+   assert.equal(before.filter(name => name.endsWith('.sqlite')).length, 1);
+ });
+ 
+-test('recurring hotfix: an active client refuses transfer before changing the old schema or data', async t => {
++test('recurring hotfix: activation drains an active agent client before migrating schema 20', async t => {
+   const context = oldState(t);
+-  await assert.rejects(migrateHotfixState(context, { inspectClients: async () => 'incompatible' }), /stop all raf clients/);
++  const client = new DatabaseSync(context.statePath);
++  let checks = 0;
++  const result = await migrateHotfixState(context, { inspectClients: async () => {
++    checks++;
++    if (checks <= 2) {
++      assert.equal(client.prepare('PRAGMA user_version').get()?.user_version, 20);
++      client.exec("INSERT INTO preserved VALUES('agent-write')");
++      return 'incompatible';
++    }
++    if (checks === 3) client.close();
++    return 'quiescent';
++  } });
++  assert.ok(checks >= 4, 'Clients are checked again after backup');
++  const database = new DatabaseSync(context.statePath, { readOnly: true });
++  assert.equal(database.prepare('PRAGMA user_version').get()?.user_version, 21);
++  assert.equal(database.prepare('SELECT count(*) AS count FROM preserved').get()?.count, 3);
++  database.close();
++  const backup = new DatabaseSync(result!.backupPath, { readOnly: true });
++  assert.equal(backup.prepare('SELECT count(*) AS count FROM preserved').get()?.count, 3);
++  backup.close();
++});
++
++test('recurring hotfix: unknown clients refuse transfer before changing the old schema or data', async t => {
++  const context = oldState(t);
++  await assert.rejects(migrateHotfixState(context, { inspectClients: async () => 'unknown' }), /stop all raf clients/);
+   const database = new DatabaseSync(context.statePath, { readOnly: true });
+   assert.equal(database.prepare('PRAGMA user_version').get()?.user_version, 20);
+   assert.equal(database.prepare('SELECT value FROM preserved').get()?.value, 'keep');

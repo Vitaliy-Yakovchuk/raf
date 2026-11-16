@@ -5,13 +5,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { activateHotfix, type HotfixActivationOptions, type VerifiedHotfix } from '../src/hotfix-activation.ts';
-import { createHotfixServiceTransfer, migrateHotfixState } from '../src/hotfix-state-transfer.ts';
+import { createHotfixServiceTransfer } from '../src/hotfix-state-transfer.ts';
 import { locked } from '../src/hotfix-host.ts';
 import { openStateStore } from '../src/state-store.ts';
 import type { StateContext } from '../src/state-migration-guard.ts';
 import { fixture as hotfixFixture, timeoutMs } from './hotfix-fixture.ts';
 
-function fixture(t: test.TestContext, failure?: 'migration' | 'start') {
+function fixture(t: test.TestContext, failure?: 'start') {
   const root = mkdtempSync(join(tmpdir(), 'hotfix-recurring-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'src'));
@@ -32,7 +32,6 @@ function fixture(t: test.TestContext, failure?: 'migration' | 'start') {
     },
     serviceTransfer: {
       stop: async () => { events.push('stop'); },
-      migrate: async () => { events.push('migrate'); if (failure === 'migration') throw new Error('migration refused: client still open'); },
       start: async () => { events.push(`start:${active}`); if (failure === 'start' && active === 'new') throw new Error('new service failed'); },
       ready: async () => { events.push(`ready:${active}`); },
     },
@@ -51,7 +50,7 @@ function oldState(t: test.TestContext) {
   const statePath = join(root, '.raf/state.sqlite');
   openStateStore(statePath).close();
   const database = new DatabaseSync(statePath);
-  database.exec("DROP TABLE recurring_reminders; PRAGMA user_version = 20; CREATE TABLE preserved(value TEXT); INSERT INTO preserved VALUES('keep');");
+  database.exec("PRAGMA user_version = 20; CREATE TABLE preserved(value TEXT); INSERT INTO preserved VALUES('keep');");
   database.close();
   const context: StateContext = { mode: 'qa', orchestratorRoot: root, codeRoot: root, homeDirectory: root,
     statePath, tmpRoot: join(root, '.raf/tmp'), tmuxSocketPath: join(root, '.raf/tmp/tmux/server.sock') };
@@ -84,70 +83,44 @@ test('recurring hotfix: internal service lifecycle works while activation refuse
   });
 });
 
-test('recurring hotfix: explicit transfer preserves schema 20 backup and data, and a second transfer performs no DDL', async t => {
+test('recurring hotfix: active schema 20 client survives activation and recurring writes without migration', async t => {
   const context = oldState(t);
-  const ordinary = openStateStore(context.statePath);
-  assert.throws(() => ordinary.recurringReminders.list(), /explicit state migration/);
-  ordinary.close();
-  let clientChecks = 0;
-  const result = await migrateHotfixState(context, { inspectClients: async () => { clientChecks++; return 'quiescent'; } });
-  assert.equal(clientChecks, 2);
-  assert.equal(result?.fromVersion, 20);
-  assert.equal(result?.toVersion, 21);
-  const backup = new DatabaseSync(result!.backupPath, { readOnly: true });
-  assert.equal(backup.prepare('PRAGMA user_version').get()?.user_version, 20);
-  assert.equal(backup.prepare('SELECT value FROM preserved').get()?.value, 'keep');
-  backup.close();
-  const current = new DatabaseSync(context.statePath);
-  assert.equal(current.prepare('PRAGMA user_version').get()?.user_version, 21);
-  assert.equal(current.prepare('SELECT value FROM preserved').get()?.value, 'keep');
-  assert.equal(current.prepare('SELECT count(*) AS total FROM recurring_reminders').get()?.total, 0);
-  current.close();
-  const before = readdirSync(join(context.homeDirectory, '.raf/backups')).sort();
-  assert.equal(await migrateHotfixState(context), undefined);
-  assert.deepEqual(readdirSync(join(context.homeDirectory, '.raf/backups')).sort(), before);
-  assert.equal(before.filter(name => name.endsWith('.sqlite')).length, 1);
+  const client = new DatabaseSync(context.statePath);
+  const oldStore = openStateStore(context.statePath);
+  t.after(() => { oldStore.close(); client.close(); });
+  assert.deepEqual(oldStore.reminderRepository.transaction(tx => tx.list(), 'read'), []);
+  const f = fixture(t);
+  f.options.serviceTransfer!.start = async () => {
+    const store = openStateStore(context.statePath);
+    try {
+      store.recurringReminders.add('schedule', { text: 'tick', target: 'main', targetRunId: null,
+        periodSeconds: 1200, nextAt: '2026-11-16T15:00:00.000Z' });
+      assert.equal(store.recurringReminders.list().length, 1);
+    } finally { store.close(); }
+  };
+  await activateHotfix(f.host, f.candidate, f.options);
+  assert.equal(client.prepare('PRAGMA user_version').get()?.user_version, 20);
+  assert.equal(client.prepare("SELECT count(*) AS count FROM sqlite_master WHERE name = 'recurring_reminders'").get()?.count, 0);
+  assert.deepEqual(oldStore.reminderRepository.transaction(tx => tx.list(), 'read'), []);
+  client.exec("INSERT INTO preserved VALUES('old-agent-still-writes')");
+  assert.equal(client.prepare('SELECT count(*) AS count FROM preserved').get()?.count, 2);
+  const store = openStateStore(context.statePath);
+  assert.equal(store.recurringReminders.get('schedule')?.periodSeconds, 1200);
+  store.close();
+  assert.equal(readdirSync(join(context.homeDirectory, '.raf')).includes('backups'), false);
 });
 
-test('recurring hotfix: an active client refuses transfer before changing the old schema or data', async t => {
-  const context = oldState(t);
-  await assert.rejects(migrateHotfixState(context, { inspectClients: async () => 'incompatible' }), /stop all raf clients/);
-  const database = new DatabaseSync(context.statePath, { readOnly: true });
-  assert.equal(database.prepare('PRAGMA user_version').get()?.user_version, 20);
-  assert.equal(database.prepare('SELECT value FROM preserved').get()?.value, 'keep');
-  database.close();
-  assert.deepEqual(readdirSync(join(context.homeDirectory, '.raf/backups')), []);
-});
-
-test('recurring hotfix: real verification transfers QA schema 20 before service-start and records the backup', { timeout: timeoutMs }, async t => {
-  const f = await hotfixFixture(t);
-  const statePath = join(f.home, '.raf/state.sqlite');
-  openStateStore(statePath).close();
-  const database = new DatabaseSync(statePath);
-  database.exec('DROP TABLE recurring_reminders; PRAGMA user_version = 20;');
-  database.close();
-  const verified = await f.verified();
-  const gate = verified.gates.find(gate => gate.name === 'service-start')!;
-  assert.equal(gate.status, 'passed');
-  const migration = JSON.parse(readFileSync(gate.logPath, 'utf8')).stateMigration;
-  assert.equal(migration.fromVersion, 20);
-  assert.equal(migration.toVersion, 21);
-  const backup = new DatabaseSync(migration.backupPath, { readOnly: true });
-  assert.equal(backup.prepare('PRAGMA user_version').get()?.user_version, 20);
-  backup.close();
-});
-
-test('recurring hotfix: stops old service, explicitly migrates before starting and confirming the new slot', async t => {
+test('recurring hotfix: stops old service, starts and confirming the new slot', async t => {
   const f = fixture(t);
   await activateHotfix(f.host, f.candidate, f.options);
-  assert.deepEqual(f.events, ['stop', 'switch', 'reconcile', 'migrate', 'start:new', 'ready:new', 'clear']);
+  assert.deepEqual(f.events, ['stop', 'switch', 'reconcile', 'start:new', 'ready:new', 'clear']);
   assert.equal(f.active(), 'new');
 });
 
-for (const failure of ['migration', 'start'] as const) {
+for (const failure of ['start'] as const) {
   test(`recurring hotfix: ${failure} failure restores the old slot and service`, async t => {
     const f = fixture(t, failure);
-    await assert.rejects(activateHotfix(f.host, f.candidate, f.options), failure === 'migration' ? /migration refused/ : /new service failed/);
+    await assert.rejects(activateHotfix(f.host, f.candidate, f.options), /new service failed/);
     assert.equal(f.active(), 'old');
     assert.ok(f.events.indexOf('stop') < f.events.indexOf('switch'));
     assert.deepEqual(f.events.slice(-4), ['rollback', 'start:old', 'ready:old', 'clear']);

@@ -25,7 +25,10 @@ function failure(result: ExecutionResult, code: string): Record<string, unknown>
 
 test('conf catalog marks no reminder command as needing the raf service', () => {
   const commands = constants.commands.filter((command: { path: string[] }) => command.path[0] === 'reminder');
-  assert.equal(commands.length, 7);
+  assert.deepEqual(commands.map((command: { path: string[] }) => command.path.slice(1).join(' ')).sort(), [
+    'activate', 'add', 'close', 'close-all', 'list',
+    'reassign', 'recurring add', 'recurring list', 'recurring remove', 'recurring update', 'update',
+  ]);
   for (const command of commands) {
     assert.equal(command.requiresService, undefined, command.path.join(' '));
     assert.doesNotMatch(`${command.prerequisites} ${command.sideEffects}`, /Готова служба|виконує служба|служба перед відповіддю/, command.path.join(' '));

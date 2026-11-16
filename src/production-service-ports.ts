@@ -58,10 +58,24 @@ export async function createProductionServiceDependencies(
     if (!store) throw new Error('Production service state store is not bound');
     return store;
   };
+  let defaultDelivery: Promise<import('./service-lifecycle.ts').SharedSystemDelivery> | undefined;
+  const sharedDelivery: import('./service-lifecycle.ts').SharedSystemDelivery = options?.sharedDelivery ?? (async (request, sender) => {
+    if (!defaultDelivery) defaultDelivery = import('./production-runtime.ts').then(module => {
+      const stateContext = productionStateContext(context.orchestratorRoot, fileURLToPath(import.meta.url), context.homeDirectory, 'service-store');
+      const artifactPath = fileURLToPath(new URL('../dist/catalog.json', import.meta.url));
+      return module.createProductionSystemDelivery(boundStore(), {
+        stateContext, orchestratorRoot: context.orchestratorRoot, confRoot: join(context.orchestratorRoot, 'conf'), artifactPath,
+        statePath: stateContext.statePath, tmpRoot: stateContext.tmpRoot, mode: 'production',
+        commandStartedAtMs: performance.now(), resolveCaller: async () => undefined,
+      }, loadCompiledCatalog(artifactPath));
+    });
+    return (await defaultDelivery)(request, sender);
+  });
   const paths = [...new Set(options?.resourcePaths ?? [context.orchestratorRoot])];
   if (!paths.length || paths.some(path => !isAbsolute(path))) throw new Error('Absolute resource paths are required');
   const reader = options?.resourceReader ?? createResourceSnapshotReader({ machineId: hostname(), paths });
   return {
+    deliverRecurring: sharedDelivery,
     now,
     bindStore: handle => {
       if (store && store !== handle) throw new Error('Production service state store is already bound');
@@ -139,19 +153,7 @@ export async function createServicePorts(
   let resource: Awaited<ReturnType<typeof productionResourceWait>> | undefined;
   let bugSync: Awaited<ReturnType<typeof startBugSyncService>>;
   let bugSyncStopped = false;
-  let defaultDelivery: Promise<import('./service-lifecycle.ts').SharedSystemDelivery> | undefined;
-  const sharedDelivery: import('./service-lifecycle.ts').SharedSystemDelivery = options?.sharedDelivery ?? (async (request, sender) => {
-    if (!defaultDelivery) defaultDelivery = import('./production-runtime.ts').then(module => {
-      if (!resourceStore) throw new Error('Production service state store is not bound');
-      const artifactPath = fileURLToPath(new URL('../dist/catalog.json', import.meta.url));
-      return module.createProductionSystemDelivery(resourceStore, {
-        stateContext, orchestratorRoot: context.orchestratorRoot, confRoot: join(context.orchestratorRoot, 'conf'), artifactPath,
-        statePath: stateContext.statePath, tmpRoot: stateContext.tmpRoot, mode: 'production',
-        commandStartedAtMs: performance.now(), resolveCaller: async () => undefined,
-      }, loadCompiledCatalog(artifactPath));
-    });
-    return (await defaultDelivery)(request, sender);
-  });
+  const sharedDelivery = dependencies.deliverRecurring!;
   const producers = new ServiceProducerRuntime({
     sharedDelivery,
     resourceWait: {

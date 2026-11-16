@@ -135,7 +135,7 @@ export interface AppRuntimeDependencies {
   commandState?(store: StateStore, services: () => Promise<RuntimeServices>): CommandStatePorts;
 }
 
-const reminderCommands: readonly ReminderCommand[] = ['reminder add', 'reminder list', 'reminder update', 'reminder activate', 'reminder close', 'reminder reassign', 'reminder close-all'];
+const reminderCommands: readonly ReminderCommand[] = ['reminder recurring add', 'reminder recurring list', 'reminder recurring update', 'reminder recurring remove', 'reminder add', 'reminder list', 'reminder update', 'reminder activate', 'reminder close', 'reminder reassign', 'reminder close-all'];
 
 export interface AppRuntime {
   handlers: Record<string, Handler>;

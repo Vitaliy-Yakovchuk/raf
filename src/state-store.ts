@@ -1,3 +1,4 @@
+import { createRecurringReminderRepository, type RecurringReminderRepository } from './recurring-reminders.ts';
 import { readDatabaseTable } from './database-table.ts';
 import { recordReminderDeliveryAttempt, type ReminderDeliveryAttempt } from './reminder-delivery-diagnostics.ts';
 import { initializeHealthSummary, readHealthSummary, saveHealthSummary, readHealthSources, recordHealthEvent, recordHealthRefusal } from './health-summary-storage.ts';
@@ -79,6 +80,7 @@ export interface StateStore {
   taskReservationRepository: { transaction<T>(action: (tx: TaskReservationTransaction) => T, mode?: 'read'): T };
   sessionRepository: SessionRepository;
   reminderRepository: ReminderRepository;
+  recurringReminders: RecurringReminderRepository;
   close(): void;
   getRunnerEnabled(id: string): boolean | undefined;
   initializeRunners(entries: RunnerInitialState[]): void;
@@ -114,8 +116,8 @@ export interface StateStore {
   recordForcedCloseRefusal(code: string, observedAt: string): void;
 }
 
-export const STATE_SCHEMA_VERSION = 20;
-export const STATE_SCHEMA_SUPPORTED_VERSIONS = [17, 18, 19, 20] as const;
+export const STATE_SCHEMA_VERSION = 21;
+export const STATE_SCHEMA_SUPPORTED_VERSIONS = [17, 18, 19, 20, 21] as const;
 
 export async function retryStateOperation<T>(action: () => T, budget: { transitionMs: number; pollMs: number }): Promise<T> {
   if (![budget.transitionMs, budget.pollMs].every(value => Number.isFinite(value) && value > 0)) throw new Error('SQLite retry requires a positive transition and polling budget');
@@ -489,6 +491,14 @@ export function openStateStore(path: string, options?: import('./state-migration
             db.exec('CREATE INDEX IF NOT EXISTS sessions_address_state ON sessions(address_id, state); PRAGMA user_version = 20;');
             options?.afterMigrationStep?.(20);
           }
+          if (current < 21) {
+            db.exec(`CREATE TABLE recurring_reminders (
+              id TEXT PRIMARY KEY NOT NULL, next_at TEXT NOT NULL, payload TEXT NOT NULL
+            ); CREATE INDEX recurring_reminders_due ON recurring_reminders(next_at);
+            PRAGMA user_version = 21;`);
+            options?.afterMigrationStep?.(21);
+          }
+
         });
       }
       if (version() >= 18) {
@@ -1011,6 +1021,10 @@ export function openStateStore(path: string, options?: import('./state-migration
     taskReservationRepository,
     sessionRepository,
     reminderRepository,
+    recurringReminders: createRecurringReminderRepository(db, action => operation("recurringReminder", () => transaction(() => {
+      if (Number(db.prepare('PRAGMA user_version').get()?.user_version) < 21) throw stateFailure('STATE_MIGRATION_REQUIRED', 'Recurring reminders require explicit state migration to 21');
+      return action();
+    }))),
     close() {
       operation("close", () => db.close());
     },

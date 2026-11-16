@@ -1,0 +1,130 @@
+{
+  "boundary": "Real isolated SQLite, service entry/process, production ports and system agent-message transport, real tmux. Recipient is the synthetic native runner from agent-run-fixture, not an authenticated provider or working main.",
+  "scenarios": [
+    {
+      "id": "no-cli-after-author-exit",
+      "outcome": "passed",
+      "added": {
+        "id": "26a9135d-4769-49be-bbde-968bef91b1c9",
+        "text": "Recurring QA literal $HOME `false` 🧪",
+        "target": "recurring-recipient",
+        "periodSeconds": 1200,
+        "nextAt": "2026-11-16T11:31:24.898Z"
+      },
+      "stored": {
+        "target": "recurring-recipient",
+        "targetRunId": "6359caeb-83d2-4146-87f7-85f9da12ce08",
+        "text": "Recurring QA literal $HOME `false` 🧪",
+        "periodSeconds": 1200,
+        "nextAt": "2026-11-16T11:51:24.898Z",
+        "id": "26a9135d-4769-49be-bbde-968bef91b1c9",
+        "version": 2
+      }
+    },
+    {
+      "id": "stopped-service-crud",
+      "outcome": "passed",
+      "changed": {
+        "id": "26a9135d-4769-49be-bbde-968bef91b1c9",
+        "text": "Restart catch-up literal",
+        "target": "recurring-recipient",
+        "periodSeconds": 1200,
+        "nextAt": "2026-11-16T10:31:28.501Z"
+      }
+    },
+    {
+      "id": "restart-one-catch-up",
+      "outcome": "passed",
+      "stored": {
+        "target": "recurring-recipient",
+        "targetRunId": "6359caeb-83d2-4146-87f7-85f9da12ce08",
+        "text": "Restart catch-up literal",
+        "periodSeconds": 1200,
+        "nextAt": "2026-11-16T11:51:28.501Z",
+        "id": "26a9135d-4769-49be-bbde-968bef91b1c9",
+        "version": 4
+      }
+    }
+  ],
+  "receipts": [
+    {
+      "at": 1794828688363,
+      "request": {
+        "to": "recurring-recipient",
+        "runId": "6359caeb-83d2-4146-87f7-85f9da12ce08",
+        "text": "Recurring QA literal $HOME `false` 🧪"
+      },
+      "sender": {
+        "kind": "system"
+      },
+      "observation": {
+        "accepted": true,
+        "reason": null,
+        "paneBeforeHash": "7c3400188eb84e8cca7ee6b3fb4c92ba7689289f23869d906fd220b0934ebfd2",
+        "paneAfterHash": "2d408b22302e3fa57bf949ef3f6b735d60da9c9b1c3267b0dc73036c295ad965"
+      }
+    },
+    {
+      "at": 1794828688419,
+      "request": {
+        "to": "recurring-recipient",
+        "runId": "6359caeb-83d2-4146-87f7-85f9da12ce08",
+        "text": "Recurring QA literal $HOME `false` 🧪"
+      },
+      "sender": {
+        "kind": "system"
+      },
+      "receipt": {
+        "accepted": true,
+        "receiptId": "419d008a-8f63-4ad0-aeac-18c5f9d06dee"
+      }
+    },
+    {
+      "at": 1794828692188,
+      "request": {
+        "to": "recurring-recipient",
+        "runId": "6359caeb-83d2-4146-87f7-85f9da12ce08",
+        "text": "Restart catch-up literal"
+      },
+      "sender": {
+        "kind": "system"
+      },
+      "observation": {
+        "accepted": true,
+        "reason": null,
+        "paneBeforeHash": "2d408b22302e3fa57bf949ef3f6b735d60da9c9b1c3267b0dc73036c295ad965",
+        "paneAfterHash": "a9b8fb8e163e4d07b6a975245c493330d8cf20e603f420d16d766da0e471373d"
+      }
+    },
+    {
+      "at": 1794828692244,
+      "request": {
+        "to": "recurring-recipient",
+        "runId": "6359caeb-83d2-4146-87f7-85f9da12ce08",
+        "text": "Restart catch-up literal"
+      },
+      "sender": {
+        "kind": "system"
+      },
+      "receipt": {
+        "accepted": true,
+        "receiptId": "eba5230b-db13-43c2-9ba8-45fce2a4c9ca"
+      }
+    }
+  ],
+  "servicePids": [
+    4124289,
+    4125058
+  ],
+  "nativeBefore": "RAF SYNTHETIC READY\n› RAF SYNTHETIC READY\n\nSession: 1d54e171-af9e-4035-867a-d83ed43f606c\nRAF SYNTHETIC READY\n› RAF SYNTHETIC READY\n\n• Working (0s • esc to interrupt)\n›\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+  "serviceStops": [
+    {
+      "exitCode": 0,
+      "signal": null
+    },
+    {
+      "exitCode": 0,
+      "signal": null
+    }
+  ]
+}

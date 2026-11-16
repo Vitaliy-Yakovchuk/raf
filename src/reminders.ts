@@ -275,3 +275,5 @@ export class ReminderService {
   }
 }
 import { loadFlowPolicy } from './flow-policy.ts';
+
+export { RecurringReminderService } from './recurring-reminder-service.ts';

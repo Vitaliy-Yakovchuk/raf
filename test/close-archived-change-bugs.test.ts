@@ -42,7 +42,7 @@ test('archive settlement shares one active-change snapshot at live OpenSpec card
     await observeArchivedChangeBugCloses(root, remembered, close);
     const wallMs = performance.now() - started;
     t.diagnostic(JSON.stringify({ diagnostics: [{ kind: 'runner', message: JSON.stringify({ archives: 1434, active: 104, pendingArchives: 11, activeReads: activeReads.length, wallMs, budgetMs: 500 }), location: null, stack: [], redacted: false, truncated: false }], evidence: [] }));
-    assert.equal(writer.comments.length, 11);
+    assert.equal(writer.comments.length, 0);
     assert.equal(writer.fixed.length, 0);
     assert.equal(remembered.snapshot()?.archives.length, 1434);
     assert.equal(activeReads.length, 208, 'Read each active proposal and tasks once per command');
@@ -50,7 +50,7 @@ test('archive settlement shares one active-change snapshot at live OpenSpec card
     writeChange(root, 'new-active', 'projects/raf/bug#2000\n', '- [ ] 1.1 Pending\n');
     writeChange(root, '2026-11-07-new-archive', 'projects/raf/bug#2000\n', '- [x] 1.1 Complete\n', true);
     await observeArchivedChangeBugCloses(root, remembered, createArchivedBugCloser(root, writer));
-    assert.deepEqual(writer.comments.at(-1), { bugKey: 'projects/raf/bug#2000', active: ['new-active'] }, 'The next command observes newly added changes');
+    assert.deepEqual(writer.comments, [], 'Archive observation never publishes technical comments');
   } finally {
     t.mock.restoreAll();
     syncBuiltinESMExports();
@@ -91,9 +91,6 @@ function ports(): CloseArchivedBugsPorts & {
         throw new ArchivedBugLeaseError(1500);
       }
       fixed.push({ bugKey, reason });
-    },
-    async commentRemaining(bugKey, active) {
-      comments.push({ bugKey, active: [...active] });
     },
     async wait(ms) { waits.push(ms); },
   };
@@ -136,7 +133,7 @@ test('ключ лише в tasks.md теж закривається', async () =
   }
 });
 
-test('активна зміна з тим самим ключем лишає жука відкритим і коментує перелік', async () => {
+test('активна зміна лишає жука відкритим без технічних публічних коментарів', async () => {
   const root = rootDir();
   try {
     writeChange(root, '2026-11-01-done-change', 'projects/etchly/bug#344\n', '- [x] готово\n', true);
@@ -145,7 +142,9 @@ test('активна зміна з тим самим ключем лишає ж�
     const result = await closeBugsNamedByArchivedChange(root, 'done-change', writer);
     assert.deepEqual(writer.fixed, []);
     assert.deepEqual(result.closed, []);
-    assert.deepEqual(writer.comments, [{ bugKey: 'projects/etchly/bug#344', active: ['still-open'] }]);
+    assert.deepEqual(writer.comments, []);
+    await closeBugsNamedByArchivedChange(root, 'done-change', writer);
+    assert.deepEqual(writer.comments, [], 'Repeating archive reconciliation stays silent');
     assert.deepEqual(result.skipped, [{ bugKey: 'projects/etchly/bug#344', active: ['still-open'] }]);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -160,7 +159,7 @@ test('ключ в tasks.md іншої активної зміни теж бло�
     const writer = ports();
     await closeBugsNamedByArchivedChange(root, 'archived-one', writer);
     assert.deepEqual(writer.fixed, []);
-    assert.deepEqual(writer.comments, [{ bugKey: 'projects/raf/bug#9', active: ['beta-change'] }]);
+    assert.deepEqual(writer.comments, []);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -285,7 +284,7 @@ test('production archive observer records a completed archive without opening bu
 });
 
 for (const stillActive of [false, true]) {
-  test(`archive observer consumes definitive Dash not-found once (active=${stillActive})`, async t => {
+  test(`archive observer skips active bugs and consumes definitive Dash not-found once (active=${stillActive})`, async t => {
     const root = rootDir();
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const remembered = memory();
@@ -300,13 +299,14 @@ for (const stillActive of [false, true]) {
       calls++;
       throw new BugWriteError('BUG_WRITE_REJECTED', 'Dash refused the read: not-found', { serverCode: 'not-found', status: 404 });
     };
-    const writer = { ...ports(), setFixed: missing, commentRemaining: missing };
+    const writer = { ...ports(), setFixed: missing };
     t.mock.method(process, 'emitWarning', () => {});
     await observeArchivedChangeBugCloses(root, remembered, createArchivedBugCloser(root, writer));
-    assert.equal(calls, 11, 'Each new archive checks its bug once');
-    assert.deepEqual(remembered.snapshot()?.archives, archives, 'A definitive missing bug leaves no remote operation to retry');
+    const expectedCalls = stillActive ? 0 : archives.length;
+    assert.equal(calls, expectedCalls, 'Only bugs without active changes require a remote operation');
+    assert.deepEqual(remembered.snapshot()?.archives, archives, 'Skipped or definitively missing bugs leave no remote operation to retry');
     await observeArchivedChangeBugCloses(root, remembered, createArchivedBugCloser(root, writer));
-    assert.equal(calls, 11, 'Unchanged commands do not repeat eleven remote reads');
+    assert.equal(calls, expectedCalls, 'Unchanged commands do not repeat remote operations');
   });
 }
 

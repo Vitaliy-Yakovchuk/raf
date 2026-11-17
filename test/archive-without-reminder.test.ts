@@ -139,7 +139,6 @@ function writer(): CloseArchivedBugsPorts & { fixed: { bugKey: string; reason: s
   return {
     fixed,
     async setFixed(bugKey, reason) { fixed.push({ bugKey, reason }); },
-    async commentRemaining() {},
     async wait() {},
   };
 }

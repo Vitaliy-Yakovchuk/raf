@@ -493,7 +493,14 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
               return cleanup;
             },
             release: (runId, identity) => releaseRecoveredTestRunClaims(runId, identity, resources, boot.machineId),
-            returnResult: async () => ({ returned: false }),
+            returnResult: async recovered => {
+              if (!callerRunDirectory) return { returned: false };
+              const artifact = join(callerRunDirectory, `test-run-recovered-${randomUUID()}.json`);
+              mkdirSync(callerRunDirectory, { recursive: true, mode: 0o700 });
+              writeFileSync(artifact, JSON.stringify(recovered) + '\n', { flag: 'wx', mode: 0o600 });
+              process.stderr.write(`RAF recovered test run result: ${artifact}\n`);
+              return { returned: true };
+            },
             messageMain: async () => ({ accepted: false, receiptId: null, forwarded: false }),
           });
           return recovery.result;

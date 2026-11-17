@@ -484,7 +484,14 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
   let pendingResult: TestRunResult | null = null;
   try {
     const recovered = await ports.recoverGroup?.(key);
-    if (recovered) return resultForTestRunPlan(recovered, plan);
+    if (recovered) {
+      const delivered = await ports.state.transaction(tx => {
+        const group = tx.get(key);
+        return !group?.inFlight && group?.lastResult?.runId === recovered.runId
+          && group.delivery?.runId === recovered.runId && group.delivery.pending === false;
+      });
+      if (!delivered) return resultForTestRunPlan(recovered, plan);
+    }
     await ports.state.transaction(tx => {
       let group = tx.get(key);
       result.groupSnapshot = group ? 'loaded' : 'absent'; result.groupState = group?.state ?? 'idle'; result.timeoutCount = group?.timeoutCount ?? 0;

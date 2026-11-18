@@ -1573,7 +1573,11 @@ export async function createProductionServices(
         await retryStateOperation(() => recordLaunchFailure(store, record.launch.runId, failure instanceof Error ? failure.message : String(failure)), settings.timeouts);
         throw failure;
       }
-      return { tmuxSession: request.tmuxSession, selection, warnings: record.handshake.warnings ?? [] };
+      const warnings = [...(record.handshake.warnings ?? [])];
+      if (record.launch.activity.phase === 'context-review' && !session.launchContext?.contextReview) {
+        warnings.push('Context review started without a package: the assignment did not identify one available context-review.due package.');
+      }
+      return { tmuxSession: request.tmuxSession, selection, warnings };
     } },
     verifyStarted: async (launch, session) => {
       const handshake = prepared.get(launch.tmuxSession)?.handshake;

@@ -710,7 +710,12 @@ export function openStateStore(path: string, options?: import('./state-migration
           recordForcedCloseFinalizationInTransaction(db, { runId: session.runId, previousState: previous.state, forced: !!previous.result?.forcedClose, finishedAt: session.finishedAt! });
         }
         if (Number(db.prepare("PRAGMA user_version").get()?.user_version) >= 15) accountSessionUsage(db, session, options?.context?.orchestratorRoot);
-        if (session.state === 'finished') settleStartupContextReview(db, { reviewRunId: session.runId, status: session.result?.status ?? 'failed', finishedAt: session.finishedAt! });
+        if (session.state === 'finished') settleStartupContextReview(db, {
+          reviewRunId: session.runId,
+          eventId: session.launchContext?.contextReview?.contextReviewId ?? previous?.launchContext?.contextReview?.contextReviewId,
+          status: session.result?.status ?? 'failed',
+          finishedAt: session.finishedAt!,
+        });
         db.prepare(`INSERT INTO sessions(run_id, address_id, state, finished_at, payload) VALUES (?, ?, ?, ?, ?)
           ON CONFLICT(run_id) DO UPDATE SET address_id = excluded.address_id, state = excluded.state,
           finished_at = excluded.finished_at, payload = excluded.payload`).run(

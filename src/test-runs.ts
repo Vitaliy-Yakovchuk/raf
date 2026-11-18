@@ -139,9 +139,9 @@ export type RunnerEvent =
   | { kind: 'discovered'; test: TestId; parent?: TestId }
   | { kind: 'container-complete'; test: TestId }
   | { kind: 'passed' | 'assertion-failed' | 'setup-failed'; test: TestId; diagnostic?: string; inlineDiagnostic?: InlineDiagnostic }
-  | { kind: 'complete'; expected: TestId[]; adapter?: 'vitest-events' }
+  | { kind: 'complete'; expected: TestId[]; adapter?: 'vitest-events'; nameFiltered?: boolean }
   | { kind: 'expected'; test: TestId }
-  | { kind: 'complete'; expectedCount: number; adapter?: 'vitest-events' }
+  | { kind: 'complete'; expectedCount: number; adapter?: 'vitest-events'; nameFiltered?: boolean }
   | { kind: 'file-setup-failed'; inlineDiagnostic?: InlineDiagnostic }
   | { kind: 'protocol-error'; diagnostic: string };
 
@@ -411,6 +411,12 @@ export function classifyRunnerResult(events: readonly RunnerEvent[], exit: Child
   if (!complete || !expected.length || unexecuted.length && !vitest || exit.exitCode !== 0 && !knownRed.length && !compile || exit.signal) setup = true;
   const failureKinds: TestRunFailureKind[] = [...(setup ? ['setup' as const] : []), ...(compile ? ['compile' as const] : []), ...(knownRed.length ? ['assertions' as const] : [])];
   return { outcome: setup ? 'setup-failed' : compile ? 'compile-failed' : knownRed.length ? 'assertions-failed' : unexecuted.length ? 'unverified-remainder' : 'passed', failureKinds, passed, knownRed, unexecuted, unknown };
+}
+
+function completedVitestFiles(collected: readonly TestId[], result: RunnerClassification): Set<string> {
+  const files = new Set(collected.map(test => test.file));
+  for (const test of [...result.unexecuted, ...result.unknown]) files.delete(test.file);
+  return files;
 }
 
 function unavailableEnvironment(context: TestRunContext): DiagnosticEnvironmentSummary {
@@ -688,13 +694,23 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
       const canonicalUnexecuted = structuredClone(group.unexecuted);
       const canonicalUnknown = structuredClone(group.unknown ?? []);
       const collected = uniqueIds(events.flatMap(event => event.kind === 'complete' ? event.expected : event.kind === 'discovered' || event.kind === 'container-complete' ? [event.test] : []));
-      const completeCollection = !request.only && reason === 'exit' && result.cleanup.complete && !classified.failureKinds.includes('setup') && events.some(event => event.kind === 'complete');
+      const collection = events.find(event => event.kind === 'complete');
+      const canRetireMissingIds = !request.only && !collection?.nameFiltered && reason === 'exit' && result.cleanup.complete;
+      const completeCollection = canRetireMissingIds && !!collection && !classified.failureKinds.includes('setup');
+      const vitestUnitRun = result.testKind === 'unit' && collection?.adapter === 'vitest-events';
+      const verifiedVitestFiles = vitestUnitRun && canRetireMissingIds && !exit.signal && !events.some(event => event.kind === 'protocol-error')
+        ? completedVitestFiles(collected, classified)
+        : new Set<string>();
       const configuredGroup = config.projects[request.project].groups[request.group]
         ?? config.projects[request.project].groups[request.group.slice(request.group.indexOf('/') + 1)];
       const outsideConfiguredSelection = (id: TestId) => !!configuredGroup && !configuredGroup.files.includes(id.file);
+      const selectedFiles = new Set(plan.selection.files);
+      const collectedIds = new Set(collected.map(idKey));
       const removed = (id: TestId) => {
-        if (!completeCollection || containsId(collected, id)) return false;
-        if (outsideConfiguredSelection(id) || plan.selection.files.includes(id.file)) return true;
+        if (collectedIds.has(idKey(id))) return false;
+        if (completeCollection && outsideConfiguredSelection(id)) return true;
+        if (selectedFiles.has(id.file)) return vitestUnitRun ? verifiedVitestFiles.has(id.file) : completeCollection;
+        if (!completeCollection) return false;
         return !environment.files[id.file] && !existsSync(resolve(context.workspace, id.file));
       };
       result.removed = uniqueIds([...group.knownRed, ...group.unexecuted].filter(removed));

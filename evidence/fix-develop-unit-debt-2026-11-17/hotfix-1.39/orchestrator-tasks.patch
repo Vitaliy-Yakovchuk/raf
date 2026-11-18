@@ -1,0 +1,10 @@
+diff --git a/openspec/changes/fix-develop-unit-debt-2026-11-17/tasks.md b/openspec/changes/fix-develop-unit-debt-2026-11-17/tasks.md
+index 2ce1d0dda9..f90cd0d319 100644
+--- a/openspec/changes/fix-develop-unit-debt-2026-11-17/tasks.md
++++ b/openspec/changes/fix-develop-unit-debt-2026-11-17/tasks.md
+@@ -86,2 +86,5 @@
+ 
++  - Перевірка 1.39: стабільна unit-група `fix-develop-unit-debt-2026-11-17/raf-claude-add-directory`, файл `test/production-claude-delivery-qa.test.ts`. RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-develop-unit-debt-2026-11-17/raf-claude-add-directory --files test/production-claude-delivery-qa.test.ts`. Підтвердження тією самою командою з `--phase hotfix`.
++    - RED `44ebbc81-b7c5-4fa7-92e0-4ee32eebcded` відтворив `unknown_screen: permission_required`. HOTFIX `45221731-ea3e-4406-a68a-5cf09859d865` підтвердив послідовне схвалення двох переданих каталогів і відмову без вводу для стороннього шляху зі спільним префіксом. Повний файл: 11 PASS, 3 падіння з RED поза межами пункту. Докази в raf `evidence/fix-develop-unit-debt-2026-11-17/hotfix-1.39/`.
++
+ ## 9. Архів

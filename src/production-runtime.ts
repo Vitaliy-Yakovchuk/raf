@@ -50,6 +50,7 @@ import { redactDeliveryText, type DeliveryFrame } from './delivery-diagnostic.ts
 import { preserveFailedDeliveryEvidence } from './delivery-evidence.ts';
 import { privateDeliveryEvidencePorts } from './delivery-evidence-storage.ts';
 import { buildRunnerInvocation, observeRunnerScreen, nextRunnerAction, readNativeComposer, matchPendingBrief, readNativeSessionId, isNativeWorking, isNativeFinished, nativeDeliveryContext, matchesNativeDeliveryContext, nativeWriteScopeArgs, nativeSandboxArgs, type ProtocolSettings, type NativeDialect } from './runner-protocols.ts';
+import { claudeAddDirectoryConfirmation } from './runner-protocols.ts';
 import { openStateStore, retryStateOperation, type StateStore } from './state-store.ts';
 import { validateAssignment, composeAssignmentBrief, verifyAssignmentCompletion } from './assignment.ts';
 import { createAssignmentIdentityAdapter } from './assignment-identity.ts';
@@ -1930,6 +1931,19 @@ export async function runProductionWorker(
       const result = await execute({ executable: 'tmux', args: ['send-keys', '-t', target, ...keys] });
       if (result.exitCode !== 0) throw new Error('Runner status/navigation transport failed');
     };
+    const confirmedClaudeDirectories = new Set<string>();
+    const confirmClaudeDirectory = async (): Promise<boolean> => {
+      if (settings.runner !== 'claude' || workspaceTrustDenied) return false;
+      const pane = await execute({ executable: 'tmux', args: ['capture-pane', '-p', '-J', '-t', target] });
+      if (pane.exitCode !== 0) return false;
+      const confirmation = claudeAddDirectoryConfirmation(pane.stdout, invocation.args);
+      if (!confirmation) return false;
+      if (!confirmedClaudeDirectories.has(confirmation.directory)) {
+        await sendKeys(confirmation.keys);
+        confirmedClaudeDirectories.add(confirmation.directory);
+      }
+      return true;
+    };
     transport.waitReady = async timeoutMs => {
       const startedAt = Date.now();
       let trustShown = false;
@@ -1964,6 +1978,11 @@ export async function runProductionWorker(
           }
           if (trustShown) {
             await answerTrust();
+            await new Promise(resolve => setTimeout(resolve, settings.timeouts.pollMs));
+            continue;
+          }
+          if (observed.status === 'failed' && observed.reason === 'permission_required' && await confirmClaudeDirectory()) {
+            lastScreen = 'permission_required';
             await new Promise(resolve => setTimeout(resolve, settings.timeouts.pollMs));
             continue;
           }

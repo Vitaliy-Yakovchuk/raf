@@ -1,0 +1,17 @@
+{
+  "profiles": {
+    "node": {
+      "unitFiles": [
+        "test/production-claude-delivery-qa.test.ts"
+      ]
+    }
+  },
+  "groups": {
+    "fix-develop-unit-debt-2026-11-17/raf-claude-add-directory": {
+      "profileId": "node",
+      "files": [
+        "test/production-claude-delivery-qa.test.ts"
+      ]
+    }
+  }
+}

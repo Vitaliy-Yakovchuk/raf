@@ -113,6 +113,21 @@ export function nextRunnerAction(settings: ProtocolSettings, observation: Screen
   if (observation.state === 'ready' && observation.requestedCommand === settings.quotaCommand) return { kind: 'capture' };
   return { kind: 'stop', reason: observation.state === 'known_navigation' || observation.state === 'ready' ? 'unknown_screen' : observation.state };
 }
+
+export function claudeAddDirectoryConfirmation(screen: string, args: readonly string[]): { directory: string; keys: string[] } | null {
+  const lines = screen.trimEnd().split(/\r?\n/u);
+  const heading = lines[0] === '[Screen Reader Mode: on via flag]' ? 1 : 0;
+  if (lines[heading] !== 'Permission Required: Adding a new directory:') return null;
+
+  const directory = lines[heading + 1];
+  if (!directory?.startsWith('/') || !args.some((arg, index) => arg === '--add-dir' && args[index + 1] === directory)) return null;
+
+  const choices = ['y. Yes, add it', 'n. No, exit', 'Enter y/n:', 'Enter to confirm · Esc to cancel'];
+  const choicesStart = lines.length - choices.length;
+  if (choicesStart <= heading + 1 || !choices.every((choice, index) => lines[choicesStart + index] === choice)) return null;
+  return { directory, keys: ['y', 'Enter'] };
+}
+
 export function parseRunnerQuota(settings: ProtocolSettings, input: { text: string; observedAt: string; version: string; truncated: boolean }): QuotaSnapshot {
   const snapshot: QuotaSnapshot = { runner: settings.runner, observedAt: input.observedAt, pools: [], credits: null, reliable: settings.quotaReliable, completeness: 'unknown', issues: [] };
   if (input.version !== settings.version || !Number.isFinite(Date.parse(input.observedAt))) {

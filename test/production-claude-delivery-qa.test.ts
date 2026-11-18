@@ -10,7 +10,7 @@ import { listTaskReservations } from '../src/task-reservations.ts';
 import type { RuntimeConfiguration, RuntimeLaunch } from '../src/app-runtime.ts';
 import type { LaunchWrapperRequest } from '../src/launch-wrapper.ts';
 import type { ProtocolSettings } from '../src/runner-protocols.ts';
-import { configuration as codexConfiguration, derivedLaunch, eventually, fixture, recordLaunchRunnerPath } from './production-fixture.ts';
+import { configuration as codexConfiguration, derivedLaunch, eventually, fixture, fixtureResources, recordLaunchRunnerPath } from './production-fixture.ts';
 
 const conf = JSON.parse(await readFile(new URL('../../conf/raf.json', import.meta.url), 'utf8'));
 const configured: ProtocolSettings | undefined = conf.runnerProtocols.find((row: ProtocolSettings) => row.runner === 'claude');
@@ -26,9 +26,14 @@ const configuration: RuntimeConfiguration = {
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
 type LiveMode = 'live' | 'live-pending-hold' | 'live-enter-lost' | 'live-finished-fast';
-async function claudeFixture(t: TestContext, mode: 'accepted' | 'trust' | 'status-mismatch' | 'startup-banner' | 'startup-stuck' | 'startup-unknown' | LiveMode, type = 'implement') {
+async function claudeFixture(t: TestContext, mode: 'accepted' | 'trust' | 'add-directories' | 'unlisted-directory' | 'status-mismatch' | 'startup-banner' | 'startup-stuck' | 'startup-unknown' | LiveMode, type = 'implement') {
   assert.ok(configured, 'conf/raf.json#/runnerProtocols must define the claude protocol');
   const f = await fixture(t, { productionQa: true });
+  await f.writeFlowResources({
+    ...fixtureResources,
+    normal: { ...fixtureResources.normal, minDiskFraction: 0.01 },
+    hotfix: { ...fixtureResources.hotfix, minDiskFraction: 0.01 },
+  });
   const runId = 'claude-fixture-run';
   const address = f.params.id;
   const tmuxSession = 'raf-claude-fixture';
@@ -43,7 +48,9 @@ async function claudeFixture(t: TestContext, mode: 'accepted' | 'trust' | 'statu
   const inputLog = join(f.root, 'claude-input.jsonl');
   f.trackPidFile(pidPath);
   const settings: ProtocolSettings = structuredClone({ ...configured, timeouts: { ...configured.timeouts, startupMs: 5000, transitionMs: 5000, overallMs: 15000, pollMs: 30 } });
-  await writeFile(join(f.confRoot, 'raf.json'), JSON.stringify({ version: 1, state: { fileName: 'isolated.sqlite' }, commandTiming: configuration.commandTiming, runnerProtocols: [settings] }));
+  const rafSettingsPath = join(f.confRoot, 'raf.json');
+  const rafSettings = JSON.parse(await readFile(rafSettingsPath, 'utf8'));
+  await writeFile(rafSettingsPath, JSON.stringify({ ...rafSettings, runnerProtocols: [settings] }));
   await writeFile(join(f.confRoot, 'models.json'), JSON.stringify(configuration.models));
   f.store.initializeRunners(configuration.models.runners);
   const executable = join(f.binRoot, 'claude');
@@ -64,10 +71,21 @@ const header = '[Screen Reader Mode: on via flag]\nClaude Code v${configured.ver
 const footer = "don't ask on (shift+tab to cycle)";
 const ready = (extra = '') => render(header + extra + '\n' + footer + '\n$');
 const banner = '[Screen Reader Mode: on via flag]';
+const addedDirectories = argv.flatMap((arg, index) => arg === '--add-dir' ? [argv[index + 1]] : []);
+const directoryPrompts = mode === 'add-directories' ? addedDirectories.slice(0, 2)
+  : mode === 'unlisted-directory' ? [addedDirectories[0] + '-unlisted'] : [];
+let directoryConfirmed = false;
+const showDirectoryPrompt = () => render([
+  banner, 'Permission Required: Adding a new directory:', directoryPrompts[0],
+  "This session hasn't worked here before. Is this a directory you created or one",
+  'you trust?', 'Security guide', 'y. Yes, add it', 'n. No, exit', 'Enter y/n:',
+  'Enter to confirm · Esc to cancel',
+].join('\n'));
 if (mode === 'startup-banner') { render(banner); setTimeout(() => ready(), 800); }
 else if (mode === 'startup-stuck') render(banner);
 else if (mode === 'startup-unknown') render(banner + '\nUnexpected startup notice');
 else if (mode === 'trust') render('[Screen Reader Mode: on via flag]\nPermission Required: Accessing workspace:\n' + process.cwd() + '\ny. Yes, I trust this folder\nn. No, exit\nEnter y/n:\nEnter to confirm · Esc to cancel');
+else if (directoryPrompts.length) showDirectoryPrompt();
 else ready();
 const live = mode.startsWith('live');
 const hint = 'paste again to expand';
@@ -104,6 +122,16 @@ process.stdin.on('data', data => {
     }
     const key = rest[0];
     rest = rest.slice(1);
+    if (directoryPrompts.length) {
+      if (key === 'y') directoryConfirmed = true;
+      if (key === '\r' && directoryConfirmed) {
+        directoryConfirmed = false;
+        directoryPrompts.shift();
+        if (directoryPrompts.length) showDirectoryPrompt();
+        else ready();
+      }
+      continue;
+    }
     if (key !== '\r' && key !== '\n') { typed += key; if (!pasted && live) render(header + '\n/status                         Show Claude Code status including version,\n$\u00a0 ' + typed); else if (!pasted) render(header + '\n' + footer + '\n$\u00a0' + typed); continue; }
     if (pasted !== null && live) {
       enters++;
@@ -217,6 +245,19 @@ test('[claude-delivery-qa] native status with a foreign session id never receive
   assert.ok((await f.inputs()).join('').includes('/status'), 'the assigned identity must be checked on the native status screen');
   assert.equal(await readFile(f.acceptedPath, 'utf8').catch(() => null), null);
   assert.equal((await f.inputs()).some(data => data.includes('BRIEF_END')), false);
+});
+
+test('[claude-delivery-qa] confirms startup directory prompts for each path passed with --add-dir', async t => {
+  const f = await claudeFixture(t, 'add-directories');
+  await f.launch();
+  assert.match((await f.inputs()).join(''), /^y\ry\r\/status/);
+  assert.equal(JSON.parse(await readFile(f.acceptedPath, 'utf8')).brief, f.request.brief);
+});
+
+test('[claude-delivery-qa] refuses a startup directory whose path only starts with an --add-dir path', async t => {
+  const f = await claudeFixture(t, 'unlisted-directory');
+  await assert.rejects(f.launch(), /permission_required/);
+  assert.deepEqual(await f.inputs(), []);
 });
 
 test('[claude-delivery-qa] workspace trust prompt outside registered branch directories fails fast without answering it and the starter releases the handed-off launch', async t => {

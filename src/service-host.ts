@@ -1,4 +1,5 @@
 import { settleRecurringReminders, nextRecurringWake } from './recurring-reminder-service.ts';
+import { cleanupStaleStashIndexes } from './git-stash-index-cleanup.ts';
 import type { DeliveryReceipt, MessageRequest, VerifiedSender } from './agent-control.ts';
 import { loadCompiledCatalog } from './compiled-catalog.ts';
 import { RafCostRuntime, rafCostBoundary, measureRafCost } from './raf-cost-runtime.ts';
@@ -103,6 +104,7 @@ export async function createServicePorts(
     };
     const cycle = async () => {
       try {
+        await cleanupStaleStashIndexes(context.orchestratorRoot, clock()).catch(error => process.emitWarning(error));
         if (dependencies.deliverRecurring) await settleRecurringReminders({ store, now: clock, deliver: dependencies.deliverRecurring });
         await measureRafCost('resource-queue', async () => resourceQueue?.pump());
       } finally { arm(); }

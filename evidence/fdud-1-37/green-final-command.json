@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-develop-unit-debt-2026-11-17/raf-stash-index-cleanup --files test/production-service-ports.test.ts",
+  "chunks": [
+    {
+      "chunk_id": "b8510a",
+      "wall_time_seconds": 0.175922301,
+      "exit_code": 1,
+      "original_token_count": 2258,
+      "output": "Warning: truncated output (original token count: 2258)\nTotal output lines: 4\n\n{\"testKind\":\"unit\",\"timeoutPolicy\":{\"source\":\"conf/flow.json#/unitTests/timeoutMs\",\"timeoutMs\":1200000},\"callerPhase\":\"hotfix\",\"diagnostics\":[{\"kind\":\"assertion\",\"test\":{\"file\":\"test/production-service-ports.test.ts\",\"name\":\"sqlite: host cycle removes only old stash indexes of exited processes\"},\"errorName\":\"AssertionError\",\"errorCode\":\"ERR_ASSERTION\",\"message\":\"Assertion failed (deepStrictEqual)\",\"location\":{\"file\":\"test/production-service-ports.test.ts\",\"line\":39,\"column\":10},\"stack\":[\"    at TestContext.<anonymous> (test/production-service-ports.test.ts:39:10)\",\"    at async Test.run (node:internal/test_runner/test:1409:7)\",\"    at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)\"],\"redacted\":true,\"truncated\":false}],\"diagnosticSummary\":{\"totalEntries\":1,\"retainedEntries\":1,\"omittedEntries\":0,\"truncated\":false,\"redacted\":true},\"environmentSummary\":{\"executable\":\"node\",\"runtimeVersion\":\"v26.12.1\",\"adapter\":\"node-test-events\",\"isolation\":\"process\",\"configurat…1758 tokens truncated…920,\"currentBytes\":14417920,\"method\":{\"name\":\"allocated-files-sampled\",\"scope\":\"Run-attributed allocated blocks above pre-spawn baseline, deduplicated by device/inode\"},\"completeness\":\"partial\",\"reasons\":[\"Changes in shared development directories cannot be fully attributed to this run\",\"Disk attribution is partial\"]}},\"completeness\":\"partial\",\"reasons\":[\"Process scan could not establish every process identity\",\"Changes in shared development directories cannot be fully attributed to this run\",\"Disk attribution is partial\",\"Root process identity is unavailable or changed\",\"RAM measurement unavailable\",\"Sampled lifecycle observation; continuous peak and shared disk attribution are incomplete\",\"Final measurement completeness is unverified\"]},\"queue\":null}\nRAF test run: for a long run, use wait/write_stdin with yield_time_ms >=600000; avoid repeated short polls.\nRAF test run result: /home/dev/.raf/tmp/41425c8f-7a57-4c58-ad54-37beb6a49fd9/test-run-464845a6-1ed0-4c25-b65f-9bf2f336d202.json\n\n"
+    }
+  ],
+  "exit_code": 1
+}

@@ -1,0 +1,2 @@
+Tool output merges stdout/stderr; output was truncated at tool limit. Full TestRunResult is preserved separately.
+/home/dev/.raf/tmp/41425c8f-7a57-4c58-ad54-37beb6a49fd9/test-run-e8e48742-f17d-4c11-96ae-8d16364e57e3.json

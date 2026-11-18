@@ -1,0 +1,17 @@
+{
+  "profiles": {
+    "node": {
+      "unitFiles": [
+        "test/production-service-ports.test.ts"
+      ]
+    }
+  },
+  "groups": {
+    "fix-develop-unit-debt-2026-11-17/raf-stash-index-cleanup": {
+      "profileId": "node",
+      "files": [
+        "test/production-service-ports.test.ts"
+      ]
+    }
+  }
+}

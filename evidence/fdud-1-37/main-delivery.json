@@ -1,0 +1,14 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text '1.37: остаточний RED 0a07263c-a8ee-430c-bbe0-3f486f1dd16e → GREEN 551d17fd-95b5-465a-b1b7-b1dbd96d216f (14 passed, cleanup complete, knownRed/unexecuted/unknown []). Прибирання index.stash.<pid>, мертвий PID ESRCH, mtime >1 год підключене до чинного service-host cycle. Конфіг уже внесено in-place реєстратором: точні доповнення evidence/fdud-1-37/entries.json у raf-hotfix, profile node, group fix-develop-unit-debt-2026-11-17/raf-stash-index-cleanup, file test/production-service-ports.test.ts. Потрібен ваш коміт спільного conf і документів: кореневий git add відмовив .git/index.lock Read-only file system (не зайнятість). Точний власний tasks.patch та повні докази лежать у raf-hotfix/evidence/fdud-1-37; оригінали доказів також openspec/changes/fix-develop-unit-debt-2026-11-17/evidence/fdud-1-37. Код і копії доказів комічу довіреним портом, активація лишається main.'",
+  "chunks": [
+    {
+      "chunk_id": "714ee6",
+      "wall_time_seconds": 0.232605047,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"57b66b8f-1a47-4495-8992-7c09b7ed9bfa\"}\n"
+    }
+  ],
+  "exit_code": 0,
+  "rootGitError": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system"
+}

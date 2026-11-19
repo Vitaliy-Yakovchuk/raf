@@ -52,6 +52,12 @@ test('interactive argv preserves literal task text and explicit configured effor
     if (runner === 'agy') assert.equal(result.args[result.args.indexOf('--prompt-interactive') + 1], prompt);
   }
 });
+test('Codex applies the raf context settings even on hosts without user config', () => {
+  const { args } = buildRunnerInvocation(settings('codex'), { model: 'synthetic-model', effort: 'medium' });
+  const overrides = args.filter((_, index) => args[index - 1] === '-c');
+  assert.ok(overrides.includes('model_auto_compact_token_limit=120000'));
+  assert.ok(overrides.includes('tool_output_token_limit=4000'));
+});
 test('session identifiers are explicit argv only where supported', () => {
   const result = buildRunnerInvocation(settings('grok'), { model: 'grok-4.7', effort: 'high', sessionId: '11111111-1111-4111-8111-111111111111' });
   assert.equal(result.args[result.args.indexOf('--session-id') + 1], '11111111-1111-4111-8111-111111111111');

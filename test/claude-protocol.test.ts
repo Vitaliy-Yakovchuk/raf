@@ -207,6 +207,26 @@ test('[claude-protocol] workspace trust confirmation keys come from protocol nav
   assert.equal(observeRunnerScreen(codex, { text: codexTrust, version: codex.version, requestedCommand: null }).state, 'workspace_trust_required');
 });
 
+test('[claude-protocol] Claude Code 2.1.328 recognizes the screen reader prompt with a short permission footer', () => {
+  const claude = protocol('claude');
+  const screen = `[Screen Reader Mode: on via flag]
+Claude Code v2.1.328
+Opus 5.5 with medium effort · Claude Ultra
+[redacted-brief]
+don't ask on
+effort: medium · [redacted-path]
+$`;
+  const observe = (text: string) => observeRunnerScreen(claude, { text, version: '2.1.328', requestedCommand: null }).state;
+  assert.equal(observe(screen.replace(/\n\$$/, '')), 'unknown_screen');
+  assert.equal(observe(screen.replace(/^.*\n/, '')), 'unknown_screen');
+  assert.equal(observe(screen.replace(/^Claude Code v2\.1\.328\n/m, '')), 'unknown_screen');
+  assert.equal(observe(screen.replace("don't ask on", "log: don't ask on")), 'unknown_screen');
+  assert.equal(observe(screen.replace('[redacted-brief]', 'Permission Required:')), 'permission_required');
+  assert.equal(observe(screen.replace('[redacted-brief]', 'Yes, I trust this folder')), 'workspace_trust_required');
+  assert.equal(observe(screen), 'ready');
+  assert.equal(readNativeComposer(claude, screen)?.input, '');
+});
+
 const liveHeader = `[Screen Reader Mode: on via flag]
 Claude Code v2.1.308
 Sonnet 5.5 with low effort · Claude Max

@@ -96,8 +96,18 @@ export function observeRunnerScreen(settings: ProtocolSettings, input: { text: s
   });
   if (navigation >= 0) return result('known_navigation', navigation);
   if (settings.markers.ready?.some(marker => input.text.includes(marker))) return result('ready');
+  if (isClaudeShortFooterReady(settings, lines)) return result('ready');
   return result('unknown_screen');
 }
+
+function isClaudeShortFooterReady(settings: ProtocolSettings, lines: string[]): boolean {
+  if (settings.runner !== 'claude' || !settings.native?.startup?.includes(lines[0])) return false;
+  if (!/^Claude Code v\d+\.\d+\.\d+$/.test(lines[1])) return false;
+  const [mode, effort, prompt] = lines.slice(-3);
+  if (mode !== "don't ask on" || !effort?.startsWith('effort: ')) return false;
+  return readNativeComposer(settings, prompt) !== null;
+}
+
 export function nextRunnerAction(settings: ProtocolSettings, observation: ScreenObservation, options: { trustWorkspace?: boolean } = {}): ProtocolAction {
   if (observation.state === 'starting') return { kind: 'wait' };
   if (observation.state === 'workspace_trust_required' && options.trustWorkspace) {

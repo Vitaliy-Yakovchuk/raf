@@ -14,6 +14,7 @@ import { configuration as codexConfiguration, derivedLaunch, eventually, fixture
 
 type Runner = 'codex' | 'claude';
 type Placement = 'registered' | 'unregistered' | 'outside-symlink' | 'subdirectory';
+type TrustFlow = 'single' | 'delayed' | 'added-directory';
 
 const conf = JSON.parse(await readFile(new URL('../../conf/raf.json', import.meta.url), 'utf8'));
 const z12Timeout = JSON.parse(await readFile(new URL('../../conf/flow.json', import.meta.url), 'utf8')).unitTests.timeoutMs;
@@ -34,12 +35,12 @@ const configuration: RuntimeConfiguration = {
 const selections = { codex: { runner: 'codex' as const, model: 'gpt-6.1-sol', effort: 'high' }, claude: { runner: 'claude' as const, model: 'claude-opus', effort: 'high' } };
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-const stub = (runner: Runner, settings: ProtocolSettings, paths: { pid: string; input: string; accepted: string }, delayedTrust: boolean, sandboxExecutable: string | null) => String.raw`#!${process.execPath}
+const stub = (runner: Runner, settings: ProtocolSettings, paths: { pid: string; input: string; accepted: string }, trustFlow: TrustFlow, sandboxExecutable: string | null) => String.raw`#!${process.execPath}
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 const runner = ${JSON.stringify(runner)};
-const delayedTrust = ${JSON.stringify(delayedTrust)};
+const trustFlow = ${JSON.stringify(trustFlow)};
 if (process.argv.includes('--version')) { console.log(runner === 'claude' ? ${JSON.stringify(`${settings.version} (Claude Code)`)} : ${JSON.stringify(`codex-cli ${settings.version}`)}); process.exit(0); }
 const argv = process.argv.slice(2);
 let commandIndex = 0;
@@ -68,9 +69,10 @@ let status = false;
 const ready = (input = '') => runner === 'claude'
   ? render(claudeHeader + '\n' + claudeFooter + '\n$' + (input ? '\u00a0' + input : ''))
   : render(codexHeader + (status ? '\nSession: ' + nativeId : '') + '\n› ' + (input || 'Ask Codex to do anything') + '\n' + codexFooter);
-const trustScreen = runner === 'claude'
+let trustScreen = runner === 'claude'
   ? '[Screen Reader Mode: on via flag]\nPermission Required: Accessing workspace:\n' + process.cwd() + '\nQuick safety check: Is this a project you created or one you trust?\ny. Yes, I trust this folder\nn. No, exit\nEnter y/n:\nEnter to confirm · Esc to cancel'
   : '  Folder access\n  ' + process.cwd() + '\n  Trust this folder? Codex can read, edit, and run files here, subject to your permission settings.\n› 1. Trust and continue\n  2. Quit\n  enter continue · esc quit';
+const addedDirectoryScreen = '[Screen Reader Mode: on via flag]\nAdding a new directory:\n' + process.cwd() + '-added\nQuick safety check: Is this a directory you created or one you trust?\ny. Yes, add it\nn. No\nEnter y/n:\nEnter to confirm · Esc to cancel';
 let trusting = true;
 let answer = '';
 render(trustScreen);
@@ -88,7 +90,14 @@ process.stdin.on('data', data => {
       if (runner === 'claude' && key !== '\r') { answer += key; continue; }
       if (key !== '\r') process.exit(93);
       if (runner === 'claude' && answer !== 'y') process.exit(94);
-      if (delayedTrust) {
+      if (trustFlow === 'added-directory') {
+        answer = '';
+        if (trustScreen === addedDirectoryScreen) { trusting = false; ready(); continue; }
+        trustScreen = addedDirectoryScreen;
+        render(trustScreen);
+        continue;
+      }
+      if (trustFlow === 'delayed') {
         answer = '';
         render(trustScreen);
         setTimeout(() => { trusting = false; ready(); }, ${settings.timeouts.transitionMs * 2});
@@ -134,7 +143,7 @@ process.stdin.on('data', data => {
 setTimeout(() => process.exit(91), 20000);
 `;
 
-async function trustFixture(t: TestContext, runner: Runner, placement: Placement, delayedTrust = false, rootTask?: 'spec' | 'design' | 'test-scaffold') {
+async function trustFixture(t: TestContext, runner: Runner, placement: Placement, trustFlow: TrustFlow = 'single', rootTask?: 'spec' | 'design' | 'test-scaffold') {
   const f = await fixture(t, { productionQa: true, externalHome: rootTask !== undefined, tasks: rootTask ? 2 : 1 });
   const parameters = rootTask ? { ...f.params, type: rootTask, phase: rootTask, project: 'orchestrator' } : f.params;
   if (rootTask) {
@@ -191,7 +200,7 @@ async function trustFixture(t: TestContext, runner: Runner, placement: Placement
     sandboxExecutable = lookup.stdout.trim();
     assert.ok(sandboxExecutable.startsWith('/') && !sandboxExecutable.startsWith(f.binRoot + '/'));
   }
-  await writeFile(executable, stub(runner, settings, paths, delayedTrust, sandboxExecutable), { mode: 0o700 });
+  await writeFile(executable, stub(runner, settings, paths, trustFlow, sandboxExecutable), { mode: 0o700 });
   await chmod(executable, 0o700);
   const runId = `trust-${runner}-${placement}${rootTask ? `-${rootTask}` : ''}`;
   const address = f.params.id;
@@ -305,7 +314,7 @@ test('[workspace-trust] protected slot Git directory needs no descendant lock mo
 for (const runner of ['codex', 'claude'] as const) {
   for (const type of ['spec', 'design'] as const) {
     test(`[workspace-trust] Z.12 ${runner}/${type}: verified Orchestrator main root is trusted once without expanding write scope`, { timeout: z12Timeout }, async t => {
-      const f = await trustFixture(t, runner, 'registered', false, type);
+      const f = await trustFixture(t, runner, 'registered', 'single', type);
       assert.equal(f.task.branch, 'main');
       assert.equal(f.task.workspaceWritable, false);
       assert.equal(f.derived.activity.cwd, f.root);
@@ -331,7 +340,7 @@ for (const runner of ['codex', 'claude'] as const) {
     });
 
     test(`[workspace-trust] Z.12 ${runner}/${type}: delayed root prompt receives only one navigation answer and launch continues`, { timeout: z12Timeout }, async t => {
-      const f = await trustFixture(t, runner, 'registered', true, type);
+      const f = await trustFixture(t, runner, 'registered', 'delayed', type);
       await f.launch();
       const navigation = f.settings.navigation.find(row => row.state === 'workspace_trust_required');
       assert.ok(navigation);
@@ -343,7 +352,7 @@ for (const runner of ['codex', 'claude'] as const) {
 
     for (const placement of ['unregistered', 'subdirectory', 'outside-symlink'] as const) {
       test(`[workspace-trust] Z.12 ${runner}/${type}: root exception rejects ${placement} without answering`, { timeout: z12Timeout }, async t => {
-        const f = await trustFixture(t, runner, placement, false, type);
+        const f = await trustFixture(t, runner, placement, 'single', type);
         await assert.rejects(f.launch(), /RUNNER_WORKSPACE_UNTRUSTED/);
         assert.deepEqual(await f.inputs(), []);
         assert.equal(await readFile(f.paths.accepted, 'utf8').catch(() => null), null);
@@ -353,7 +362,7 @@ for (const runner of ['codex', 'claude'] as const) {
 
     for (const defect of ['changed-branch', 'detached-head', 'missing-navigation', 'unregistered-root'] as const) {
       test(`[workspace-trust] Z.12 ${runner}/${type}: ${defect} at worker readiness cannot reuse an earlier trust decision`, { timeout: z12Timeout }, async t => {
-        const f = await trustFixture(t, runner, 'registered', false, type);
+        const f = await trustFixture(t, runner, 'registered', 'single', type);
         if (defect === 'changed-branch' || defect === 'detached-head') {
           const args = defect === 'changed-branch' ? ['symbolic-ref', 'HEAD', 'refs/heads/other'] : ['checkout', '-q', '--detach'];
           const changed = spawnSync('git', ['-C', f.root, ...args], { encoding: 'utf8' });
@@ -380,7 +389,7 @@ for (const runner of ['codex', 'claude'] as const) {
 }
 
 test('[workspace-trust] branchless Orchestrator test-scaffold starts after Codex trust confirmation', { timeout: z12Timeout }, async t => {
-  const f = await trustFixture(t, 'codex', 'registered', false, 'test-scaffold');
+  const f = await trustFixture(t, 'codex', 'registered', 'single', 'test-scaffold');
   assert.equal(f.derived.activity.cwd, f.root);
   const started = await f.launch();
   const accepted = JSON.parse(await readFile(f.paths.accepted, 'utf8'));
@@ -411,7 +420,7 @@ for (const runner of ['codex', 'claude'] as const) {
   });
 
   test(`[workspace-trust] ${runner}: trust prompt delayed beyond transition warning — launch continues without a second answer`, async t => {
-    const f = await trustFixture(t, runner, 'registered', true);
+    const f = await trustFixture(t, runner, 'registered', 'delayed');
     await f.launch();
     const navigation = f.settings.navigation.find(item => item.state === 'workspace_trust_required');
     assert.ok(navigation);
@@ -439,3 +448,16 @@ for (const runner of ['codex', 'claude'] as const) {
     });
   }
 }
+
+test('[workspace-trust] claude: a new trust screen for the next --add-dir directory gets its own navigation answer', async t => {
+  const f = await trustFixture(t, 'claude', 'registered', 'added-directory');
+  await f.launch();
+  const navigation = f.settings.navigation.find(item => item.state === 'workspace_trust_required');
+  assert.ok(navigation);
+  const keys = navigation.keys.map(key => key === 'Enter' ? '\r' : key).join('');
+  const answered = (await f.inputs()).filter(row => row.trusting).map(row => row.data).join('');
+  assert.equal(answered, keys + keys, 'each distinct trust screen is answered exactly once');
+  assert.equal(JSON.parse(await readFile(f.paths.accepted, 'utf8')).brief, f.request.brief);
+  assert.equal(f.session()?.state, 'running');
+  await f.configsUnchanged();
+});

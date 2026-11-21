@@ -199,7 +199,10 @@ test('[claude-protocol] a screen made only of native startup lines is the starti
 
 test('[claude-protocol] workspace trust confirmation keys come from protocol navigation for the exact prompt option', () => {
   const claude = protocol('claude');
-  assert.deepEqual(claude.navigation.filter(item => item.state === 'workspace_trust_required'), [{ state: 'workspace_trust_required', match: 'y. Yes, I trust this folder', keys: ['y', 'Enter'] }]);
+  assert.deepEqual(claude.navigation.filter(item => item.state === 'workspace_trust_required'), [
+    { state: 'workspace_trust_required', match: 'y. Yes, I trust this folder', keys: ['y', 'Enter'] },
+    { state: 'workspace_trust_required', match: 'y. Yes, add it', keys: ['y', 'Enter'] },
+  ]);
   assert.ok(claudeTrust.includes('y. Yes, I trust this folder'));
   const codex = protocol('codex');
   assert.deepEqual(codex.navigation.filter(item => item.state === 'workspace_trust_required'), [{ state: 'workspace_trust_required', match: '› 1. Trust and continue', keys: ['Enter'] }]);

@@ -65,7 +65,7 @@ export interface AssignmentVerification { readonly ok: boolean; readonly issues:
 export function assignmentCompletionForPhase(snapshot: AssignmentSnapshot, phase?: string): AssignmentSnapshot {
   const changes = snapshot.changes.map(change => ({ ...change, items: change.items.filter(item => {
     const phases = item.description.match(/^\[([^\]]+)\]/u)?.[1].split('→').map(value => value.trim());
-    return !phases || phases.length < 2 || phases.at(-1) === phase;
+    return !phases || phases.at(-1) === phase;
   }) })).filter(change => change.items.length);
   return changes.every((change, index) => change.items.length === snapshot.changes[index]?.items.length) && changes.length === snapshot.changes.length
     ? snapshot : { ...snapshot, changes };

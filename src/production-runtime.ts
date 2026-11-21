@@ -1912,12 +1912,13 @@ export async function runProductionWorker(
     const target = `=${request.tmuxSession}:0.0`;
     const composerInput = (text: string) => readNativeComposer(settings, text)?.input;
     let trustAnsweredAt: number | undefined;
+    let trustAnsweredScreen = '';
     let trustWarned = false;
     const untrusted = async (): Promise<never> => {
       return runnerWorkspaceUntrusted(request, settings.runner, trustAnsweredAt !== undefined);
     };
     const answerTrust = async (): Promise<void> => {
-      if (trustAnsweredAt !== undefined) {
+      if (trustAnsweredAt !== undefined && screen === trustAnsweredScreen) {
         if (!trustWarned && Date.now() - trustAnsweredAt >= settings.timeouts.transitionMs) { trustWarned = true; process.stderr.write(`${request.runId}: Warning: workspace trust prompt still shown ${Date.now() - trustAnsweredAt} ms after the answer; waiting\n`); }
         return;
       }
@@ -1928,6 +1929,8 @@ export async function runProductionWorker(
       const action = nextRunnerAction(settings, observation, { trustWorkspace: true });
       if (observation.state !== 'workspace_trust_required' || action.kind !== 'keys') await untrusted();
       trustAnsweredAt = Date.now();
+      trustAnsweredScreen = screen;
+      trustWarned = false;
       if (route?.hotfix) await fs.writeFile(join(dirname(session.launchContext!.reportPath), 'trust.json'), JSON.stringify({ cwd: request.cwd, runId: request.runId, screen, keys: (action as { keys: string[] }).keys, answeredAt: trustAnsweredAt }), { mode: 0o600 });
       await sendKeys((action as { keys: string[] }).keys);
     };

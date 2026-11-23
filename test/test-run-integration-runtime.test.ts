@@ -101,11 +101,58 @@ test('integration runtime: a narrowed selection preserves IDs still configured i
   const { h, knownRed, unexecuted, excluded } = staleHarness(t);
   h.config.projects.raf.groups[group].files.push(excluded);
   const result = await runTestRun({ ...request, files: [file] }, h.config, policy, h.context, h.ports);
-  assert.equal(result.outcome, 'assertions-failed');
-  assert.deepEqual(result.knownRed, [knownRed[1]]);
-  assert.deepEqual(result.unexecuted, [unexecuted[1]]);
+  assert.equal(result.outcome, 'passed');
+  assert.deepEqual(result.knownRed, []);
+  assert.deepEqual(result.unexecuted, []);
+  const saved = h.state.get(groupKey(h))!;
+  assert.deepEqual(saved.knownRed, [knownRed[1]]);
+  assert.deepEqual(saved.unexecuted, [unexecuted[1]]);
   assert.deepEqual(result.removed, [knownRed[0], knownRed[2], unexecuted[0], unexecuted[2]]);
 });
+
+for (const outcome of ['passed', 'assertions-failed', 'missing-complete', 'cleanup'] as const) {
+  test(`integration runtime: explicit file selection with unrelated pending and unknown tests: ${outcome}`, async () => {
+    const h = harness();
+    const otherFile = 'test/other-integration.test.ts';
+    const pending = { file: otherFile, name: 'not executed' };
+    const unknown = { file: otherFile, name: 'unknown result' };
+    h.config.projects.raf.profiles.integration.integrationFiles!.push(otherFile);
+    h.config.projects.raf.groups[group].files.push(otherFile);
+    h.environment.files[otherFile] = { kind: 'file', realpath: `${h.context.workspace}/${otherFile}`, unit: false, testKind: 'integration' };
+    h.state.seed(fixtureGroup({ key: groupKey(h), testKind: 'integration', profileId: 'integration', unexecuted: [pending], unknown: [unknown] }));
+    if (outcome === 'assertions-failed') {
+      h.events = [{ kind: 'assertion-failed', test: id }, { kind: 'complete', expected: [id] }];
+      h.exit.exitCode = 1;
+    }
+    if (outcome === 'missing-complete') h.events = [{ kind: 'passed', test: id }];
+    if (outcome === 'cleanup') h.cleanupResult = { complete: false, remainingPids: [103] };
+    const result = await runTestRun({ ...request, files: [file] }, h.config, policy, h.context, h.ports);
+    assert.deepEqual(result.selection.files, [file]);
+    assert.deepEqual(result.unexecuted, []);
+    assert.deepEqual(result.unknown, []);
+    const saved = h.state.get(groupKey(h))!;
+    assert.deepEqual(saved.unexecuted, [pending]);
+    assert.deepEqual(saved.unknown, [unknown]);
+    if (outcome === 'passed') {
+      assert.equal(result.exitCode, 0);
+      assert.equal(result.outcome, 'passed');
+      assert.deepEqual(result.passed, [id]);
+      assert.deepEqual(result.failureKinds, []);
+      assert.deepEqual(result.diagnostics, []);
+      assert.equal(result.groupState, 'complete');
+      assert.equal(result.nextAction, 'complete');
+      await acknowledgeTestRunDelivery(result, h.ports.state);
+      h.events = [{ kind: 'passed', test: pending }, { kind: 'complete', expected: [pending, unknown] }];
+      const remainder = await runTestRun({ ...request, files: [otherFile] }, h.config, policy, h.context, h.ports);
+      assert.equal(remainder.outcome, 'setup-failed');
+      assert.ok(remainder.unexecuted.some(test => test.name === unknown.name));
+    } else {
+      assert.notEqual(result.outcome, 'passed');
+      assert.equal(result.groupState, 'incomplete');
+      if (outcome === 'assertions-failed') assert.deepEqual(result.knownRed, [id]);
+    }
+  });
+}
 
 for (const incomplete of ['missing-complete', 'protocol-error', 'cleanup'] as const) {
   test(`integration runtime: ${incomplete} preserves stale IDs without authoritative collection`, async t => {

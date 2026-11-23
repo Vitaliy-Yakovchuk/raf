@@ -744,6 +744,12 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
         group.knownRed = canonicalKnownRed; group.unexecuted = canonicalUnexecuted; group.unknown = canonicalUnknown;
         result.knownRed = classified.knownRed; result.unexecuted = classified.unexecuted;
       } else group.unexecuted = result.unexecuted;
+      if (result.testKind === 'integration' && request.files?.length) {
+        const selected = (id: TestId) => plan.selection.files.includes(id.file);
+        result.knownRed = group.knownRed.filter(selected);
+        result.unexecuted = group.unexecuted.filter(selected);
+        result.unknown = (group.unknown ?? []).filter(selected);
+      }
       if (result.timedOut && quality?.request.mode !== 'mutant') group.timeoutCount++;
       result.timeoutCount = group.timeoutCount;
       result.groupState = !result.cleanup.complete ? 'reconcile' : groupState(group, policy);

@@ -1,0 +1,19 @@
+{
+  "profiles": {
+    "node": {
+      "unitFiles": [
+        "test/main-slot-machine-local.test.ts"
+      ]
+    }
+  },
+  "groups": {
+    "fix-raf-main-slot-machine-local/unit": {
+      "profileId": "node",
+      "files": [
+        "test/main-slot-machine-local.test.ts",
+        "test/main-symlink-release.test.ts",
+        "test/main-symlink-storage-z461.test.ts"
+      ]
+    }
+  }
+}

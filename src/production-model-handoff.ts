@@ -77,7 +77,9 @@ export async function runProductionModelHandoffs(input: {
         },
         readRouting: async () => ({ catalog: configuration.models, snapshot: await api.routingSnapshot() }),
         launchNew: async handoff => {
-          const launched = await runtime!.launchHandoff({ ...parameters, features: handoff.assignment.changes.map(change => change.id), tasks: handoff.assignment.changes.flatMap(change => change.items.map(item => `${change.id}:${item.id}`)) }, handoff) as { runId?: string };
+          const tasks = handoff.assignment.changes.flatMap(change => change.items.map(item => `${change.id}:${item.id}`));
+          const features = handoff.runnerTransition ? parameters.features : handoff.assignment.changes.map(change => change.id);
+          const launched = await runtime!.launchHandoff({ ...parameters, features, tasks }, handoff) as { runId?: string };
           const row = launched.runId ? store.sessionRepository.transaction(tx => tx.getSession(launched.runId!), 'read') : undefined;
           return row ? { status: 'started', session: row } : { status: 'blocked', reason: 'New agent-run did not confirm a durable session' };
         },

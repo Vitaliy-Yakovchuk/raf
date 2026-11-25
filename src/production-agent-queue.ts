@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { RuntimeServices, RuntimeContext, RuntimeReservationInput, RuntimeConfiguration } from './app-runtime.ts';
 import { createAgentQueueState, type StoredAgentQueueEntry } from './agent-queue-state.ts';
 import { closeSessionInTransaction } from './session-state.ts';
+import { handoffPolicy } from './model-routing-handoff.ts';
 import { reconcileAgentQueue, type AgentQueueRecord, type AgentRunQueuePorts } from './agent-run-queue.ts';
 import type { StateStore } from './state-store.ts';
 import type { SessionRecord, ProcessIdentity, ProcessObservation } from './session-state.ts';
@@ -131,7 +132,7 @@ export async function createProductionAgentQueue(input: RuntimeReservationInput,
         }
         const { readConfiguration } = await import('./production-entry.ts');
         const catalog = readConfiguration(context.orchestratorRoot, dependencies.configuration.catalog).models;
-        const policy = input.handoff ? { ...catalog, models: catalog.models.filter(model => model.id !== input.handoff!.causeModel) } : catalog;
+        const policy = input.handoff ? handoffPolicy(catalog, input.handoff) : catalog;
         const selection = api.selectModel(policy, await api.routingSnapshot(), {
           role: input.activity.type, complexity: input.taskContext!.parameters.complexity, ...(input.handoff ? { previousModel: input.handoff.causeModel } : {}) });
         if (selection.status !== 'selected' || !isDeepStrictEqual({ runner: selection.runner, model: selection.model, effort: selection.effort },

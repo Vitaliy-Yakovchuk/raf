@@ -14,7 +14,7 @@ import type { StateStore } from './state-store.ts';
 import type { SessionActivity, SessionRecord, ProcessIdentity } from './session-state.ts';
 import type { AssignmentSnapshot, AssignmentRequest, AssignmentValidation, AssignmentBriefContext } from './assignment.ts';
 import type { WorkspaceRouteRequest, WorkspaceRouteResult } from './workspace-routing.ts';
-import type { ModelHandoffLaunch } from './model-routing-handoff.ts';
+import { handoffPolicy, type ModelHandoffLaunch } from './model-routing-handoff.ts';
 import type { ModelCatalog, ModelRequest, ModelSelection, ModelAvailability, RoutingSnapshot } from './model-routing.ts';
 import type { AdapterStartRequest, AdapterSession, ReportWrapper } from './agent-adapters.ts';
 import type { DeliveryReceipt, CloseResult, MainAttachment, MessageRequest } from './agent-control.ts';
@@ -271,7 +271,7 @@ export function createAppRuntime(context: RuntimeContext, dependencies: AppRunti
       const commitOwnWork = task.workspaceWritable || gitBoundaries.length > 0;
       preparedStage('write-boundaries-end');
       const writeBoundaries = [...workspaceBoundaries, ...gitBoundaries.filter(path => !workspaceBoundaries.includes(path))];
-      const policy = handoff ? { ...loaded.models, models: loaded.models.models.filter(model => model.id !== handoff.causeModel) } : loaded.models;
+      const policy = handoff ? handoffPolicy(loaded.models, handoff) : loaded.models;
       const modelRequest = { complexity: params.complexity, role: params.type, ...(handoff ? { previousModel: handoff.causeModel } : {}) };
       const selection = api.selectModel(policy, await snapshot({ catalog: policy, request: modelRequest }), modelRequest);
       preparedStage('selection-end');
@@ -301,7 +301,7 @@ export function createAppRuntime(context: RuntimeContext, dependencies: AppRunti
           ...(commitOwnWork && !hotfix ? { commitOwnWork: true, commitPaths: workspaceBoundaries, workspaceWritable: task.workspaceWritable } : {}),
           rafCommand: rafCommandFor(), ...(rafSubcommandsFor(params.type) ? { rafSubcommands: rafSubcommandsFor(params.type)! } : {}) });
         if (hotfix) brief += `\nHotfix raf: постійне спільне дерево ${route.cwd}, гілка hotfix, спільний індекс і HEAD; main включений до baseCommit ${route.hotfix?.baseCommit}. Кожен виконавець комітить лише власні явні шляхи; спільні файли та staged hunks узгоджуй через agent message за projects/orchestrator/parallel-development. Чужий index.lock очікуй, не видаляй. Коміт не активує main; push і активацію виконує лише main за окремими повноваженнями. Код hotfix запускай лише з ізольованим QA HOME. Коміт коду виконай довіреним портом: node ${join(context.tmpRoot, launch.runId, 'hotfix-commit.mjs')} --message <повідомлення> <власні відносні шляхи>. Cleanup прибирає лише власний запуск, спільне raf-hotfix зберігається.\n`;
-        if (handoff) brief += `\nПопередній runId: ${handoff.predecessorRunId}. Це новий запуск незавершених пунктів без resume. Причина: ${JSON.stringify(handoff.cause)}\nДокази попередньої спроби:\n${handoff.evidence.join('\n')}\n`;
+        if (handoff && !handoff.runnerTransition) brief += `\nПопередній runId: ${handoff.predecessorRunId}. Це новий запуск незавершених пунктів без resume. Причина: ${JSON.stringify(handoff.cause)}\nДокази попередньої спроби:\n${handoff.evidence.join('\n')}\n`;
         recordLaunchStage(launch, 'brief-end');
         stage = 'reservation';
         recordLaunchStage(launch, 'admission-start');

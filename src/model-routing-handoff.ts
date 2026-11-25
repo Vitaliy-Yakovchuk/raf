@@ -1,8 +1,8 @@
 import type { AdapterObservation } from './agent-adapters.ts';
 import type { AssignmentSnapshot } from './assignment.ts';
 import type { ModelCatalog, ModelRequest, ModelSelection, RoutingSnapshot } from './model-routing.ts';
-import { selectModel } from './model-routing.ts';
-import type { ProcessObservation, SessionRecord } from './session-state.ts';
+import { handoffCatalog, runnerTransitionTarget, selectModel } from './model-routing.ts';
+import type { ProcessObservation, RunnerTransition, SessionRecord } from './session-state.ts';
 
 export type ModelHandoffObservation = AdapterObservation & { quotaPool?: string };
 
@@ -26,6 +26,7 @@ export interface ModelHandoffLaunch {
   selection: Extract<ModelSelection, { status: 'selected' }>;
   evidence: readonly string[];
   cause: ModelHandoffObservation;
+  runnerTransition?: Omit<RunnerTransition, 'runner' | 'model'>;
 }
 
 export interface ModelHandoffPorts {
@@ -47,6 +48,19 @@ export interface ModelHandoffPorts {
 export type ModelHandoffResult =
   | { status: 'ignored' | 'waiting' | 'complete'; predecessorRunId: string; reason: string }
   | { status: 'started'; predecessorRunId: string; session: SessionRecord; reason: string };
+
+export function handoffPolicy(catalog: ModelCatalog, handoff: ModelHandoffLaunch): ModelCatalog {
+  return handoffCatalog(catalog, { causeModel: handoff.causeModel, targetRunner: handoff.runnerTransition && handoff.selection.runner });
+}
+
+const transitionCauseLength = 512;
+
+function plannedRunnerTransition(catalog: ModelCatalog, session: SessionRecord, cause: string) {
+  const trigger = session.launchContext?.modelRouting?.transitionTrigger;
+  const from = session.launchContext?.selection.runner;
+  const to = trigger && from ? runnerTransitionTarget(catalog, from) : undefined;
+  return trigger && from && to ? { trigger, from, to, cause: cause.slice(0, transitionCauseLength) } : undefined;
+}
 
 export async function handoffModelRun(request: ModelHandoffRequest, ports: ModelHandoffPorts): Promise<ModelHandoffResult> {
   const { session, signal } = request;
@@ -77,14 +91,18 @@ export async function handoffModelRun(request: ModelHandoffRequest, ports: Model
     if (!work.assignment.changes.some(change => change.items.length)) return result('complete', 'No unfinished OpenSpec items remain');
     const { catalog, snapshot } = await ports.readRouting();
     const causeModel = session.launchContext?.selection.model ?? work.request.previousModel;
-    const selection = selectModel({ ...catalog, models: catalog.models.filter(model => model.id !== causeModel) }, snapshot, { ...work.request, previousModel: causeModel });
-    if (selection.status === 'waiting') return result('waiting', `${cause}; ${selection.reason}`);
+    const transition = plannedRunnerTransition(catalog, session, cause);
+    if (!transition && session.launchContext?.modelRouting?.transitionTrigger === 'launch-failed' && signal.observation.status !== 'limited') return result('complete', `No runner transition is configured for the failed launch: ${cause}`);
+    const reason = (selected: string) => transition ? `Runner transition ${transition.from} → ${transition.to} after ${transition.trigger}: ${cause}; ${selected}` : `${cause}; ${selected}`;
+    const selection = selectModel(handoffCatalog(catalog, { causeModel, targetRunner: transition?.to }), snapshot, { ...work.request, previousModel: causeModel });
+    if (selection.status === 'waiting') return result('waiting', reason(selection.reason));
     const latest = await ports.currentSession(session.addressId);
     if (!latest || latest.runId !== session.runId) return result('waiting', 'Address ownership changed before launch');
-    const launched = await ports.launchNew({ predecessorRunId: session.runId, causeModel, assignment: work.assignment, selection, evidence: work.evidence, cause: signal.observation });
+    const launched = await ports.launchNew({ predecessorRunId: session.runId, causeModel, assignment: work.assignment, selection, evidence: work.evidence, cause: signal.observation,
+      ...(transition ? { runnerTransition: { trigger: transition.trigger, from: transition.from, cause: transition.cause } } : {}) });
     if (launched.status === 'blocked') return result('waiting', launched.reason);
     if (launched.session.runId === session.runId || launched.session.launchContext?.reportPath === session.launchContext?.reportPath && session.launchContext?.reportPath !== undefined) return result('waiting', 'Successor must have a new runId and report path');
-    return { status: 'started', predecessorRunId: session.runId, session: launched.session, reason: `${cause}; ${selection.reason}` };
+    return { status: 'started', predecessorRunId: session.runId, session: launched.session, reason: reason(selection.reason) };
   } catch (error) {
     return result('waiting', `${cause}; ${error instanceof Error ? error.message : String(error)}`);
   }

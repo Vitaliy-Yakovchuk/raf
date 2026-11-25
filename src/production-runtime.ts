@@ -78,7 +78,7 @@ import { parseRunnerLimitScreen, runnerLimitDismissKeys, validateQuotaProtocol, 
 import type { RunnerId } from './runner-protocols.ts';
 import { NO_REPORT_REASON, NOTIFY_TARGET_INVALID, runnerResultAnswer } from './launcher-notice.ts';
 import { settleCommandState, settleResultNotices, resultNoticeViews, retainedFinishedSession, dismissInactiveRecipientNotices, pruneArchivedGroupsAfterWorkerSession, closeArchivedBugsAfterWorkerSession } from './reminder-cli.ts';
-import { readPendingAgentReport, validAgentReport, rejectPendingAgentReport, type AgentReport, type AgentReportRequest } from './agent-report.ts';
+import { readPendingAgentReport, refusedWithoutResult, validAgentReport, rejectPendingAgentReport, type AgentReport, type AgentReportRequest } from './agent-report.ts';
 import { prepareReportedTaskCheckboxes, type TaskCheckboxOperation } from './task-checkbox-report.ts';
 import { finalizeStartupContextRun, reserveStartupContextReview, cleanupStartupContextCompleted } from './startup-context-lifecycle.ts';
 import { startupContextRuntimeFiles, startupContextAcceptedReport } from './startup-context-runtime.ts';
@@ -742,7 +742,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
       diagnostic: (reason, snapshot) => reportDiagnostic(session.runId, reason, snapshot),
     };
     const accept = async (result: import('./agent-report.ts').AgentReportResult) => {
-      const value: WorkResult = { status: result.status, response: result.report!.answer, proof: { runId: session.runId, at: result.at, context: result.report?.context, ...(session.launchContext!.reportedCommits ? { commits: result.report?.commits } : {}), checkboxCommits: result.checkboxCommits } };
+      const value: WorkResult = { status: result.status, response: result.report!.answer, proof: { runId: session.runId, at: result.at, context: result.report?.context, ...(session.launchContext!.reportedCommits ? { commits: result.report?.commits } : {}), checkboxCommits: result.checkboxCommits }, ...(refusedWithoutResult(result.report!) ? { refused: true as const } : {}) };
       verified.set(value, session.runId);
       const accepted = state.acceptWorkResult(session.runId, value, { pending: [{ id: `${session.runId}:${result.event}`, runId: session.runId, event: result.event, payload: { kind: result.event, id: session.addressId } }], domain: [], reportAccepted: true });
       if (!accepted && !current(session.runId)?.result) throw new Error('Result could not be durably accepted for the running session');
@@ -1496,6 +1496,7 @@ export async function createProductionServices(
             const review = reserveStartupContextReview({ runId: input.runId, phase: 'context-review', brief: '', assignment: input.assignment }, { database: store.startupContextDatabase });
             if (review) tx.putSession({ ...result.session, launchContext: { ...result.session.launchContext!, contextReview: review } });
           }
+          if (input.handoff?.runnerTransition) tx.putSession({ ...tx.getSession(input.runId)!, runnerTransition: { ...input.handoff.runnerTransition, runner: input.selection.runner, model: input.selection.model } });
           const launcher = caller ? tx.getSession(caller) : undefined;
           const launchedBy = input.queueClaim ? input.queueClaim.record.launcher ?? undefined : input.handoff
             ? predecessor?.launchedBy : launcher?.state === 'running'
@@ -2240,7 +2241,7 @@ export async function runProductionWorker(
             const output = captured?.text || screen;
             return redactDeliveryText(settings, { screen: output, brief: request.brief, phase: deliveryPhase, retried: deliveryRetried });
           });
-          const value: WorkResult = { status: result.status, response, proof: { runId: request.runId, at: result.at, context: result.report?.context, ...(session!.launchContext?.reportedCommits ? { commits: result.report?.commits } : {}), checkboxCommits } };
+          const value: WorkResult = { status: result.status, response, proof: { runId: request.runId, at: result.at, context: result.report?.context, ...(session!.launchContext?.reportedCommits ? { commits: result.report?.commits } : {}), checkboxCommits }, ...(result.report && refusedWithoutResult(result.report) ? { refused: true as const } : {}) };
           tools.verified.set(value, request.runId);
           const accepted = tools.state.acceptWorkResult(request.runId, value, { pending: [{ id: `${request.runId}:${result.event}`, runId: request.runId, event: result.event, payload: { kind: result.event, id: request.address } }], domain: [], reportAccepted: !!result.report });
           if (!accepted && !tools.current(request.runId)?.result) fail('REPORT_UNVERIFIED', 'Result could not be durably accepted for the running session');
@@ -2266,11 +2267,11 @@ export async function runProductionWorker(
           await tools.finalize(current, current.activity ? [{ kind: 'ended', session: current, project: current.activity.project }] : []);
           if ((await adapter.inspect(adapterSession)).status === 'exited') await adapter.stop(adapterSession);
         },
-        failed: async (_runId, reason, recoverable) => {
+        failed: async (_runId, reason, recoverable, beforeSession) => {
           await retryStateOperation(() => recordLaunchFailure(store, request.runId, reason), settings.timeouts);
           store.sessionRepository.transaction(tx => {
             const row = tx.getSession(request.runId);
-            if (row?.launchContext?.modelRouting) tx.putSession({ ...row, revision: row.revision + 1, launchContext: { ...row.launchContext, modelRouting: { ...row.launchContext.modelRouting, cause: { status: 'failed', reason } } } });
+            if (row?.launchContext?.modelRouting) tx.putSession({ ...row, revision: row.revision + 1, launchContext: { ...row.launchContext, modelRouting: { ...row.launchContext.modelRouting, cause: { status: 'failed', reason }, ...(beforeSession ? { transitionTrigger: 'launch-failed' as const } : {}) } } });
           });
           if (recoverable) { process.stderr.write(`${request.runId}: recoverable launch: ${reason}\n`); return; }
           const current = tools.current(request.runId);

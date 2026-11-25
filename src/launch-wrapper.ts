@@ -53,7 +53,7 @@ export interface LaunchWrapperPorts {
     started(handshake: LaunchHandshake): Promise<void>;
     acceptReport(result: AgentReportResult): Promise<void>;
     finish(handshake: LaunchHandshake, exit: AgentReportExit): Promise<void>;
-    failed(runId: string, reason: string, recoverable: boolean): Promise<void>;
+    failed(runId: string, reason: string, recoverable: boolean, beforeSession: boolean): Promise<void>;
   };
   handshake(handshake: LaunchHandshake): Promise<void>;
 }
@@ -95,6 +95,7 @@ export async function runLaunchWrapper(request: LaunchWrapperRequest, ports: Lau
   let watcher: Awaited<ReturnType<typeof createAgentReportWatcher>> | undefined;
   let identity: ProcessIdentity | undefined;
   let attempted = false;
+  let sessionCreated = false;
   let ended = false;
   let preservedScreen: { path: string; text: string } | undefined;
   const writePreservedScreen = async () => {
@@ -135,6 +136,7 @@ export async function runLaunchWrapper(request: LaunchWrapperRequest, ports: Lau
       screenNote = await preserveLastScreen();
     }
     if (readiness.state !== 'ready') throw new Error(`Runner readiness ${readiness.state}: ${'reason' in readiness ? readiness.reason : 'runner has not become ready'}${screenNote}`);
+    sessionCreated = true;
     const ownership = await measureRafCost('runner-observation', () => ports.transport.ownership());
     if (ownership.state !== 'owned') throw new Error(`Runner ownership ${ownership.state}: ${ownership.reason}`);
     if (!['agent', 'runner-owned'].includes(ownership.processKind) || !validIdentity(ownership.identity, request) || !(ownership.identity.runnerSessionId === readiness.runnerSessionId || request.selection.runner === 'agy' && ownership.identity.nativeIdentity !== undefined && readiness.runnerSessionId === null && readiness.nativeIdentity?.state === 'pending' && readiness.nativeIdentity.id === null && !!readiness.nativeIdentity.reason?.trim())) throw new Error('Runner identity does not match the ready native session and launch');
@@ -181,7 +183,7 @@ export async function runLaunchWrapper(request: LaunchWrapperRequest, ports: Lau
           }
         } catch (cleanup) { failure = withAccompanyingFailure(failure, cleanup); }
       }
-      try { await ports.lifecycle.failed(request.runId, failure instanceof Error ? failure.message : String(failure), recoverable); }
+      try { await ports.lifecycle.failed(request.runId, failure instanceof Error ? failure.message : String(failure), recoverable, !sessionCreated); }
       catch (cleanup) { throw withAccompanyingFailure(failure, cleanup); }
       if (!recoverable) await watcher?.dispose();
       throw failure;

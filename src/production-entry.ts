@@ -49,6 +49,14 @@ function failure(code: string, reason: string, source = 'production-entry'): Err
     remediation: ['Перевірте конфігурацію та доступність потрібного компонента.'] });
 }
 
+function validRunnerTransitions(value: unknown, runners: readonly string[]): boolean {
+  if (value === undefined) return true;
+  if (!Array.isArray(value)) return false;
+  const sources = value.map(entry => entry?.from);
+  return new Set(sources).size === sources.length
+    && value.every(entry => runners.includes(entry?.from) && runners.includes(entry?.to) && entry.from !== entry.to);
+}
+
 export function readConfiguration(root: string, _catalog: CompiledCatalog): { models: ModelCatalog; commandTiming: { emaAlpha: number; sqliteOnlyMeanBudgetMs: number }; fileName: string } {
   const object = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object' && !Array.isArray(value);
   const text = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
@@ -74,6 +82,7 @@ export function readConfiguration(root: string, _catalog: CompiledCatalog): { mo
       !object(models.routing.roleModelBindings) || !Object.values(models.routing.roleModelBindings).every(strings) ||
       !Array.isArray(models.routing.runnerPreferences) || models.routing.runnerPreferences.some((entry: unknown) => !object(entry) || !text(entry.complexity) || !strings(entry.runners)) ||
       !Array.isArray(models.routing.modelTransitions) || models.routing.modelTransitions.some((entry: unknown) => !object(entry) || !text(entry.from) || !strings(entry.to)) ||
+      !validRunnerTransitions(models.routing.runnerTransitions, models.runners.map((runner: any) => runner.id)) ||
       models.models.some((model: unknown) => !object(model) || !['id', 'version', 'runner', 'effort', 'complexity'].every(key => text(model[key])) || typeof model.enabled !== 'boolean' ||
         !models.runners.some((runner: any) => runner.id === model.runner) || !models.routing.complexityOrder.includes(model.complexity) || (model.quotaPool !== undefined && !text(model.quotaPool))) ||
       new Set(models.models.map((model: any) => model.id)).size !== models.models.length) {

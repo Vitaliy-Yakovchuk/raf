@@ -35,13 +35,16 @@ export type ProcessObservation =
   | { state: 'exited'; observedAt: string; exitCode: number | null; evidence: string; finishReason?: import('./resource-usage.ts').UsageFinishReason }
   | { state: 'unknown'; observedAt: string; error: string };
 
-export type WorkResult = { status: string; response: string; proof: unknown; forcedClose?: { reason: string } };
+export type WorkResult = { status: string; response: string; proof: unknown; forcedClose?: { reason: string }; refused?: true };
 export type PendingIntent = { id: string; runId: string | null; event: string; payload: unknown };
 export type DomainEffect = { id: string; domain: string; payload: unknown };
 export type TransitionEffects = { pending: readonly PendingIntent[]; domain: readonly DomainEffect[]; reportAccepted?: boolean };
 
+export type RunnerTransitionTrigger = 'launch-failed' | 'refused';
+export type RunnerTransition = { trigger: RunnerTransitionTrigger; from: string; cause: string; runner: string; model: string };
+
 export type SessionLaunchContext = {
-  modelRouting?: { parameters: import('./app-runtime.ts').RuntimeRunParameters; cause?: import('./model-routing-handoff.ts').ModelHandoffObservation };
+  modelRouting?: { parameters: import('./app-runtime.ts').RuntimeRunParameters; cause?: import('./model-routing-handoff.ts').ModelHandoffObservation; transitionTrigger?: RunnerTransitionTrigger };
   resourceUsageContext?: import('./resource-usage.ts').UsageContext;
   agentQueue?: import('./agent-run-queue.ts').AgentQueueRecord;
   workspaceTrustDenied?: true;
@@ -62,6 +65,7 @@ export type SessionRecord = SessionNotify & {
   ownerAction?: 'paused' | 'stopped';
   successorRunId?: string;
   modelHandoff?: { activity: SessionActivity; launchContext: SessionLaunchContext; reason?: string };
+  runnerTransition?: RunnerTransition;
   runId: string;
   addressId: string;
   revision: number;
@@ -124,8 +128,17 @@ export interface SessionState {
 }
 
 export function permitsModelHandoff(session: SessionRecord): boolean {
-  const cause = session.launchContext?.modelRouting?.cause;
-  return cause?.status === 'limited' || !session.abortReason && session.state !== 'reserved';
+  const routing = session.launchContext?.modelRouting;
+  return routing?.cause?.status === 'limited' || routing?.transitionTrigger === 'launch-failed' || !session.abortReason && session.state !== 'reserved';
+}
+
+function handoffRouting(session: SessionRecord): NonNullable<SessionLaunchContext['modelRouting']> {
+  const routing = structuredClone(session.launchContext!.modelRouting!);
+  if (session.result?.refused) return { ...routing, transitionTrigger: 'refused', cause: { status: 'failed', reason: session.result.response.slice(0, 4096) } };
+  if (routing.cause) return routing;
+  return { ...routing, cause: session.observation?.state === 'exited'
+    ? { status: 'exited', exitCode: session.observation.exitCode }
+    : { status: 'failed', reason: session.abortReason ?? session.result?.response ?? 'Launch closed before readiness' } };
 }
 
 export function closeSessionInTransaction(tx: SessionTransaction, session: SessionRecord, finishedAt: string): void {
@@ -138,15 +151,12 @@ export function closeSessionInTransaction(tx: SessionTransaction, session: Sessi
     state: 'finished',
     ...(session.ownerAction ? { ownerAction: session.ownerAction } : {}),
     ...(session.successorRunId ? { successorRunId: session.successorRunId } : {}),
+    ...(session.runnerTransition ? { runnerTransition: copy(session.runnerTransition) } : {}),
     ...(session.launchedBy ? { launchedBy: copy(session.launchedBy) } : {}),
     ...(session.notify ? { notify: copy(session.notify) } : {}),
     ...(session.delegatedBy ? { delegatedBy: copy(session.delegatedBy) } : {}),
-    ...(session.activity && session.launchContext?.modelRouting && session.result?.status !== 'succeeded' && !session.result?.forcedClose && !session.ownerAction && permitsModelHandoff(session) ? {
-      modelHandoff: { activity: copy(session.activity), launchContext: { ...copy(session.launchContext), modelRouting: {
-        ...copy(session.launchContext.modelRouting), cause: session.launchContext.modelRouting.cause ?? (session.observation?.state === 'exited'
-          ? { status: 'exited', exitCode: session.observation.exitCode }
-          : { status: 'failed', reason: session.abortReason ?? session.result?.response ?? 'Launch closed before readiness' }),
-      } } },
+    ...(session.activity && session.launchContext?.modelRouting && session.result?.status !== 'succeeded' && !session.result?.forcedClose && !session.ownerAction && !session.runnerTransition && permitsModelHandoff(session) ? {
+      modelHandoff: { activity: copy(session.activity), launchContext: { ...copy(session.launchContext), modelRouting: handoffRouting(session) } },
     } : {}),
     ...(session.process ? { process: copy(session.process) } : {}),
     ...(session.launchContext?.wrapper || session.worker ? { worker: copy(session.launchContext?.wrapper ?? session.worker!) } : {}),

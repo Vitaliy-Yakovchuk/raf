@@ -17,6 +17,7 @@ export interface ModelCatalog {
     taskClassification: Record<string, string[]>;
     runnerPreferences: { complexity: string; runners: string[] }[];
     modelTransitions: { from: string; to: string[] }[];
+    runnerTransitions?: { from: string; to: string }[];
     roleModelBindings: Record<string, string[]>;
   };
 }
@@ -55,6 +56,15 @@ export type ModelSelection =
 export function classifyModelTask(catalog: ModelCatalog, task: string): string | null {
   return catalog.routing.complexityOrder.find(complexity =>
     catalog.routing.taskClassification[complexity]?.includes(task)) ?? null;
+}
+
+export function runnerTransitionTarget(catalog: ModelCatalog, runner: string): string | undefined {
+  return catalog.routing.runnerTransitions?.find(entry => entry.from === runner)?.to;
+}
+
+export function handoffCatalog(catalog: ModelCatalog, handoff: { causeModel?: string; targetRunner?: string }): ModelCatalog {
+  const allowed = (model: ModelDefinition) => handoff.targetRunner ? model.runner === handoff.targetRunner : model.id !== handoff.causeModel;
+  return { ...catalog, models: catalog.models.filter(allowed) };
 }
 
 export function selectModel(catalog: ModelCatalog, snapshot: RoutingSnapshot, request: ModelRequest): ModelSelection {

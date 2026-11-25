@@ -122,6 +122,10 @@ function agentReportIssues(value: unknown, assignment: AssignmentSnapshot, conte
   for (const change of assignment.changes) if (!changes.has(change.id)) issue('changes', `missing assigned change ${change.id} with items ${change.items.map(item => `${change.id}:${item.id}`).join(', ')}`);
   return issues;
 }
+export function refusedWithoutResult(report: AgentReport): boolean {
+  return report.status === 'failed' && !report.commits?.length
+    && report.changes.every(change => change.items.every(item => item.status !== 'succeeded'));
+}
 export function validAgentReport(value: unknown, assignment: AssignmentSnapshot, context?: ReportValidationContext): value is AgentReport {
   return agentReportIssues(value, assignment, context).length === 0;
 }

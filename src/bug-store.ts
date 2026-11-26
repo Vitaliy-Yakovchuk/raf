@@ -742,7 +742,12 @@ export function openBugStore(path: string): BugRepository {
       section.section_id, detail.key.project, detail.key.env, detail.key.source, detail.key.owner, detail.key.rawId, ...values, at, at).lastInsertRowid;
     }
     applyComments(bugPk, detail.comments ?? []);
-    applyAttachments(bugPk, detail.attachments ?? []);
+    const payload = detail.payload as { untrusted_content?: { attachments?: readonly ServerAttachment[] } } | null;
+    const nestedAttachments = payload?.untrusted_content?.attachments;
+    applyAttachments(bugPk, [
+      ...(detail.attachments ?? []),
+      ...(Array.isArray(nestedAttachments) ? nestedAttachments : []),
+    ]);
     return true;
   }
 

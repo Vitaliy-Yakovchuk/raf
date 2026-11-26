@@ -858,6 +858,7 @@ export function openBugStore(path: string): BugRepository {
       }
       const rows: Row[] = [];
       for (const row of iterateDatabaseTable(db, 'bugs', after)) {
+        if (row.presence !== 'present') continue;
         if (filter.canonicalProject !== undefined && row.canonical_project !== filter.canonicalProject ||
             filter.status !== undefined && row.status !== filter.status) continue;
         rows.push(row);

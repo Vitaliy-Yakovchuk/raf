@@ -878,7 +878,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
         if (observation.state === 'alive' && !session.result && session.process?.runner === 'codex') {
           await dismissCodexLimitModal(session.process);
         }
-        if (observation.state === 'alive' && !session.result && (session.process?.runner === 'grok' || session.process?.runner === 'agy')) {
+        if (observation.state === 'alive' && !session.result && session.process && ['grok', 'agy', 'codex'].includes(session.process.runner)) {
           const identity = session.process;
           const socket = identity.evidence.tmuxSocket;
           const pane = identity.evidence.tmuxPane;

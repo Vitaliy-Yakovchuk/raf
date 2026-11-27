@@ -36,10 +36,11 @@ const hooks = registerHooks({
       export const readMachineBootIdentity = async () => (${JSON.stringify(boot)});
       export const observeKnownProcesses = async identities => identities.map(identity => globalThis[Symbol.for('raf.runner-limit.unit')].observe(identity));
       export const observeProcessSnapshot = async () => identities => identities.map(identity => globalThis[Symbol.for('raf.runner-limit.unit')].observe(identity));
+      export const processSnapshotObserver = () => identities => identities.map(identity => globalThis[Symbol.for('raf.runner-limit.unit')].observe(identity));
     ` };
     if (url === 'limit-unit:availability') return { format: 'module', shortCircuit: true, source: `
       export * from ${JSON.stringify(availabilityUrl)};
-      export const probeRunnerAvailability = async settings => ({ available: true, path: '/unit/bin/' + settings.runner, version: settings.version, warnings: [] });
+      export const probeRunnerAvailability = async settings => ({ runner: settings.runner, available: true, path: '/unit/bin/' + settings.runner, version: settings.version, warnings: [] });
     ` };
     return next(url, context);
   },
@@ -62,12 +63,14 @@ async function fixture(t: TestContext, screen: string, owned = true, runner: 'gr
     : { state: 'exited', exitCode: null, evidence: 'Unit process exited', observedAt: new Date().toISOString() } };
   const calls: string[][] = [];
   const execute: AdapterCommandExecutor = async command => {
+    if (command.executable === 'ps') return { exitCode: 0, stdout: '', stderr: '' };
     assert.equal(command.executable, 'tmux', 'OS and CLI discovery are injected; only the owned tmux transport is exercised');
     const args = [...command.args];
     calls.push(args);
     assert.deepEqual(args.slice(0, 3), ['-u', '-S', identity.evidence.tmuxSocket]);
     let stdout = '';
     if (args.includes('capture-pane')) stdout = screen;
+    else if (args.includes('list-panes')) stdout = `${identity.tmuxSession}|0|0|${identity.pid}|${owned ? '%1' : '%2'}`;
     else if (args.includes('kill-session')) alive = false;
     else if (runner === 'codex' && args.includes('send-keys')) {
       assert.deepEqual(args.slice(3), ['send-keys', '-t', '%1', '2']);
@@ -80,7 +83,10 @@ async function fixture(t: TestContext, screen: string, owned = true, runner: 'gr
   };
   const configuration: RuntimeConfiguration = {
     catalog: compileCatalog(constants, models, constants.commands.map((row: { path: string[] }) => row.path.join(' ')), projects),
-    models: { ...models, routing: { ...models.routing, runnerPreferences: [{ complexity: 'ordinary', runners: [runner, ...['grok', 'codex', 'claude', 'agy'].filter(value => value !== runner)] }] } },
+    models: { ...models,
+      runners: models.runners.map((row: object) => ({ ...row, initialEnabled: true })),
+      models: models.models.map((row: object) => ({ ...row, enabled: true })),
+      routing: { ...models.routing, runnerPreferences: [{ complexity: 'ordinary', runners: [runner, ...['grok', 'codex', 'claude', 'agy'].filter(value => value !== runner)] }] } },
     commandTiming: raf.commandTiming,
   };
   const context: RuntimeContext = { orchestratorRoot: root, confRoot: join(root, 'conf'), artifactPath: join(directory, 'catalog.json'), statePath: join(directory, 'state.sqlite'), tmpRoot, mode: 'test', commandStartedAtMs: 0, resolveCaller: async () => undefined };
@@ -246,3 +252,62 @@ for (const scenario of [
     assert.equal(f.store.getQuota('codex'), undefined);
   });
 }
+
+const codexLimitPaneSource = 'openspec/changes/archive/2026-10-26-add-raf-agent-run/qa-2026-10-22/04a-agent-pane.txt';
+const codexLimitPane = [
+  '■ You’ve hit your usage limit. Visit https://chatgpt.com/settings/usage to',
+  'purchase more credits or try again at Oct 27th, 2026 6:51 AM.',
+  '› Ask Codex to do anything',
+  '  GPT-6-Luna medium · /srv/dev/work/orchestrator/raf-develop',
+].join('\n');
+const codexLimitReset = '2026-10-27T06:51:00.000Z';
+const codex = raf.runnerProtocols.find((row: { runner: string }) => row.runner === 'codex');
+
+for (const frame of [
+  { name: 'wrapped QA pane', source: codexLimitPaneSource, screen: codexLimitPane, resetAt: codexLimitReset },
+  { name: 'incident 2026-11-27 text', source: 'openspec/changes/fix-raf-launch-source-read-race/tasks.md#1.2', screen: "■ You've hit your usage limit. Upgrade to Pro or try again at Nov 29th, 2026 3:12 PM.\n› ", resetAt: '2026-11-29T15:12:00.000Z' },
+]) {
+  test(`codex usage limit ${frame.name} records exhausted pools until the reported reset`, () => {
+    process.env.TZ = 'UTC';
+    const snapshot = parseRunnerLimitScreen(codex, frame.screen, observedAt);
+    assert.ok(snapshot, `Codex usage limit message from ${frame.source} must be recognized`);
+    assert.equal(snapshot.runner, 'codex');
+    assert.deepEqual(snapshot.pools.map(pool => pool.id), ['shared']);
+    const [window] = snapshot.pools[0].windows;
+    assert.equal(window.remaining, 0);
+    assert.equal(window.resetAt, frame.resetAt);
+    assert.match(window.explanation ?? '', /try again at/);
+    assert.equal(poolQuotaStatus(snapshot.pools[0], { current: true, reason: 'fresh' }, observedAt), 'exhausted');
+    assert.equal(poolQuotaStatus(snapshot.pools[0], { current: true, reason: 'fresh' }, frame.resetAt), 'unknown');
+  });
+}
+
+test('running codex usage limit closes the agent and excludes codex from subsequent agent run until reset', async t => {
+  process.env.TZ = 'UTC';
+  const f = await fixture(t, codexLimitPane, true, 'codex');
+  const before = await f.agentRunSelection();
+  assert.equal(before.status === 'selected' && before.runner, 'codex');
+  assert.deepEqual(await f.services.control.ps(), []);
+  assert.equal(f.current().state, 'finished');
+  assert.equal(f.current().result?.status, 'failed');
+  assert.match(f.current().abortReason ?? '', /quota exhausted: codex/);
+  assert.equal(f.store.sessionRepository.transaction(tx => tx.listReservations()).length, 0);
+  assert.ok(f.calls.some(args => args.includes('kill-session')));
+  const quotas = (await f.services.routingSnapshot()).quotas.filter(row => row.runner === 'codex');
+  assert.ok(quotas.length > 0);
+  assert.ok(quotas.every(row => row.status === 'exhausted'), JSON.stringify(quotas));
+  const next = await f.agentRunSelection();
+  assert.equal(next.status, 'selected');
+  assert.notEqual(next.status === 'selected' && next.runner, 'codex');
+  f.advance(Date.parse(codexLimitReset) - Date.parse(observedAt));
+  assert.ok((await f.services.routingSnapshot()).quotas.filter(row => row.runner === 'codex').every(row => row.status === 'unknown'));
+  assert.equal(f.calls.filter(args => args.includes('kill-session')).length, 1);
+});
+
+test('running codex preserves the session for a usage limit quoted in the brief', async t => {
+  const f = await fixture(t, "› Fix: codex printed «You've hit your usage limit … try again at Nov 29th»\n? for shortcuts", true, 'codex');
+  assert.equal((await f.services.control.ps()).length, 1);
+  assert.equal(f.current().state, 'running');
+  assert.equal(f.store.getQuota('codex'), undefined);
+  assert.equal(f.calls.some(args => args.includes('kill-session')), false);
+});

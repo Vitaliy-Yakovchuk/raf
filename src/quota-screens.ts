@@ -250,19 +250,46 @@ export function runnerLimitDismissKeys(settings: ProtocolSettings, text: string)
     && /^2\.\s+Keep current model\s*$/mu.test(screen) ? ['2'] : null;
 }
 
+type RunnerLimit = {
+  pattern: RegExp;
+  label: string;
+  window: QuotaWindowName;
+  reset: (message: string, observedAt: string) => ReturnType<typeof parseQuotaReset>;
+};
+
+const runnerHostZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone === 'UTC' ? 'UTC' : undefined;
+
+const runnerLimits: Partial<Record<RunnerId, RunnerLimit>> = {
+  grok: {
+    pattern: /^\s*(?:[│┃]\s*)?(?:[⚠⏳]\uFE0F?\s*)?(You hit your weekly limit\b[^\n]*)/m,
+    label: 'Weekly limit', window: 'weekly', reset: () => null,
+  },
+  agy: {
+    pattern: /^\s*(?:[│┃]\s*)?(?:[⚠⏳]\uFE0F?\s*)?(Individual quota reached\.[^\n]*)/m,
+    label: 'Individual quota', window: 'session',
+    reset: (message, observedAt) => parseQuotaReset('agy_usage', message.match(/Resets\s+(in\s+[^.]+)\./)?.[1] ?? '', observedAt, undefined),
+  },
+  codex: {
+    pattern: /^\s*■\s*(You[’']ve hit your usage limit\.[^\n]*(?:\n[^\n■›❯•]+)?)/m,
+    label: 'Usage limit', window: 'session',
+    reset: (message, observedAt) => {
+      const at = message.match(/try again at (.+?)\.?$/)?.[1].replace(/\b(\d{1,2})(?:st|nd|rd|th)\b/g, '$1');
+      return at ? parseQuotaReset('codex_status', at, observedAt, runnerHostZone()) : null;
+    },
+  },
+};
+
 export function parseRunnerLimitScreen(settings: ProtocolSettings, text: string, observedAt: string): ScreenQuotaSnapshot | null {
   if (!Number.isFinite(Date.parse(observedAt))) return null;
-  const screen = stripVTControlCharacters(text);
-  const message = settings.runner === 'grok'
-    ? screen.match(/^\s*(?:[│┃]\s*)?(?:[⚠⏳]\uFE0F?\s*)?(You hit your weekly limit\b[^\n]*)/m)?.[1]
-    : settings.runner === 'agy' ? screen.match(/^\s*(?:[│┃]\s*)?(?:[⚠⏳]\uFE0F?\s*)?(Individual quota reached\.[^\n]*)/m)?.[1] : null;
-  if (!message) return null;
-  const label = settings.runner === 'grok' ? 'Weekly limit' : 'Individual quota';
-  const reset = settings.runner === 'agy' ? parseQuotaReset('agy_usage', message.match(/Resets\s+(in\s+[^.]+)\./)?.[1] ?? '', observedAt, undefined) : null;
+  const limit = runnerLimits[settings.runner];
+  const found = limit && stripVTControlCharacters(text).match(limit.pattern)?.[1];
+  if (!limit || !found) return null;
+  const message = normalize(found).replace(/\s+/g, ' ');
+  const reset = limit.reset(message, observedAt);
   return {
     runner: settings.runner, observedAt, version: settings.version,
-    pools: [...new Set(Object.values(settings.modelPools))].map(id => ({ id, label, windows: [{
-      ...emptyWindow(settings.runner === 'grok' ? 'weekly' : 'session', label), ...reset, state: 'measured', used: 1, remaining: 0,
+    pools: [...new Set(Object.values(settings.modelPools))].map(id => ({ id, label: limit.label, windows: [{
+      ...emptyWindow(limit.window, limit.label), ...reset, state: 'measured', used: 1, remaining: 0,
       explanation: `Runner reported quota exhausted: ${message}`,
     }] })),
     credits: null, reliable: true, completeness: 'complete', issues: [],

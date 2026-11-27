@@ -1,35 +1,61 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { openBugStore, type ServerBugDetail } from '../src/bug-store.ts';
+import { test, type TestContext } from 'node:test';
+import { canonical, createBugHarness, detailOf, ETCHLY, RAMUS, START } from './bug-sync-fixture.ts';
 
-test('bug list excludes missing new bugs before pagination and preserves show', () => {
-  const store = openBugStore(':memory:');
-  try {
-    store.upsertSection({ sectionId: 'etchly', project: 'etchly', env: 'dev', stand: 'dev',
-      canonicalProject: 'projects/etchly', origin: 'https://example.invalid', actor: 'tester', claimsFingerprint: 'test' });
-    const details: ServerBugDetail[] = ['missing-first', 'present-first', 'missing-middle', 'present-last', 'missing-last'].map(rawId => ({
-      key: { project: 'etchly', env: 'dev', source: 'bug', owner: 'tester', rawId },
-      problemId: rawId, revision: 1, status: 'new', state: 'open', createdAt: '2026-11-26T00:00:00Z',
-      claimedBy: null, payload: {}, comments: [], attachments: [], complete: true, errorCode: null,
-    }));
-    store.applyPullBatch({ sectionId: 'etchly', details, deleted: [], missing: [], position: {}, at: '2026-11-26T00:00:00Z' });
-    store.applyPullBatch({ sectionId: 'etchly', details: [], deleted: [],
-      missing: details.filter(detail => detail.key.rawId.startsWith('missing')).map(detail => detail.key),
-      position: {}, at: '2026-11-26T01:00:00Z' });
-    const expected = ['projects/etchly/bug#present-first', 'projects/etchly/bug#present-last'];
-    for (const filter of [{}, { status: 'new' }, { canonicalProject: 'projects/etchly', status: 'new' }]) {
-      assert.deepEqual(store.listBugs({ ...filter, limit: 10 }).bugs.map(bug => bug.key), expected);
-      const first = store.listBugs({ ...filter, limit: 1 });
-      assert.deepEqual(first.bugs.map(bug => bug.key), expected.slice(0, 1));
-      assert.ok(first.nextCursor);
-      const last = store.listBugs({ ...filter, limit: 1, cursor: first.nextCursor });
-      assert.deepEqual(last.bugs.map(bug => bug.key), expected.slice(1));
-      assert.equal(last.nextCursor, null);
-    }
-    assert.equal(store.findBug('projects/etchly/bug#missing-first').presence, 'missing');
-    assert.deepEqual(store.listBugs({ status: 'fixed', limit: 10 }).bugs, []);
-    assert.deepEqual(store.listBugs({ canonicalProject: 'projects/other', limit: 10 }).bugs, []);
-  } finally {
-    store.database.close();
-  }
+function seedMissingBugs(t: TestContext) {
+  const { repo } = createBugHarness(t, { sections: [ETCHLY, RAMUS] });
+  const details = ['missing-first', 'present-first', 'missing-middle', 'present-last', 'missing-last']
+    .map(id => detailOf(ETCHLY, id, { status: 'new' }));
+  repo.applyPullBatch({ deleted: [], missing: [], position: {}, sectionId: ETCHLY.sectionId, details, at: START });
+  repo.applyPullBatch({ deleted: [], position: {},
+    sectionId: ETCHLY.sectionId,
+    details: [],
+    missing: [details[0].key, details[2].key, details[4].key],
+    at: START,
+  });
+  return repo;
+}
+
+test('bug list with status new excludes missing bugs and preserves project and status filters', t => {
+  const repo = seedMissingBugs(t);
+  repo.applyPullBatch({ deleted: [], missing: [], position: {}, sectionId: ETCHLY.sectionId, details: [detailOf(ETCHLY, 'closed', { status: 'closed' })], at: START });
+  repo.applyPullBatch({ deleted: [], missing: [], position: {}, sectionId: RAMUS.sectionId, details: [detailOf(RAMUS, 'other-project', { status: 'new' })], at: START });
+
+  const page = repo.listBugs({ canonicalProject: ETCHLY.canonicalProject, status: 'new', limit: 10 });
+
+  assert.deepEqual(page.bugs.map(bug => bug.key), [canonical(ETCHLY, 'present-first'), canonical(ETCHLY, 'present-last')]);
+  assert.ok(page.bugs.every(bug => bug.presence === 'present'));
+  assert.equal(page.nextCursor, null);
+});
+
+for (const status of [undefined, 'new']) {
+  test(`bug list pagination skips missing rows with status ${status ?? 'unfiltered'}`, t => {
+    const repo = seedMissingBugs(t);
+    const filter = { canonicalProject: ETCHLY.canonicalProject, status, limit: 1 };
+
+    const first = repo.listBugs(filter);
+    assert.deepEqual(first.bugs.map(bug => bug.key), [canonical(ETCHLY, 'present-first')]);
+    assert.ok(first.nextCursor);
+
+    const last = repo.listBugs({ ...filter, cursor: first.nextCursor });
+    assert.deepEqual(last.bugs.map(bug => bug.key), [canonical(ETCHLY, 'present-last')]);
+    assert.equal(last.nextCursor, null);
+  });
+}
+
+test('missing bugs remain available by key while a missing-only list has no next cursor', t => {
+  const repo = seedMissingBugs(t);
+  repo.applyPullBatch({ deleted: [], position: {},
+    sectionId: ETCHLY.sectionId,
+    details: [],
+    missing: ['present-first', 'present-last'].map(id => detailOf(ETCHLY, id).key),
+    at: START,
+  });
+
+  const bug = repo.findBug(canonical(ETCHLY, 'missing-first'));
+  assert.equal(bug.presence, 'missing');
+  assert.equal(bug.status, 'new');
+  const page = repo.listBugs({ status: 'new', limit: 1 });
+  assert.deepEqual(page.bugs, []);
+  assert.equal(page.nextCursor, null);
 });

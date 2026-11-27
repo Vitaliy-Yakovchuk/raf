@@ -834,8 +834,23 @@ export function testRunFailureResult(request: TestRunRequest, context: TestRunCo
   result.evidence = [];
   const configured = record(config) && record(config.phases) && record(config.hints) ? config as unknown as TestRunConfig : null;
   if (configured) {
-    try { const diagnostics = new TestRunDiagnostics(configured.diagnostics, { workspace: context.workspace, qaHome: context.home, fixtureRoots: [] }); diagnostics.preflight(error); Object.assign(result, diagnostics.attach(result, result.environmentSummary)); } catch { }
+    try {
+      const diagnostics = new TestRunDiagnostics(configured.diagnostics, { workspace: context.workspace, qaHome: context.home, fixtureRoots: [] });
+      diagnostics.preflight(error);
+      Object.assign(result, diagnostics.attach(result, result.environmentSummary));
+    } catch { }
   }
-  if (!result.diagnostics.length) { result.diagnostics = [diagnosticConfigurationFailure(error) ?? { kind: 'preflight', test: null, errorCode: result.errorCode, message: `Preflight refused (${result.errorCode}); diagnostic configuration unavailable`, location: null, stack: [], redacted: false, truncated: false, unavailableReason: 'Valid diagnostic configuration unavailable' }]; result.diagnosticSummary = { totalEntries: 1, retainedEntries: 1, omittedEntries: 0, truncated: false, redacted: false }; }
+  if (!result.diagnostics.length) {
+    let message = `Preflight refused (${result.errorCode}); diagnostic configuration unavailable`;
+    if (result.errorCode === 'CONFIGURATION_INVALID' && error instanceof Error) {
+      message = error.message;
+    }
+    result.diagnostics = [diagnosticConfigurationFailure(error) ?? {
+      kind: 'preflight', test: null, errorCode: result.errorCode, message,
+      location: null, stack: [], redacted: false, truncated: false,
+      unavailableReason: 'Valid diagnostic configuration unavailable',
+    }];
+    result.diagnosticSummary = { totalEntries: 1, retainedEntries: 1, omittedEntries: 0, truncated: false, redacted: false };
+  }
   return attachHints(result, configured);
 }

@@ -30,6 +30,12 @@ const unchanged = (before: BigIntStats, after: BigIntStats) => signature(before)
 const instance = (root: string, stat: BigIntStats) => JSON.stringify(['raf-local-change-v1', root, ...tuple(stat)]);
 const fingerprint = (project: string, root: string, change: string, source: string, id: string, description: string) => createHash('sha256').update(JSON.stringify(['raf-task-fingerprint-v1', project, root, change, source, id, description])).digest('hex');
 const supportedFilesystems = new Set(['darwin:26', `linux:${0xEF53n}`, `linux:${0x01021994n}`]);
+async function consistentRead<T>(read: () => Promise<T>): Promise<T> {
+  for (;;) {
+    try { return await read(); }
+    catch (error) { if (!confirmationTransient(error)) throw error; }
+  }
+}
 const frozenTask = (task: ReservedTaskSnapshot): ReservedTaskSnapshot => Object.freeze({ key: Object.freeze({ ...task.key }), changeInstance: task.changeInstance, fingerprint: task.fingerprint });
 
 export function createAssignmentIdentityAdapter(
@@ -254,12 +260,12 @@ export function createAssignmentIdentityAdapter(
     async readTasks(project, change) {
       if (!safeName(change)) throw failure('TASK_IDENTITY_INVALID', 'Invalid source change');
       const root = await rootFor(project);
-      return readSource(root, change, async access => {
+      return consistentRead(() => readSource(root, change, async access => {
         const path = join(root, 'openspec', 'changes', change);
         const stat = await access.inspectPath(path);
         if (!stat?.isDirectory()) throw new Error(`Source is not a regular directory: ${path}`);
         return { path, instance: instance(root, stat), location: 'active' };
-      }, (_source, rows) => rows.map(row => ({ ...row })));
+      }, (_source, rows) => rows.map(row => ({ ...row }))));
     },
     async capture(project, assignment) {
       const selection = structuredClone(assignment);
@@ -278,16 +284,19 @@ export function createAssignmentIdentityAdapter(
         if (selectedRoot !== root) throw failure('TASK_IDENTITY_INVALID', 'Assignment root differs from canonical project root');
         const result: ReservedTaskSnapshot[] = [];
         for (const change of selection.changes) {
-          const captured = await readSource(root, change.id, async access => {
+          let firstInstance: string | undefined;
+          const captured = await consistentRead(() => readSource(root, change.id, async access => {
             const path = join(root, 'openspec', 'changes', change.id);
             const stat = await access.inspectPath(path);
             if (!stat?.isDirectory()) throw new Error(`Source is not a regular directory: ${path}`);
-            return { path, instance: instance(root, stat), location: 'active' };
+            firstInstance ??= instance(root, stat);
+            if (instance(root, stat) !== firstInstance) throw new Error(`Source directory replaced while capturing: ${path}`);
+            return { path, instance: firstInstance, location: 'active' };
           }, (source, rows) => change.items.map(item => {
             const matches = rows.filter(row => row.id === item.id);
             if (matches.length !== 1 || matches[0].description !== item.description || matches[0].done) throw failure('TASK_IDENTITY_INVALID', `Selected ${change.id}/${item.id} is missing, ambiguous, changed or completed`);
             return frozenTask({ key: { project, changeId: change.id, taskId: item.id }, changeInstance: source.instance, fingerprint: fingerprint(project, root, change.id, source.instance, item.id, matches[0].description) });
-          }));
+          })));
           result.push(...captured);
         }
         return Object.freeze(result);

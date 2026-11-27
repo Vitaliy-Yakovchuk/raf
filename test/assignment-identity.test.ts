@@ -456,6 +456,24 @@ test('[identity-fs] capture also rejects mutation during source read', async t =
   });
 });
 
+const concurrentTasks = '## 1. Identity\n\n- [ ] 1.1 Зберегти точну ідентичність\n- [ ] 1.2 Інший агент дописав пункт\n';
+
+test('[identity-fs] concurrent tasks.md write during assignment read rereads a consistent snapshot', async t => {
+  const f = await fixture(t);
+  f.onRead(() => writeFile(join(f.dir, 'tasks.md'), concurrentTasks));
+  const rows = await f.adapter().readTasks('raf', f.change);
+  assert.deepEqual(rows.map(row => row.id), ['1.1']);
+  assert.equal(f.calls.length, 2);
+});
+
+test('[identity-fs] concurrent tasks.md write during capture rereads the same source directory', async t => {
+  const f = await fixture(t);
+  f.onRead(() => writeFile(join(f.dir, 'tasks.md'), concurrentTasks));
+  const captured = await f.adapter().capture('raf', f.assignment);
+  assert.deepEqual(captured.map(task => task.key.taskId), ['1.1']);
+  assert.equal(f.calls.length, 2);
+});
+
 async function sandboxWrites(dir: string) {
   await writeFile(join(dir, '.mcp.json'), '');
   await mkdir(join(dir, '.claude', '.cc-writes'), { recursive: true });

@@ -97,6 +97,11 @@ const contains = (ids: TestId[], id: TestId) => ids.some(other => key(other) ===
 export const profileTestKind = (profile: { testKind?: TestKind }): TestKind => profile.testKind ?? 'unit';
 export const profileFiles = (profile: { testKind?: TestKind; unitFiles?: string[]; integrationFiles?: string[] }): string[] => (profileTestKind(profile) === 'integration' ? profile.integrationFiles : profile.unitFiles) ?? [];
 
+export function findInventoryConflict(files: string[], membership: Map<string, string>): { file: string; profileId: string } | undefined {
+  const file = files.find(file => membership.has(file));
+  if (file !== undefined) return { file, profileId: membership.get(file)! };
+}
+
 export function testRunTimeoutPolicy(kind: TestKind, flow: RawConfiguration): TimeoutPolicy {
   const section = kind === 'integration' ? 'integrationTests' : 'unitTests';
   const source = `conf/flow.json#/${section}/timeoutMs`;
@@ -143,17 +148,17 @@ export function validateProfileInventories(configuration: RawConfiguration, _flo
       const problem = profileConfigurationProblem(profile, pointer);
       if (problem) { warn(problem, 'invalid profile'); continue; }
       const files = profileFiles(profile as any);
-      const duplicate = files.find(file => membership.has(file));
-      if (duplicate) {
+      const conflict = findInventoryConflict(files, membership);
+      if (conflict) {
         const preset = selection?.project === projectId
           ? project.groups[selection.group] ?? project.groups[selection.group.slice(selection.group.indexOf('/') + 1)]
           : undefined;
         const selectedFiles = selection?.files ?? selection?.only?.map(test => test.file) ?? [];
         const selectedProfile = selection?.project === projectId &&
           (preset?.profileId === id || selectedFiles.some(file => files.includes(file)));
-        const firstProfile = `${base}/profiles/${pointerToken(membership.get(duplicate)!)}`;
-        if (selectedProfile) reject('CONFIGURATION_INVALID', pointer, duplicate, `duplicate inventory membership with ${firstProfile}`);
-        warn(pointer, `duplicate inventory membership ${duplicate}`);
+        const firstProfile = `${base}/profiles/${pointerToken(conflict.profileId)}`;
+        if (selectedProfile) reject('CONFIGURATION_INVALID', pointer, conflict.file, `duplicate inventory membership with ${firstProfile}`);
+        warn(pointer, `duplicate inventory membership ${conflict.file}`);
         continue;
       }
       profiles[id] = profile;

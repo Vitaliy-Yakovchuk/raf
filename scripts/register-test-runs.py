@@ -26,23 +26,24 @@ def main():
     args = parser.parse_args()
     with open(args.entries) as entries:
         additions = json.load(entries)
-    with open(args.config, "r+") as configuration:
-        fcntl.flock(configuration, fcntl.LOCK_EX)
-        current = json.load(configuration)
-        validation = subprocess.run(
-            ["node", str(Path(__file__).with_name("check-test-run-registration.ts"))],
-            input=json.dumps({"project": current["projects"][args.project], "additions": additions}),
-            text=True,
-        )
-        if validation.returncode:
-            raise SystemExit(validation.returncode)
-        merge_registration(current["projects"][args.project], additions)
-        text = json.dumps(current, ensure_ascii=False, indent=2) + "\n"
-        configuration.seek(0)
-        configuration.write(text)
-        configuration.truncate()
-        configuration.flush()
-        os.fsync(configuration.fileno())
+    with open(args.config + ".lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        with open(args.config, "r+") as configuration:
+            current = json.load(configuration)
+            validation = subprocess.run(
+                ["node", str(Path(__file__).with_name("check-test-run-registration.ts"))],
+                input=json.dumps({"project": current["projects"][args.project], "additions": additions}),
+                text=True,
+            )
+            if validation.returncode:
+                raise SystemExit(validation.returncode)
+            merge_registration(current["projects"][args.project], additions)
+            text = json.dumps(current, ensure_ascii=False, indent=2) + "\n"
+            configuration.seek(0)
+            configuration.write(text)
+            configuration.truncate()
+            configuration.flush()
+            os.fsync(configuration.fileno())
 
 
 if __name__ == "__main__":

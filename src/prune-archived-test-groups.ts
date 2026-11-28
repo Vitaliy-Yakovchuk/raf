@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
 import { lstatSync, readdirSync } from 'node:fs';
 import { copyFile, lstat, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { availableParallelism, tmpdir } from 'node:os';
@@ -12,6 +13,29 @@ const pathspec = 'conf/test-runs.json';
 const scans = new Map<string, { signature: string; referenced: string[] }>();
 
 type GitResult = { code: number; stdout: string; stderr: string };
+
+async function withTestRunsWriter(root: string, use: () => Promise<void>): Promise<void> {
+  let lock: Awaited<ReturnType<typeof open>>;
+  try { lock = await open(join(root, `${pathspec}.lock`), 'a'); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+    throw error;
+  }
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn('python3', ['-c', 'import fcntl; fcntl.flock(3, fcntl.LOCK_EX)'], {
+        stdio: ['ignore', 'ignore', 'pipe', lock.fd],
+      });
+      let stderr = '';
+      child.stderr!.on('data', data => { stderr += data; });
+      child.once('error', reject);
+      child.once('close', code => code === 0 ? resolve() : reject(new Error(`Test runs writer lock failed: ${stderr || code}`)));
+    });
+    await use();
+  } finally {
+    await lock.close();
+  }
+}
 
 function safeChangeId(changeId: string): boolean {
   return /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(changeId);
@@ -331,11 +355,10 @@ async function pruneIds(root: string, changeIds: readonly string[]): Promise<voi
 }
 
 export async function pruneArchivedChangeTestGroups(root: string, changeId: string): Promise<void> {
-  await pruneIds(root, [changeId]);
+  await withTestRunsWriter(root, () => pruneIds(root, [changeId]));
 }
 
-export async function pruneArchivedTestGroups(root: string): Promise<void> {
-  if (!gitAllowed()) return;
+async function pruneAllArchivedGroups(root: string): Promise<void> {
   const path = join(root, pathspec);
   let original: string;
   try { original = await readFile(path, 'utf8'); }
@@ -354,4 +377,9 @@ export async function pruneArchivedTestGroups(root: string): Promise<void> {
   const names = await archiveNames(root);
   for (const changeId of ids) if (await hasSuccessfulArchive(root, changeId, names)) archived.push(changeId);
   if (archived.length) await pruneIds(root, archived);
+}
+
+export async function pruneArchivedTestGroups(root: string): Promise<void> {
+  if (!gitAllowed()) return;
+  await withTestRunsWriter(root, () => pruneAllArchivedGroups(root));
 }

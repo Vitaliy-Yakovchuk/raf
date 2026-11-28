@@ -45,7 +45,7 @@ assert json.loads(config.read_text())['projects']['raf']['groups']['change/gate'
 
 test('registration waits for the writer lock and preserves both concurrent registrations', async () => {
   const result = await python(fixture + `
-with config.open('r+') as holder:
+with pathlib.Path(str(config)+'.lock').open('a') as holder:
     fcntl.flock(holder,fcntl.LOCK_EX)
     first=start('first',{'groups':{'change/first':{'files':['first.ts'],'profileId':'node'}},'profiles':{'node':{'unitFiles':['first.ts']}}})
     second=start('second',{'groups':{'change/second':{'files':['second.ts'],'profileId':'node'}},'profiles':{'node':{'unitFiles':['second.ts']}}})
@@ -59,10 +59,9 @@ with config.open('r+') as holder:
                 pass
         latest=json.loads(config.read_text())
         latest['projects']['raf']['groups']['change/holder']={'files':['holder.ts'],'profileId':'node'}
-        holder.seek(0)
-        holder.write(json.dumps(latest))
-        holder.truncate()
-        holder.flush()
+        replacement=root/'replacement.json'
+        replacement.write_text(json.dumps(latest))
+        replacement.replace(config)
     finally:
         fcntl.flock(holder,fcntl.LOCK_UN)
 finish(first)

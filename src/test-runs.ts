@@ -3,7 +3,7 @@ import { unavailableQualityEvidence } from './test-run-quality.ts';
 import type { QualityEvidence, QualityRequest } from './test-run-quality.ts';
 import { normalizeRunnerEvents, RunnerProtocol, type CanonicalRunnerEvent } from './test-run-protocol.ts';
 import type { StateAccessFailure, RecoveryDelivery } from './test-run-state-recovery.ts';
-import { profileFiles, profileTestKind, prepareTestRunProfile, testRunTimeoutPolicy, validateProfileInventories } from './test-run-integration-profiles.ts';
+import { configuredTestRunFiles, profileFiles, profileTestKind, prepareTestRunProfile, testRunTimeoutPolicy, validateProfileInventories } from './test-run-integration-profiles.ts';
 import type { ProfileSelection, TestKind, TimeoutPolicy } from './test-run-integration-profiles.ts';
 import type { ResourceEstimateValues } from './resource-estimates.ts';
 import { TestRunDiagnostics, diagnosticConfigurationFailure, rejectTestRunConfiguration, validateDiagnosticLimits, validateRunTemporaryConfiguration } from './test-run-diagnostics.ts';
@@ -330,11 +330,10 @@ export function planTestRun(request: TestRunRequest, config: TestRunConfig, cont
   for (const key of ['runtimeAvailable', 'localRunnerAvailable', 'dependenciesAvailable', 'resultAdapterAvailable', 'artifactsWritable', 'treeControlSupported'] as const) if (!env[key]) failure('ENVIRONMENT_INVALID', key);
   if (env.stateAliasesOperational || env.tmpAliasesOperational || env.inheritedOperationalChannel) failure('STATE_CONTEXT_REFUSED');
   if (request.files !== undefined && request.only !== undefined) failure('SELECTION_CONFLICT');
-  if (request.files?.length === 0 || request.only?.length === 0) failure('EMPTY_SELECTION');
+  if (request.files?.length === 0 || request.only?.length === 0) failure('EMPTY_SELECTION', 'explicit selection is empty');
   if (request.only?.some(id => !record(id) || !safeFile(id.file) || !text(id.name))) failure('INVALID_TEST_ID');
   const preset = project.groups[request.group] ?? project.groups[request.group.slice(request.group.indexOf('/') + 1)];
-  const files = [...new Set(request.files ?? request.only?.map(id => id.file) ?? preset?.files ?? [])];
-  if (!files.length) failure('EMPTY_SELECTION');
+  const files = [...new Set(configuredTestRunFiles(project.groups, request))];
   if (files.some(file => !safeFile(file))) failure('UNSAFE_SELECTION');
   if (files.some(file => Object.values(project.profiles).some(profile => profileTestKind(profile) === 'integration' && profileFiles(profile).includes(file)))) {
     const prepared = prepareTestRunProfile(config as unknown as Record<string, unknown>, { integrationTests: context.integrationTests, unitTests: {} }, { ...request, workspace: context.workspace, branch: '' }, Object.entries(env.files).map(([file, fact]) => ({ file, exists: fact.kind === 'file', canonicalInsideWorkspace: fact.realpath === resolve(context.workspace, file), kind: fact.testKind ?? (fact.unit ? 'unit' : 'integration') })));
@@ -353,7 +352,7 @@ export function planTestRun(request: TestRunRequest, config: TestRunConfig, cont
   const unexpected = env.unitFiles.filter(file => !configuredInventory.includes(file));
   if (missing.length || unexpected.length) process.stderr.write(`Warning: unit inventory differs; missing: ${missing.join(', ') || 'none'}; unexpected: ${unexpected.join(', ') || 'none'}; missing files are skipped\n`);
   files.splice(0, files.length, ...files.filter(file => !missing.includes(file) && env.files[file]?.kind === 'file'));
-  if (!files.length) failure('EMPTY_SELECTION');
+  if (!files.length) failure('EMPTY_SELECTION', 'all selected files are missing from the workspace');
   const unregistered = files.filter(file => request.files?.includes(file) && !configuredInventory.includes(file));
   for (const file of files) if (!unregistered.includes(file) && (!configuredInventory.includes(file) || env.files[file]?.unit === false)) failure('UNSAFE_SELECTION', `Non-unit file ${file}: excluded by unit include/classification; reconcile conf/test-runs.json#/projects/${request.project}/profiles`);
   let profiles = Object.entries(project.profiles).filter(([, profile]) => profile.testKind !== 'integration' && files.every(file => unregistered.includes(file) ? inside(resolve(context.workspace, file), resolve(context.workspace, profile.cwd)) : (profile.unitFiles ?? []).includes(file)));

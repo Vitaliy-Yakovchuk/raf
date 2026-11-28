@@ -97,6 +97,14 @@ const contains = (ids: TestId[], id: TestId) => ids.some(other => key(other) ===
 export const profileTestKind = (profile: { testKind?: TestKind }): TestKind => profile.testKind ?? 'unit';
 export const profileFiles = (profile: { testKind?: TestKind; unitFiles?: string[]; integrationFiles?: string[] }): string[] => (profileTestKind(profile) === 'integration' ? profile.integrationFiles : profile.unitFiles) ?? [];
 
+export function configuredTestRunFiles(groups: Record<string, { files: string[] }>, request: ProfileSelection): string[] {
+  const preset = groups[request.group] ?? groups[request.group.slice(request.group.indexOf('/') + 1)];
+  const files = request.files ?? request.only?.map(id => id.file) ?? preset?.files ?? [];
+  if (files.length) return files;
+  if (request.files !== undefined || request.only !== undefined) reject('EMPTY_SELECTION', undefined, undefined, 'explicit selection is empty');
+  reject('EMPTY_SELECTION', undefined, undefined, `${preset ? 'group is empty' : 'group not found'}: ${request.project}/${request.group}`);
+}
+
 export function findInventoryConflict(files: string[], membership: Map<string, string>): { file: string; profileId: string } | undefined {
   const file = files.find(file => membership.has(file));
   if (file !== undefined) return { file, profileId: membership.get(file)! };
@@ -113,7 +121,8 @@ function profileConfigurationProblem(profile: unknown, pointer: string): string 
   if (!record(profile)) return pointer;
   const text = (value: unknown): value is string => typeof value === 'string' && !!value.trim() && !value.includes('\0');
   const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(text);
-  if (Object.keys(profile).some(key => !['cwd', 'executable', 'argv', 'unitFiles', 'testKind', 'integrationFiles', 'exactIds', 'resultAdapter', 'environment', 'checks', 'resourceEstimate', 'quality'].includes(key)) || !text(profile.cwd) || profile.cwd !== '.' && !safe(profile.cwd) || !text(profile.executable) || !strings(profile.argv) || !['node-test-name', 'vitest-test-name', null].includes(profile.exactIds) || !['node-test-events', 'vitest-events'].includes(profile.resultAdapter) || (profile.resultAdapter === 'vitest-events') !== (profile.exactIds === 'vitest-test-name') || !record(profile.environment) || typeof profile.environment.isolatedHome !== 'boolean' || typeof profile.environment.stateOrigin !== 'boolean' || !strings(profile.checks)) return pointer;
+  if (Object.keys(profile).some(key => !['cwd', 'executable', 'argv', 'unitFiles', 'testKind', 'integrationFiles', 'exactIds', 'resultAdapter', 'environment', 'checks', 'resourceEstimate', 'quality'].includes(key)) || !text(profile.cwd) || profile.cwd !== '.' && !safe(profile.cwd) || !text(profile.executable) || !strings(profile.argv) || !['node-test-name', 'vitest-test-name', null].includes(profile.exactIds) || !['node-test-events', 'vitest-events'].includes(profile.resultAdapter) || (profile.resultAdapter === 'vitest-events') !== (profile.exactIds === 'vitest-test-name') || !record(profile.environment) || typeof profile.environment.isolatedHome !== 'boolean' || typeof profile.environment.stateOrigin !== 'boolean') return pointer;
+  if (!strings(profile.checks)) return `${pointer}/checks`;
   if (profile.quality !== undefined) {
     const q = profile.quality;
     if (!record(q) || Object.keys(q).some(key => !['sourceAdapter', 'siteSelector', 'coverage'].includes(key)) || ![q.sourceAdapter, q.siteSelector].every(adapter => record(adapter) && text(adapter.id) && text(adapter.version)) || !record(q.coverage) || !text(q.coverage.producer) || !text(q.coverage.version) || !text(q.coverage.adapter) || !text(q.coverage.format) || !strings(q.coverage.argv)) return `${pointer}/quality`;
@@ -146,20 +155,27 @@ export function validateProfileInventories(configuration: RawConfiguration, _flo
     const preset = selection?.project === projectId
       ? project.groups[selection.group] ?? project.groups[selection.group.slice(selection.group.indexOf('/') + 1)]
       : undefined;
+    const selectedGroupId = selection?.project === projectId
+      ? (Object.hasOwn(project.groups, selection.group) ? selection.group : selection.group.slice(selection.group.indexOf('/') + 1))
+      : undefined;
     const profileEntries = Object.entries(project.profiles);
     if (preset && profileTestKind(project.profiles[preset.profileId] ?? {}) === 'unit') {
       profileEntries.sort(([left], [right]) => Number(right === preset.profileId) - Number(left === preset.profileId));
     }
     for (const [id, profile] of profileEntries) {
       const pointer = `${base}/profiles/${pointerToken(id)}`;
+      const files = record(profile) ? profileFiles(profile) : [];
+      const selectedFiles = selection?.files ?? selection?.only?.map(test => test.file) ?? [];
+      const selectedProfile = selection?.project === projectId &&
+        (preset ? preset.profileId === id : Array.isArray(files) && selectedFiles.some(file => files.includes(file)));
       const problem = profileConfigurationProblem(profile, pointer);
-      if (problem) { warn(problem, 'invalid profile'); continue; }
-      const files = profileFiles(profile as any);
+      if (problem) {
+        if (selectedProfile) reject('CONFIGURATION_INVALID', problem, undefined, 'invalid selected profile');
+        warn(problem, 'invalid profile');
+        continue;
+      }
       const conflict = findInventoryConflict(files, membership);
       if (conflict) {
-        const selectedFiles = selection?.files ?? selection?.only?.map(test => test.file) ?? [];
-        const selectedProfile = selection?.project === projectId &&
-          (preset ? preset.profileId === id : selectedFiles.some(file => files.includes(file)));
         const firstProfile = `${base}/profiles/${pointerToken(conflict.profileId)}`;
         if (selectedProfile) reject('CONFIGURATION_INVALID', pointer, conflict.file, `duplicate inventory membership with ${firstProfile}`);
         warn(pointer, `duplicate inventory membership ${conflict.file}`);
@@ -170,9 +186,19 @@ export function validateProfileInventories(configuration: RawConfiguration, _flo
     }
     for (const [id, preset] of Object.entries(project.groups)) {
       const pointer = `${base}/groups/${pointerToken(id)}`;
+      const selectedGroup = id === selectedGroupId;
+      if (selectedGroup) {
+        if (!record(preset) || typeof preset.profileId !== 'string' || !Object.hasOwn(profiles, preset.profileId)) reject('CONFIGURATION_INVALID', `${pointer}/profileId`, undefined, 'group profile not found');
+        if (Array.isArray(preset.files) && !preset.files.length) reject('EMPTY_SELECTION', pointer, undefined, `group is empty: ${id}`);
+        if (!Array.isArray(preset.files) || new Set(preset.files).size !== preset.files.length) reject('CONFIGURATION_INVALID', `${pointer}/files`);
+      }
       if (!record(preset) || typeof preset.profileId !== 'string' || !Object.hasOwn(profiles, preset.profileId) || !Array.isArray(preset.files) || !preset.files.length || new Set(preset.files).size !== preset.files.length) { warn(pointer, 'invalid group or skipped profile'); continue; }
       const invalidIndex = preset.files.findIndex(file => !safe(file) || !profileFiles(profiles[preset.profileId]).includes(file));
-      if (invalidIndex >= 0) { warn(`${pointer}/files`, `group file must belong to profile inventory: ${String(preset.files[invalidIndex])}`); continue; }
+      if (invalidIndex >= 0) {
+        if (selectedGroup) reject('CONFIGURATION_INVALID', `${pointer}/files`, String(preset.files[invalidIndex]), 'group file must belong to profile inventory');
+        warn(`${pointer}/files`, `group file must belong to profile inventory: ${String(preset.files[invalidIndex])}`);
+        continue;
+      }
       groups[id] = preset;
     }
     projects[projectId] = { ...project, profiles, groups };
@@ -187,14 +213,14 @@ export function prepareTestRunProfile(configuration: RawConfiguration, flow: Raw
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]*\/[a-zA-Z0-9][a-zA-Z0-9_./-]*$/.test(request.group) || request.group.split('/').some(part => part === '.' || part === '..')) reject('INVALID_GROUP');
   const preset = project.groups[request.group] ?? project.groups[request.group.slice(request.group.indexOf('/') + 1)];
   if (request.files !== undefined && request.only !== undefined) reject('SELECTION_CONFLICT');
-  const files: string[] = request.files ?? request.only?.map(id => id.file) ?? preset?.files ?? [];
-  if (!files.length || files.some(file => !safe(file)) || new Set(files).size !== files.length) reject('UNSAFE_SELECTION');
+  const files = configuredTestRunFiles(project.groups, request);
+  if (files.some(file => !safe(file)) || new Set(files).size !== files.length) reject('UNSAFE_SELECTION');
   const selectedFiles = files.filter(file => {
     const exists = inventory.some(fact => fact.file === file && fact.exists);
     if (!exists) process.stderr.write(`Warning: conf/test-runs.json#/projects/${request.project}: missing file ${file}; file skipped\n`);
     return exists;
   });
-  if (!selectedFiles.length) reject('EMPTY_SELECTION');
+  if (!selectedFiles.length) reject('EMPTY_SELECTION', undefined, undefined, 'all selected files are missing from the workspace');
   const profiles = Object.entries(project.profiles).filter(([, profile]) => selectedFiles.every(file => profileFiles(profile as any).includes(file)));
   if (profiles.length !== 1) reject('UNSAFE_SELECTION');
   const [profileId, profile] = profiles[0] as [string, any];

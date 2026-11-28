@@ -506,6 +506,8 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
           return recovery.result;
         };
         await reconcileTestRunResources(context, policy, reserved);
+        const currentTestRuns = readFileSync(join(root, 'conf/test-runs.json'), 'utf8');
+        refreshTestRuns(JSON.parse(currentTestRuns), currentTestRuns);
         return { config, policy, context, runtime: reserved };
       },
     });

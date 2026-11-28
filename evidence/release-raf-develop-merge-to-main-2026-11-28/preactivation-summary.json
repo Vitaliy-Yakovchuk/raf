@@ -1,0 +1,52 @@
+{
+  "decision": "Рішення main: openspec/changes/release-raf-develop-merge-to-main-2026-11-28/tasks.md#1.1",
+  "candidateCommit": "facf08f5678d74f15aab676596f83caff052a843",
+  "baseCommit": "8494f7d5ded8367b527bb1dc88081fac89cb4886",
+  "comparisonSource": "facf08f5678d74f15aab676596f83caff052a843:evidence/merge-raf-main-into-develop-2026-11-28/assertion-comparison.json",
+  "comparison": {
+    "mergeFailureCount": 70,
+    "baselineFailureCount": 70,
+    "newFailures": [],
+    "parentRunIds": [
+      "b1e8d214-a47c-41ff-aedf-750c0dd11add",
+      "bed5612e-0271-453e-8eb5-b5473dd72fde"
+    ]
+  },
+  "registration": {
+    "runId": "63714dd0-5207-4a76-9d44-e82a8f634a49",
+    "selection": {
+      "files": [
+        "test/test-run-registration.test.ts",
+        "test/test-run-registration-inventory.test.ts"
+      ],
+      "testIds": []
+    },
+    "outcome": "passed",
+    "exitCode": 0,
+    "group": "fix-raf-register-test-runs-duplicate-inventory-2026-11-28/registration",
+    "groupState": "complete",
+    "nextAction": "complete",
+    "timedOut": false,
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": []
+  },
+  "passedCount": 9,
+  "toolOutputTruncated": true,
+  "workspaceChangesAtRun": "Candidate tracked sources unchanged. Only own untracked command evidence plus pre-existing unrelated untracked evidence. Main preserved and resolved prior foreign dirty tracked files before fast-forward.",
+  "testFirst": "Release of existing tested merge; no new test or production change authored. Reuses archived parent-comparison evidence and runs assigned registration regression.",
+  "readabilityReview": "No production functions or tests changed; only evidence and a verification request.",
+  "pending": [
+    "Main runs verifyHotfixCandidate with verification-request.json and isolated QA HOME; native sandbox denies writing required Git lock/control paths.",
+    "Main activates with scripts/activate-hotfix.ts then confirms service handover and ps bin/service.ts."
+  ],
+  "blockedPaths": [
+    "/srv/dev/work/orchestrator/.git/modules/raf/worktrees/raf-hotfix/raf-writer.lock",
+    "/srv/dev/work/orchestrator/.git/modules/raf/raf-hotfix/verification"
+  ],
+  "permissionSource": "Provided filesystem permissions: .git/modules/raf is read-only; no writable Git control directories. No bypass attempted."
+}

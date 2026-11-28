@@ -1,0 +1,22 @@
+{
+  "command": [
+    "git",
+    "diff",
+    "--check",
+    "a8de7cb5f0159d3e1603c111ace4fb32cf2a4301^2",
+    "a8de7cb5f0159d3e1603c111ace4fb32cf2a4301",
+    "--",
+    "scripts/register-test-runs.py",
+    "src/recurring-reminders.ts",
+    "src/reminder-cli.ts",
+    "src/service-host.ts",
+    "src/startup-context-lifecycle.ts",
+    "src/state-store.ts",
+    "src/test-run-integration-profiles.ts",
+    "src/test-runs.ts",
+    "test/startup-context-lifecycle.test.ts"
+  ],
+  "exitCode": 0,
+  "stdout": "",
+  "stderr": ""
+}

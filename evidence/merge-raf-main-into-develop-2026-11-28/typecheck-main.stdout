@@ -1,0 +1,197 @@
+src/agent-control.ts(140,47): error TS2345: Argument of type 'ProcessIdentity | undefined' is not assignable to parameter of type 'ProcessIdentity'.
+  Type 'undefined' is not assignable to type 'ProcessIdentity'.
+src/agent-control.ts(141,76): error TS2322: Type 'ProcessIdentity | undefined' is not assignable to type 'ProcessIdentity'.
+  Type 'undefined' is not assignable to type 'ProcessIdentity'.
+src/agy-session-start.ts(59,112): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'.
+  No index signature with a parameter of type 'string' was found on type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'.
+src/agy-session-start.ts(59,139): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'.
+  No index signature with a parameter of type 'string' was found on type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'.
+src/assignment-identity.ts(277,143): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/assignment-identity.ts(277,211): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/assignment-identity.ts(295,49): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/bug-store.ts(451,13): error TS2339: Property 'close' does not exist on type 'StatementSync'.
+src/bug-store.ts(451,34): error TS2339: Property 'close' does not exist on type 'StatementSync'.
+src/bug-store.ts(451,55): error TS2339: Property 'close' does not exist on type 'StatementSync'.
+src/bug-store.ts(451,81): error TS2339: Property 'close' does not exist on type 'StatementSync'.
+src/catalog-brief-phases.ts(8,7): error TS7034: Variable 'entries' implicitly has type 'any[]' in some locations where its type cannot be determined.
+src/catalog-brief-phases.ts(14,26): error TS7005: Variable 'entries' implicitly has an 'any[]' type.
+src/cli.ts(198,52): error TS18048: 'result' is possibly 'undefined'.
+src/cli.ts(198,78): error TS18048: 'result' is possibly 'undefined'.
+src/cli.ts(199,127): error TS18048: 'result' is possibly 'undefined'.
+src/cli.ts(199,157): error TS18048: 'result' is possibly 'undefined'.
+src/database-table.ts(11,17): error TS2339: Property 'close' does not exist on type 'StatementSync'.
+src/hotfix-host.ts(18,210): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ HOME: string; RAF_QA_HOME: string; RAF_ORCHESTRATOR_ROOT: string; }'.
+  No index signature with a parameter of type 'string' was found on type '{ HOME: string; RAF_QA_HOME: string; RAF_ORCHESTRATOR_ROOT: string; }'.
+src/hotfix-host.ts(23,190): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ GIT_OPTIONAL_LOCKS: string; }'.
+  No index signature with a parameter of type 'string' was found on type '{ GIT_OPTIONAL_LOCKS: string; }'.
+src/hotfix-host.ts(110,9): error TS18046: 'error' is of type 'unknown'.
+src/hotfix-host.ts(110,37): error TS18046: 'error' is of type 'unknown'.
+src/hotfix-state-transfer.ts(30,7): error TS2322: Type '(command: string, _args: readonly string[] | undefined, settings: SpawnOptionsWithStdioTuple<StdioPipe, StdioPipe, StdioPipe> | ... 9 more ... | undefined) => ChildProcess' is not assignable to type '{ (command: string, options?: SpawnOptionsWithoutStdio | undefined): ChildProcessWithoutNullStreams; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWit...'.
+  Target signature provides too few arguments. Expected 3 or more, but got 2.
+src/hotfix-state-transfer.ts(45,80): error TS2322: Type 'ProcessEnv' is not assignable to type 'Readonly<Record<string, string>>'.
+  'string' index signatures are incompatible.
+    Type 'string | undefined' is not assignable to type 'string'.
+      Type 'undefined' is not assignable to type 'string'.
+src/hotfix-worktree.ts(212,69): error TS7006: Parameter 'path' implicitly has an 'any' type.
+src/main-layout.ts(113,106): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ GIT_OPTIONAL_LOCKS: string; }'.
+  No index signature with a parameter of type 'string' was found on type '{ GIT_OPTIONAL_LOCKS: string; }'.
+src/main-layout.ts(114,18): error TS2339: Property 'GIT_INDEX_FILE' does not exist on type '{ GIT_OPTIONAL_LOCKS: string; }'.
+src/main-switch-agent-channel.ts(103,45): error TS2345: Argument of type '{ agentId?: string | undefined; runId?: string | undefined; runnerSessionId?: string | undefined; }' is not assignable to parameter of type 'Readonly<{ agentId: string; runId: string; runnerSessionId: string; }>'.
+  Types of property 'agentId' are incompatible.
+    Type 'string | undefined' is not assignable to type 'string'.
+      Type 'undefined' is not assignable to type 'string'.
+src/main-switch-agent-channel.ts(106,21): error TS2345: Argument of type 'Readonly<{ agentId: string; runId: string; runnerSessionId: string; }> | null' is not assignable to parameter of type 'Readonly<{ agentId: string; runId: string; runnerSessionId: string; }>'.
+  Type 'null' is not assignable to type 'Readonly<{ agentId: string; runId: string; runnerSessionId: string; }>'.
+src/main-switch-agent-channel.ts(106,31): error TS18047: 'grant' is possibly 'null'.
+src/main-switch-agent-channel.ts(107,38): error TS18047: 'grant' is possibly 'null'.
+src/main-switch-agent-channel.ts(110,16): error TS18047: 'words' is possibly 'null'.
+src/main-switch-agent-channel.ts(110,28): error TS18047: 'prefix' is possibly 'null'.
+src/main-switch-agent-channel.ts(111,31): error TS18047: 'grant' is possibly 'null'.
+src/main-switch-agent-channel.ts(132,7): error TS18047: 'grant' is possibly 'null'.
+src/main-switch-agent-channel.ts(132,57): error TS18047: 'grant' is possibly 'null'.
+src/main-switch-agent-channel.ts(133,7): error TS18047: 'grant' is possibly 'null'.
+src/main-switch-agent-channel.ts(133,45): error TS18047: 'grant' is possibly 'null'.
+src/main-switch-agent-channel.ts(134,12): error TS18047: 'grant' is possibly 'null'.
+src/main-switch-agent-channel.ts(139,52): error TS18047: 'grant' is possibly 'null'.
+src/main-switch-agent-channel.ts(139,69): error TS2322: Type '{ agentId?: string | undefined; runId?: string | undefined; runnerSessionId?: string | undefined; }' is not assignable to type 'Readonly<{ agentId: string; runId: string; runnerSessionId: string; }>'.
+  Types of property 'agentId' are incompatible.
+    Type 'string | undefined' is not assignable to type 'string'.
+      Type 'undefined' is not assignable to type 'string'.
+src/main-switch-agent-channel.ts(245,7): error TS2741: Property 'liveTaskVerified' is missing in type '{ executable: string; args: string[]; }' but required in type 'Invocation'.
+src/main-switch-agent-launcher.ts(79,131): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ HOME: string; RAF_ORCHESTRATOR_ROOT: string; }'.
+  No index signature with a parameter of type 'string' was found on type '{ HOME: string; RAF_ORCHESTRATOR_ROOT: string; }'.
+src/main-symlink-storage.ts(69,7): error TS2322: Type 'MainSlot | undefined' is not assignable to type 'MainSlot'.
+  Type 'undefined' is not assignable to type 'MainSlot'.
+src/main-symlink-storage.ts(70,19): error TS2538: Type 'undefined' cannot be used as an index type.
+src/main-symlink-storage.ts(72,39): error TS2345: Argument of type 'MainSlot | undefined' is not assignable to parameter of type 'MainSlot'.
+  Type 'undefined' is not assignable to type 'MainSlot'.
+src/main-symlink-storage.ts(99,48): error TS18048: 'candidate.snapshot' is possibly 'undefined'.
+src/main-symlink-storage.ts(100,67): error TS18048: 'candidate.snapshot' is possibly 'undefined'.
+src/main-symlink-storage.ts(246,55): error TS2538: Type 'undefined' cannot be used as an index type.
+src/main-symlink-storage.ts(296,5): error TS2322: Type 'VerifiedHotfix | undefined' is not assignable to type 'VerifiedHotfix'.
+  Type 'undefined' is not assignable to type 'VerifiedHotfix'.
+src/message-delivery.ts(90,18): error TS2339: Property 'release' does not exist on type 'never'.
+src/production-runtime.ts(136,628): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'.
+  No index signature with a parameter of type 'string' was found on type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'.
+src/production-runtime.ts(136,652): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'.
+  No index signature with a parameter of type 'string' was found on type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'.
+src/production-runtime.ts(400,54): error TS7006: Parameter 'line' implicitly has an 'any' type.
+src/production-runtime.ts(400,84): error TS7006: Parameter 'row' implicitly has an 'any' type.
+src/production-runtime.ts(402,36): error TS7006: Parameter 'row' implicitly has an 'any' type.
+src/production-runtime.ts(408,48): error TS2339: Property 'startedAt' does not exist on type '{}'.
+src/production-runtime.ts(408,88): error TS2339: Property 'command' does not exist on type '{}'.
+src/production-runtime.ts(409,17): error TS2339: Property 'ppid' does not exist on type '{}'.
+src/production-runtime.ts(456,123): error TS2304: Cannot find name 'ProcessObservation'.
+src/production-runtime.ts(468,82): error TS2304: Cannot find name 'ProcessObservation'.
+src/production-runtime.ts(474,62): error TS2304: Cannot find name 'ProcessObservation'.
+src/production-runtime.ts(1972,38): error TS2304: Cannot find name 'LaunchReadiness'.
+src/resource-wait-protocol.ts(229,17): error TS7023: 'snapshot' implicitly has return type 'any' because it does not have a return type annotation and is referenced directly or indirectly in one of its return expressions.
+src/resource-wait-protocol.ts(502,106): error TS2339: Property 'permit' does not exist on type '(ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: "permit"; permit: ResourceWaitPermit; }) | (ResourceWaitTicket & { ...; } & { ...; })'.
+  Property 'permit' does not exist on type 'ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: "waiting"; admission: AdmissionSnapshot; }'.
+src/resource-wait-protocol.ts(502,163): error TS2339: Property 'permit' does not exist on type '(ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: "permit"; permit: ResourceWaitPermit; }) | (ResourceWaitTicket & { ...; } & { ...; })'.
+  Property 'permit' does not exist on type 'ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: "waiting"; admission: AdmissionSnapshot; }'.
+src/resource-wait-protocol.ts(503,75): error TS2339: Property 'permit' does not exist on type '(ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: "permit"; permit: ResourceWaitPermit; }) | (ResourceWaitTicket & { ...; } & { ...; })'.
+  Property 'permit' does not exist on type 'ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: "waiting"; admission: AdmissionSnapshot; }'.
+src/sandbox-test-run.ts(127,11): error TS2322: Type '{ only?: any[] | undefined; project: string; phase?: string; group: string; files?: string[]; qualityRequest?: string; }' is not assignable to type 'TestRunRequest'.
+  Types of property 'phase' are incompatible.
+    Type 'string | undefined' is not assignable to type 'string'.
+      Type 'undefined' is not assignable to type 'string'.
+src/service-entry.ts(73,12): error TS2352: Conversion of type '(command: string, args: readonly string[] | undefined, settings: SpawnOptionsWithStdioTuple<StdioPipe, StdioPipe, StdioPipe> | ... 9 more ... | undefined) => never' to type '{ (command: string, options?: SpawnOptionsWithoutStdio | undefined): ChildProcessWithoutNullStreams; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWit...' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Target signature provides too few arguments. Expected 3 or more, but got 2.
+src/service-entry.ts(78,54): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'readonly string[] | undefined' is not assignable to parameter of type 'readonly string[]'.
+      Type 'undefined' is not assignable to type 'readonly string[]'.
+src/state-migration-darwin.ts(17,17): error TS2322: Type 'string | number' is not assignable to type 'number'.
+  Type 'string' is not assignable to type 'number'.
+src/state-schema.ts(18,25): error TS18048: 'deadline' is possibly 'undefined'.
+src/state-store.ts(181,106): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ busyTimeoutMs: number; timeoutMs: number; retryDelayMs: number; }'.
+  No index signature with a parameter of type 'string' was found on type '{ busyTimeoutMs: number; timeoutMs: number; retryDelayMs: number; }'.
+src/state-store.ts(181,126): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ busyTimeoutMs: number; timeoutMs: number; retryDelayMs: number; }'.
+  No index signature with a parameter of type 'string' was found on type '{ busyTimeoutMs: number; timeoutMs: number; retryDelayMs: number; }'.
+src/state-store.ts(205,18): error TS18048: 'wait' is possibly 'undefined'.
+src/state-store.ts(205,53): error TS18048: 'wait' is possibly 'undefined'.
+src/state-store.ts(206,15): error TS18048: 'wait' is possibly 'undefined'.
+src/state-store.ts(461,43): error TS2339: Property 'close' does not exist on type 'StatementSync'.
+src/state-store.ts(651,31): error TS2339: Property 'close' does not exist on type 'StatementSync'.
+src/state-store.ts(671,31): error TS2339: Property 'close' does not exist on type 'StatementSync'.
+src/state-store.ts(686,31): error TS2339: Property 'close' does not exist on type 'StatementSync'.
+src/state-store.ts(942,27): error TS2339: Property 'close' does not exist on type 'StatementSync'.
+src/state-store.ts(1212,10): error TS2345: Argument of type '"read"' is not assignable to parameter of type 'boolean | undefined'.
+src/task-reservations.ts(366,78): error TS2345: Argument of type 'ReservationProcessIdentity | undefined' is not assignable to parameter of type 'ProcessIdentity'.
+  Type 'undefined' is not assignable to type 'ProcessIdentity'.
+src/test-run-quality-loader.ts(32,96): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'ArrayBuffer | TypedArray<ArrayBufferLike>' is not assignable to parameter of type 'WithImplicitCoercion<string | ArrayLike<number>>'.
+      Type 'ArrayBuffer' is not assignable to type 'WithImplicitCoercion<string | ArrayLike<number>>'.
+src/test-run-quality-runtime.ts(243,329): error TS18048: 'quality' is possibly 'undefined'.
+src/test-run-quality-runtime.ts(243,366): error TS18048: 'quality' is possibly 'undefined'.
+src/test-run-quality-runtime.ts(329,31): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/test-run-quality-runtime.ts(331,31): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/test-run-quality-runtime.ts(332,31): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/test-run-quality-runtime.ts(366,294): error TS18048: 'quality' is possibly 'undefined'.
+src/test-run-quality-runtime.ts(366,330): error TS18048: 'quality' is possibly 'undefined'.
+src/test-run-quality.ts(212,78): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(212,104): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(212,143): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(212,196): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(213,7): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(213,62): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(214,24): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(215,49): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(216,9): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(216,45): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(216,80): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(216,108): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(216,131): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(216,165): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(216,360): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(216,442): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(216,470): error TS7006: Parameter 'source' implicitly has an 'any' type.
+src/test-run-quality.ts(216,540): error TS18046: 'evidence' is of type 'unknown'.
+src/test-run-quality.ts(279,16): error TS18047: 'baseline' is possibly 'null'.
+src/test-run-quality.ts(280,9): error TS18047: 'baseline' is possibly 'null'.
+src/test-run-quality.ts(280,62): error TS18047: 'baseline' is possibly 'null'.
+src/test-run-quality.ts(280,118): error TS18047: 'baseline' is possibly 'null'.
+src/test-run-quality.ts(280,168): error TS18047: 'baseline' is possibly 'null'.
+src/test-run-quality.ts(305,22): error TS18048: 'copied' is possibly 'undefined'.
+src/test-run-quality.ts(307,22): error TS18048: 'copied' is possibly 'undefined'.
+src/test-run-quality.ts(307,41): error TS18048: 'copied' is possibly 'undefined'.
+src/test-run-quality.ts(307,60): error TS18048: 'copied' is possibly 'undefined'.
+src/test-run-quality.ts(311,223): error TS2345: Argument of type '(QualityInput | { path: string; role: "source" | "test" | "control" | "config" | "dependency"; mode: number | undefined; realpath: string; bytes: Buffer<ArrayBuffer>; sha256: string; } | undefined)[]' is not assignable to parameter of type 'QualityInput[]'.
+  Type 'QualityInput | { path: string; role: "source" | "test" | "control" | "config" | "dependency"; mode: number | undefined; realpath: string; bytes: Buffer<ArrayBuffer>; sha256: string; } | undefined' is not assignable to type 'QualityInput'.
+    Type 'undefined' is not assignable to type 'QualityInput'.
+src/test-run-quality.ts(311,279): error TS2322: Type '(QualityInput | { path: string; role: "source" | "test" | "control" | "config" | "dependency"; mode: number | undefined; realpath: string; bytes: Buffer<ArrayBuffer>; sha256: string; } | undefined)[]' is not assignable to type 'QualityInput[]'.
+  Type 'QualityInput | { path: string; role: "source" | "test" | "control" | "config" | "dependency"; mode: number | undefined; realpath: string; bytes: Buffer<ArrayBuffer>; sha256: string; } | undefined' is not assignable to type 'QualityInput'.
+    Type 'undefined' is not assignable to type 'QualityInput'.
+src/test-run-reservations.ts(327,7): error TS2322: Type 'null' is not assignable to type 'string | undefined'.
+src/test-run-resource-runtime.ts(171,36): error TS2304: Cannot find name 'same'.
+src/test-run-resource-runtime.ts(189,66): error TS2304: Cannot find name 'same'.
+src/test-run-runtime.ts(361,94): error TS2345: Argument of type 'ParsedTestRunArgs' is not assignable to parameter of type 'ProfileSelection'.
+  Types of property 'only' are incompatible.
+    Type 'string[] | undefined' is not assignable to type 'TestId[] | undefined'.
+      Type 'string[]' is not assignable to type 'TestId[]'.
+        Type 'string' is not assignable to type 'TestId'.
+src/test-run-runtime.ts(439,90): error TS2345: Argument of type 'ParsedTestRunArgs' is not assignable to parameter of type 'ProfileSelection'.
+  Types of property 'only' are incompatible.
+    Type 'string[] | undefined' is not assignable to type 'TestId[] | undefined'.
+      Type 'string[]' is not assignable to type 'TestId[]'.
+        Type 'string' is not assignable to type 'TestId'.
+src/test-run-vitest-runner.ts(32,39): error TS2339: Property 'getCurrentTest' does not exist on type 'Function'.
+src/test-runs.ts(315,44): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(o: { [s: string]: unknown; } | ArrayLike<unknown>): [string, unknown][]', gave the following error.
+    Argument of type 'unknown' is not assignable to parameter of type '{ [s: string]: unknown; } | ArrayLike<unknown>'.
+  Overload 2 of 2, '(o: {}): [string, any][]', gave the following error.
+    Argument of type 'unknown' is not assignable to parameter of type '{}'.
+src/test-runs.ts(316,19): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(o: {}): string[]', gave the following error.
+    Argument of type 'unknown' is not assignable to parameter of type '{}'.
+  Overload 2 of 2, '(o: object): string[]', gave the following error.
+    Argument of type 'unknown' is not assignable to parameter of type 'object'.
+src/test-runs.ts(318,19): error TS18046: 'validated.phases' is of type 'unknown'.
+src/test-runs.ts(320,69): error TS18046: 'validated.hints' is of type 'unknown'.
+src/test-runs.ts(405,45): error TS2339: Property 'test' does not exist on type '{ kind: "diagnostic"; diagnostics: InlineDiagnostic[]; diagnosticSummary?: DiagnosticSummary | undefined; evidence: string[]; } | { kind: "passed" | "setup-failed" | "assertion-failed"; test: TestId; diagnostic?: string | undefined; inlineDiagnostic?: InlineDiagnostic | undefined; }'.
+  Property 'test' does not exist on type '{ kind: "diagnostic"; diagnostics: InlineDiagnostic[]; diagnosticSummary?: DiagnosticSummary | undefined; evidence: string[]; }'.

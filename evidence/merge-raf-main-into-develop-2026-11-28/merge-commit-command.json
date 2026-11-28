@@ -1,0 +1,12 @@
+{
+  "command": [
+    "git",
+    "commit",
+    "--no-verify",
+    "-m",
+    "merge: main into develop; \u0420\u0456\u0448\u0435\u043d\u043d\u044f main: merge-raf-main-into-develop-2026-11-28 1.1"
+  ],
+  "exitCode": 0,
+  "stdout": "[develop a8de7cb] merge: main into develop; \u0420\u0456\u0448\u0435\u043d\u043d\u044f main: merge-raf-main-into-develop-2026-11-28 1.1\n",
+  "stderr": ""
+}

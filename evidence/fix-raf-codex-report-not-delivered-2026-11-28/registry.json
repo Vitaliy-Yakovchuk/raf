@@ -1,0 +1,21 @@
+{
+  "profiles": {
+    "node": {
+      "unitFiles": [
+        "test/codex-report-delivery.test.ts",
+        "test/agent-control.test.ts",
+        "test/agent-report-orphan.test.ts"
+      ]
+    }
+  },
+  "groups": {
+    "fix-raf-codex-report-not-delivered-2026-11-28/report-delivery": {
+      "profileId": "node",
+      "files": [
+        "test/codex-report-delivery.test.ts",
+        "test/agent-control.test.ts",
+        "test/agent-report-orphan.test.ts"
+      ]
+    }
+  }
+}

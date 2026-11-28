@@ -100,6 +100,26 @@ test('ps scans registered process identities and lists address IDs with activity
   assert.deepEqual(new Set(f.scans), new Set(['cli-A', 'cli-B', 'cli-main']));
 });
 
+test('ps diagnoses only a verified exited watcher, preserving the live runner state', async () => {
+  const f = fixture();
+  const row = f.records.get('run-A')!;
+  row.worker = { ...row.process!, pid: 900, runnerSessionId: 'worker-A' };
+  for (const state of ['alive', 'unknown', 'exited'] as const) {
+    const observation: ProcessObservation = state === 'alive'
+      ? { state, observedAt: time, identity: row.worker }
+      : state === 'unknown'
+        ? { state, observedAt: time, error: 'Identity unavailable' }
+        : { state, observedAt: time, exitCode: null, evidence: 'Verified worker exit' };
+    f.observations.set('worker-A', observation);
+    const listed = (await f.service.ps()).find(row => row.runId === 'run-A')!;
+    assert.equal(listed.state, 'running');
+    assert.equal(listed.observation?.state, 'alive');
+    assert.equal(listed.reconciliation?.code, state === 'exited' ? 'REPORT_WATCHER_EXITED' : undefined);
+  }
+  assert.equal(f.events.length, 0, 'diagnosis emits no lifecycle event');
+  assert.equal(f.closed.length, 0, 'diagnosis does not close the runner');
+});
+
 test('message passes internal delivery observations without changing the public receipt', async () => {
   const f = fixture();
   const observations: unknown[] = [];

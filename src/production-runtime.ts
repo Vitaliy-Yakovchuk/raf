@@ -23,6 +23,7 @@ import { createAgentQueueState } from './agent-queue-state.ts';
 import { reconcileHandoffLaunches } from './handoff-reconcile.ts';
 import { resolveAgentResourceEstimate } from './resource-estimates.ts';
 import { recordReportRejection, type ReportRejectionSnapshot } from './report-rejection.ts';
+import { reconcileReportWithWorker } from './production-report-worker.ts';
 import { captureReportedCommitLaunchContext } from './reported-commits.ts';
 import type { ReportedCommitLaunchContext } from './reported-commits-contract.ts';
 import { prepareAgentClose } from './agent-close-preparation.ts';
@@ -728,7 +729,10 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
       if (bytes !== null) {
         let report: unknown;
         try { report = JSON.parse(Buffer.from(bytes).toString('utf8')); } catch {}
-        if (validAgentReport(report, request.assignment, request) && report.status === 'succeeded') return session;
+        if (validAgentReport(report, request.assignment, request) && report.status === 'succeeded') {
+          await reconcileReportWithWorker(context, session.runId, execute);
+          return current(session.runId) ?? session;
+        }
       }
     }
     const runner = session.process?.runner ?? session.launchContext!.selection.runner;
@@ -1204,10 +1208,10 @@ export function createProductionSystemDelivery(store: StateStore, context: Runti
   };
 }
 
-export async function reconcileProductionReports(store: StateStore, context: RuntimeContext, catalog: RuntimeConfiguration['catalog']): Promise<void> {
+export async function reconcileProductionReports(store: StateStore, context: RuntimeContext, catalog: RuntimeConfiguration['catalog'], runId?: string): Promise<void> {
   const execute = runtimeExecution(context);
   const tools = sessionTools(store, execute, { catalog }, context, async runner => protocolFor(await protocols(context.confRoot), runner), undefined, () => protocols(context.confRoot));
-  const candidates = store.sessionRepository.transaction(tx => tx.listSessions().filter(row => !row.result && ['running', 'exited'].includes(row.state) && row.launchContext?.reportPath), 'read');
+  const candidates = store.sessionRepository.transaction(tx => (runId ? [tx.getSession(runId)] : tx.listSessions()).filter((row): row is SessionRecord => !!row && !row.result && ['running', 'exited'].includes(row.state) && !!row.launchContext?.reportPath), 'read');
   for (const session of candidates) await tools.acceptPendingReport(session);
 }
 async function settleModelHandoffs(store: StateStore, context: RuntimeContext, configuration: RuntimeConfiguration, options: Parameters<typeof createProductionServices>[3] = {}) {

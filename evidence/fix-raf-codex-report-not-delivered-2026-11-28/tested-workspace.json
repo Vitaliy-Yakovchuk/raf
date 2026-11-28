@@ -1,0 +1,12 @@
+{
+  "base": "ac0fbf356086b37e396c290d3b41cc6cb9e38e9a",
+  "uncommittedFiles": {
+    "src/agent-control.ts": "93dcca3045a53941a660387f29cd899b82050f8dad62f5f258bc7f3f5388647d",
+    "src/production-runtime.ts": "970930ca0867e3910b4e3112965752112702745af85445a0630797071efb7412",
+    "src/production-report-worker.ts": "2e0149ccd98f339f4c9c1371ba717e4ec5662db44ae75c0efaaf641f8813979c",
+    "test/agent-control.test.ts": "b6dac5fe80981b010db575781c23f9d55a26820367b283797508a7b38ee23cf6",
+    "test/agent-run-fixture.ts": "b5b2a8e8986c810078b859d4c49f8f8fb9542c99691ec8d5bb73d1f772aba458",
+    "test/codex-report-delivery.test.ts": "9cff16db02b679fe0fe43388eefdaafcf7f03da507f0a3619fcdaaaecf2a409a"
+  },
+  "note": "Final GREEN ran against these uncommitted files; earlier runs are described in investigation.md."
+}

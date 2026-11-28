@@ -67,8 +67,9 @@ export class MainAttachedElsewhereError extends Error {
   }
 }
 export type CloseOptions = { force?: boolean; reason?: string };
-export type CloseResult = { forcedClose?: { reason: string }; closed: boolean; unfinished: SessionCloseCheck['unfinished']; result?: WorkResult['status'] };
-export type AgentPsSession = SessionRecord & { reconciliation?: { code: 'WORKER_RESULT_PENDING'; reason: string } };
+type ReconciliationDiagnostic = { code: 'WORKER_RESULT_PENDING' | 'REPORT_WATCHER_EXITED'; reason: string };
+export type CloseResult = { forcedClose?: { reason: string }; closed: boolean; unfinished: SessionCloseCheck['unfinished']; result?: WorkResult['status']; reconciliation?: ReconciliationDiagnostic };
+export type AgentPsSession = SessionRecord & { reconciliation?: ReconciliationDiagnostic };
 
 class ProcessOwnershipChangedError extends Error {
   readonly observation: ProcessObservation;
@@ -125,6 +126,14 @@ export class AgentControlService {
     return observation;
   }
 
+  private async exitedReportWatcher(session: SessionRecord): Promise<ReconciliationDiagnostic | undefined> {
+    const worker = session.launchContext?.wrapper ?? session.worker;
+    if (session.result || !worker) return;
+    const observation = await this.inspect(worker);
+    if (observation.state !== 'exited') return;
+    return { code: 'REPORT_WATCHER_EXITED', reason: `Runner is alive, but report watcher ${worker.pid} has exited for run ${session.runId}; no report has been accepted` };
+  }
+
   private async reconcile(session: SessionRecord, observed?: ProcessObservation): Promise<SessionRecord> {
     const process = session.process;
     if (!session.result && session.launchContext?.reportPath && (session.state === 'running' || session.state === 'exited')) {
@@ -179,7 +188,10 @@ export class AgentControlService {
     for (const candidate of candidates) {
       try {
         const session = await this.reconcile(candidate, observations.get(candidate.runId));
-        if (session.state === 'running') sessions.push(session);
+        if (session.state === 'running') {
+          const reconciliation = session.observation?.state === 'alive' ? await this.exitedReportWatcher(session) : undefined;
+          sessions.push({ ...session, ...(reconciliation ? { reconciliation } : {}) });
+        }
       } catch (error) {
         const failure = failureContext(error);
         if (failure?.code !== 'WORKER_RESULT_PENDING') throw error;
@@ -330,17 +342,19 @@ export class AgentControlService {
     session = this.session(session.runId) ?? session;
     if (!options.force) session = await this.dependencies.coordinator.acceptPendingReport(session);
     if (session.runId !== selected.runId || session.state !== 'running' || !session.process || !this.sameProcess(selected.process!, session.process)) throw new Error('Selected run changed during report acceptance');
+    const reconciliation = await this.exitedReportWatcher(session);
     const check = this.dependencies.reminders.sessionEnded({ address: session.addressId, confirmedSucceeded: session.result?.status === 'succeeded', crashed: false });
     if (!check.allowed) {
       const receipt = await this.dependencies.transport.deliver(session.process!, `[raf] Unfinished reminders:\n${check.unfinished.map(reminder => `${reminder.id}: ${reminder.text}`).join('\n')}`);
       if (!receipt.accepted) throw new Error(`Reminder delivery failed: ${receipt.reason}`);
-      return { closed: false, unfinished: check.unfinished };
+      return { closed: false, unfinished: check.unfinished, ...(reconciliation ? { reconciliation } : {}) };
     }
     session = await this.dependencies.coordinator.prepareClose(session, options);
     const current = this.session(session.runId);
     if (!current || current.state !== 'running' || !current.process || !this.sameProcess(session.process!, current.process) || current.revision !== session.revision) throw new Error('Session changed before close transport');
     await this.dependencies.transport.close(session.process!);
-    return closeExited({ state: 'exited', observedAt: new Date().toISOString(), exitCode: null, evidence: 'Transport confirmed orderly session closure' });
+    const closed = await closeExited({ state: 'exited', observedAt: new Date().toISOString(), exitCode: null, evidence: 'Transport confirmed orderly session closure' });
+    return { ...closed, ...(reconciliation ? { reconciliation } : {}) };
   }
 
   async interrupt(id: string): Promise<void> {

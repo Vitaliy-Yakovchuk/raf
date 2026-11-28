@@ -1,0 +1,9 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-codex-report-not-delivered-2026-11-28/report-delivery --files test/codex-report-delivery.test.ts",
+  "cliExitCode": 1,
+  "childExitCode": 1,
+  "streams": "Tool merges stdout/stderr; cli-output.log preserves all received bytes. It cannot restore tool-truncated bytes.",
+  "toolOutputTruncated": true,
+  "resultFile": "confirmed-red-TestRunResult.json",
+  "resultSha256": "c33d88e2e28d794a3af8fd532cbecf8f3857edf01d2e93cc2e198f6864532bb0"
+}

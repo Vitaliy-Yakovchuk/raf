@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { AgentReportResult } from './agent-report.ts';
 import type { AssignmentSnapshot } from './assignment.ts';
 import type { PendingIntent, SessionRecord } from './session-state.ts';
-import { bindStartupContextReview, pendingStartupContextReviewEvent, settleStartupContextReview, listStartupContextReviewEvents, pruneStartupContextTraces, readStartupContextTrace, recordStartupContextCompletion, type StartupContextCapturePorts } from './startup-context.ts';
+import { pendingStartupContextReviewEvent, settleStartupContextReview, reserveStartupContextReviewEvent, pruneStartupContextTraces, readStartupContextTrace, recordStartupContextCompletion, type StartupContextCapturePorts } from './startup-context.ts';
 import { captureStartupContextJournal, type StartupContextJournal } from './startup-context-journal.ts';
 
 export interface StartupContextLifecyclePorts extends StartupContextCapturePorts {
@@ -35,7 +35,7 @@ export async function finalizeStartupContextRun(
   let session = ports.sessions.get(runId);
   if (!session) throw new Error('Unknown startup context run');
   if (session.state === 'finished') {
-    settleStartupContextReview(ports.database, { reviewRunId: runId, status: session.result?.status ?? 'failed', finishedAt: session.finishedAt! });
+    settleStartupContextReview(ports.database, { reviewRunId: runId, eventId: session.launchContext?.contextReview?.contextReviewId, status: session.result?.status ?? 'failed', finishedAt: session.finishedAt! });
     return session;
   }
   if (session.state !== 'exited' || session.observation?.state !== 'exited') throw new Error('Confirmed runner exit is required before startup context finalization');
@@ -57,7 +57,7 @@ export async function finalizeStartupContextRun(
     ports.diagnostic(`Startup context collection failed for run ${runId}`);
   }
   if (session.activity?.phase === 'context-review') {
-    settleStartupContextReview(ports.database, { reviewRunId: runId, status: report.status, finishedAt });
+    settleStartupContextReview(ports.database, { reviewRunId: runId, eventId: session.launchContext?.contextReview?.contextReviewId, status: report.status, finishedAt });
   }
   const event = pendingStartupContextReviewEvent(ports.database);
   if (event && !event.mainDelivery) pending.push({ id: event.id, runId, event: event.event, payload: { to: event.to, runIds: event.runIds } });
@@ -74,24 +74,14 @@ export function reserveStartupContextReview(
     [...item.description.matchAll(/\bcontext-review\.due\s+([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})\b/giu)].map(match => match[1].toLowerCase()),
   )));
   if (packageIds.size !== 1) return undefined;
-  const [packageId] = packageIds;
-  listStartupContextReviewEvents(ports.database);
-  ports.database.exec('SAVEPOINT reserve_startup_context_review');
-  try {
-    const row = ports.database.prepare('SELECT id, payload FROM startup_context_reviews WHERE id=? AND closed_at IS NULL AND review_run_id IS NULL').get(packageId);
-    if (!row) {
-      ports.database.exec('RELEASE reserve_startup_context_review');
-      return undefined;
-    }
-    const event = JSON.parse(row.payload as string);
-    bindStartupContextReview(ports.database, { eventId: row.id as string, reviewRunId: input.runId, phase: input.phase });
-    const reservation = { contextReviewId: row.id as string, runIds: event.runIds as string[], brief: `${input.brief}\n\ncontextReviewId: ${row.id}\nrunIds: ${JSON.stringify(event.runIds)}\n` };
-    ports.database.exec('RELEASE reserve_startup_context_review');
-    return reservation;
-  } catch (error) {
-    ports.database.exec('ROLLBACK TO reserve_startup_context_review; RELEASE reserve_startup_context_review');
-    throw error;
-  }
+  const [eventId] = packageIds;
+  const event = reserveStartupContextReviewEvent(ports.database, { eventId, reviewRunId: input.runId, phase: input.phase });
+  if (!event) return undefined;
+  return {
+    contextReviewId: eventId,
+    runIds: event.runIds,
+    brief: `${input.brief}\n\ncontextReviewId: ${eventId}\nrunIds: ${JSON.stringify(event.runIds)}\n`,
+  };
 }
 
 export function cleanupStartupContextCompleted(

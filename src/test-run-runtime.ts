@@ -1,4 +1,5 @@
 import { runTemporaryEnvironment } from './run-temporary-storage.ts';
+import { hostBrowserCache } from './host-browser-cache.ts';
 import { createQualityRuntime } from './test-run-quality-runtime.ts';
 import { readGitHead } from './git.ts';
 import { iterateDatabaseTable, readDatabaseTable } from './database-table.ts';
@@ -42,7 +43,8 @@ import { prepareUnitTestState, cleanupUnitTestArtifacts } from './test-run-unit-
 import { loadFlowPolicy } from './flow-policy.ts';
 import { planTestRun, parseTestRunArgs, validateTestRunConfig, cleanupClosedTestRunGroups, testRunFailureResult } from './test-runs.ts';
 import { cleanupTestProcessGroup, reconcileTestRunProcess } from './test-run-processes.ts';
-import type { ChildExit, ManagedTestProcess, RunnerEvent, TestRunConfig, TestRunContext, TestRunEnvironment, TestRunGroup, TestRunGroupKey, TestRunPorts, TestRunStatePort, TestRunTransaction } from './test-runs.ts';
+import { createTestRunInterruption, interruptedTestRunResult } from './test-run-interruption.ts';
+import type { ChildExit, ManagedTestProcess, RunnerEvent, TestRunConfig, TestRunContext, TestRunEnvironment, TestRunGroup, TestRunGroupKey, TestRunPorts, TestRunResult, TestRunStatePort, TestRunTransaction } from './test-runs.ts';
 import type { ExecutionResult } from './cli.ts';
 import type { StateStore } from './state-store.ts';
 
@@ -120,7 +122,7 @@ export function verifyEtchlyDependencies(context: TestRunContext, profiles: impo
   try { actual = realpathSync(join(context.workspace, 'shared-libs')); } catch { }
   const has = (file: string) => existsSync(resolve(context.workspace, file));
   const browserEngines = etchlyBrowserRequirements(context.workspace, files);
-  const browserCache = inherited.PLAYWRIGHT_BROWSERS_PATH;
+  const browserCache = hostBrowserCache(inherited, context.operationalHome);
   const browserAvailable = !!browserCache && browserCache !== '0' && isAbsolute(browserCache) && browserEngines.every(engine => {
     try {
       return globSync(engine === 'chromium' ? ['chromium-*/**/chrome', 'chromium_headless_shell-*/**/headless_shell', 'chromium_headless_shell-*/**/chrome-headless-shell'] : engine === 'firefox' ? ['firefox-*/**/firefox'] : ['webkit-*/**/pw_run.sh'], { cwd: browserCache }).some(path => {
@@ -161,8 +163,9 @@ export async function verifyEtchlyD1Dependencies(context: TestRunContext, profil
 }
 
 export function createTestRunPorts(config: TestRunConfig, stateContext: StateContext, getStore: () => StateStore, inherited: Readonly<Record<string, string | undefined>> = process.env, configurationBytes?: DiagnosticEnvironmentInput['configurationBytes'], request?: import('./test-runs.ts').ParsedTestRunArgs, bindSpawn?: (identity: string) => void, spawnFailed?: () => void): TestRunPorts {
+  const browserCache = hostBrowserCache(inherited);
   let state: TestRunStatePort | undefined;
-  const environment = stateContextEnvironment(stateContext, inherited);
+  const environment = stateContextEnvironment(stateContext, { ...inherited, PLAYWRIGHT_BROWSERS_PATH: browserCache });
   if (request?.phase !== 'integration' && environment.PATH !== undefined) environment.PATH = environment.PATH.split(delimiter).filter(path => !path.split(sep).some(part => part.startsWith('codex-sandbox-'))).join(delimiter);
   const readConfiguration = (name: string) => readFileSync(join(stateContext.orchestratorRoot, 'conf', name));
   const snapshot = configurationBytes ?? { flow: readConfiguration('flow.json'), testRuns: readConfiguration('test-runs.json'), projects: readConfiguration('projects.json') };
@@ -221,7 +224,7 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
         try { const actual = realpathSync(resolve(context.workspace, file)); if (statSync(actual).isFile()) files[file] = { kind: 'file', realpath: actual, unit: true, testKind: 'unit' }; } catch { }
       }
       if (projectId === 'etchly') {
-        verifyEtchlyDependencies(context, profiles, selectedFiles, inherited);
+        verifyEtchlyDependencies(context, profiles, selectedFiles, { ...inherited, PLAYWRIGHT_BROWSERS_PATH: browserCache });
         if (profiles.some(profile => profile.testKind === 'integration')) await verifyEtchlyD1Dependencies(context, profiles);
       }
       const inheritedOperationalChannel = checkChannel(stateContext, inherited);
@@ -272,7 +275,7 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
           childEnvironment = prepared.env;
           temporaryEnvironment = { ...runTemporaryEnvironment(prepared.env.TMPDIR), npm_config_cache: prepared.env.npm_config_cache };
         }
-        child = spawn(command.executable, command.argv, { cwd: command.cwd, env: { ...childEnvironment, ...(inherited.PLAYWRIGHT_BROWSERS_PATH ? { PLAYWRIGHT_BROWSERS_PATH: inherited.PLAYWRIGHT_BROWSERS_PATH } : {}), ...vitestEnvironment, ...temporaryEnvironment, RAF_TEST_RUN_IDS: JSON.stringify(command.environment.testIds ?? []), ...(command.environment.qualitySettings ? { RAF_TEST_RUN_QUALITY_SETTINGS: command.environment.qualitySettings, ...(!vitestProfile ? { NODE_V8_COVERAGE: command.environment.qualityCoverage } : {}) } : {}), RAF_TEST_RUN_DIAGNOSTICS_PROTOCOL: '2' }, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+        child = spawn(command.executable, command.argv, { cwd: command.cwd, env: { ...childEnvironment, PLAYWRIGHT_BROWSERS_PATH: browserCache, ...vitestEnvironment, ...temporaryEnvironment, RAF_TEST_RUN_IDS: JSON.stringify(command.environment.testIds ?? []), ...(command.environment.qualitySettings ? { RAF_TEST_RUN_QUALITY_SETTINGS: command.environment.qualitySettings, ...(!vitestProfile ? { NODE_V8_COVERAGE: command.environment.qualityCoverage } : {}) } : {}), RAF_TEST_RUN_DIAGNOSTICS_PROTOCOL: '2' }, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
         await new Promise<void>((done, fail) => { child.once('spawn', done); child.once('error', fail); });
       } catch (error) {
         spawnFailed?.();
@@ -306,6 +309,7 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
         done({ exitCode, signal, stderr: readDiagnostics.stderrText(), stderrTruncated: readDiagnostics.readState().stderrTruncated });
       }));
       return { identity, wait: () => waited, cleanup: async (_deadline, reason) => {
+        if (reason !== 'exit') { child.stdout!.destroy(); child.stderr!.destroy(); }
         const cleaned = await cleanupTestProcessGroup(pid, {
           tree: processTree, start: processStart, kill: target => process.kill(target, 'SIGKILL'),
           settle: async (_rootSignalled, signalled) => {
@@ -313,7 +317,6 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
             if (processStart(pid) === null) await exited;
           },
         });
-        if (reason !== 'exit') { child.stdout!.destroy(); child.stderr!.destroy(); }
         return cleaned;
       } };
     },
@@ -332,6 +335,7 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
 }
 
 export async function runConfiguredTestRun(argv: readonly string[], options: { orchestratorRoot: string; homeDirectory: string; costStartedAt?: RafCostBoundary; commandTimingOwner?: 'production'; settle?: (store: StateStore) => Promise<void> }): Promise<ExecutionResult> {
+  const interruption = createTestRunInterruption();
   const costStartedAt = options.costStartedAt ?? rafCostBoundary();
   let costProfile: RafCostRuntime | undefined;
   let execution: ExecutionResult | undefined;
@@ -427,6 +431,7 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
         resultContext = stateContext;
         const runtimeConfigurationBytes = { flow: flowBytes, testRuns: configuration.get('test-runs.json')!, projects: configuration.get('projects.json')! };
         runtime = createTestRunPorts(config!, stateContext, () => store ??= openStore('unit', stateContext), { ...unitEnvironment, TMPDIR: stateContext.tmpRoot }, runtimeConfigurationBytes, args, resources.bindSpawn, resources.spawnFailed);
+        runtime.subscribeInterruption = interruption.subscribe;
         const refreshTestRuns = (value: import('./test-run-config-dependencies.ts').ConfigurationValue, text: string) => {
           const bytes = Buffer.from(text);
           const previous = configuration.get('test-runs.json')!;
@@ -488,7 +493,14 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
               return cleanup;
             },
             release: (runId, identity) => releaseRecoveredTestRunClaims(runId, identity, resources, boot.machineId),
-            returnResult: async () => ({ returned: false }),
+            returnResult: async recovered => {
+              if (!callerRunDirectory) return { returned: false };
+              const artifact = join(callerRunDirectory, `test-run-recovered-${randomUUID()}.json`);
+              mkdirSync(callerRunDirectory, { recursive: true, mode: 0o700 });
+              writeFileSync(artifact, JSON.stringify(recovered) + '\n', { flag: 'wx', mode: 0o600 });
+              process.stderr.write(`RAF recovered test run result: ${artifact}\n`);
+              return { returned: true };
+            },
             messageMain: async () => ({ accepted: false, receiptId: null, forwarded: false }),
           });
           return recovery.result;
@@ -536,22 +548,43 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
       else process.emitWarning(error instanceof Error ? error : String(error));
     }
     finally {
-      if (execution && callerRunDirectory) {
-        try {
-          const artifact = join(callerRunDirectory, `test-run-${randomUUID()}.json`);
-          mkdirSync(callerRunDirectory, { recursive: true, mode: 0o700 });
-          writeFileSync(artifact, execution.stdout + '\n', { flag: 'wx', mode: 0o600 });
-          execution.stderr = `RAF test run result: ${artifact}\n${execution.stderr}`;
-        } catch (error) {
-          execution.exitCode ||= 1;
-          execution.stderr = `RAF test run result save failed: ${error instanceof Error ? error.message : String(error)}\n${execution.stderr}`;
+      try {
+        const signal = interruption.current();
+        if (signal && execution) {
+          const original = JSON.parse(execution.stdout) as TestRunResult;
+          const hintId = config?.phases[original.phase]?.hints.interruption;
+          const hint = hintId && config?.hints[hintId] ? { id: hintId, text: config.hints[hintId] } : undefined;
+          const result = interruptedTestRunResult(original, signal, hint);
+          if (result !== original) {
+            if (store && unitKey && result.groupSnapshot === 'loaded') {
+              try {
+                await sqliteTestRunState(store).transaction(tx => {
+                  const group = tx.get(unitKey!);
+                  if (group?.lastResult?.runId !== result.runId) return;
+                  group.lastResult = result; group.state = result.groupState!; tx.put(group);
+                });
+              } catch { result.errorCode = 'STATE_FAILED'; result.groupState = 'reconcile'; result.nextAction = 'reconcile'; }
+            }
+            execution.exitCode = 1; execution.stdout = JSON.stringify(result);
+          }
         }
-      }
-      if (store && resultContext && unitKey) {
-        try { await cleanupUnitTestArtifacts(resultContext, unitKey, sqliteTestRunState(store)); }
-        catch (error) { process.stderr.write(`Unit temporary cleanup failed: ${String(error)}\n`); }
-      }
-      store?.close(); controlStore?.close();
+        if (execution && callerRunDirectory) {
+          try {
+            const artifact = join(callerRunDirectory, `test-run-${randomUUID()}.json`);
+            mkdirSync(callerRunDirectory, { recursive: true, mode: 0o700 });
+            writeFileSync(artifact, execution.stdout + '\n', { flag: 'wx', mode: 0o600 });
+            execution.stderr = `RAF test run result: ${artifact}\n${execution.stderr}`;
+          } catch (error) {
+            execution.exitCode ||= 1;
+            execution.stderr = `RAF test run result save failed: ${error instanceof Error ? error.message : String(error)}\n${execution.stderr}`;
+          }
+        }
+        if (store && resultContext && unitKey) {
+          try { await cleanupUnitTestArtifacts(resultContext, unitKey, sqliteTestRunState(store)); }
+          catch (error) { process.stderr.write(`Unit temporary cleanup failed: ${String(error)}\n`); }
+        }
+        store?.close(); controlStore?.close();
+      } finally { interruption.close(); }
     }
   }
 }

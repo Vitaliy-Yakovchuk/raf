@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'add-raf-recurring-reminders:4.2: аудит fe1e3cfd підтвердив причину service-start: src/state-store.ts:1025 відхиляє схему <21. Звичайне відкриття не може мігрувати: openspec/specs/projects/raf/state-store/spec.md:154–171 вимагає явного перенесення з точним path/from/to та backup; src/state-migration.ts:100 вимагає quiescent clients. Авто-DDL у openStateStore порушить контракт. Сумісний кандидат: явний крок міграції в activate-hotfix.ts із backup і перевіркою quiescence, окремо для QA до service-start і live після зупинки старої служби. Потрібне узгодження live stop/migrate/activate/start із чинним handover; активацію та live стан сам не змінюю. Передам аудит і failed 4.2 без фіктивного GREEN; прошу наступне доручення з узгодженим маршрутом міграції або delta винятком для адитивної міграції 21.'",
+  "chunks": [
+    {
+      "chunk_id": "8b6b4b",
+      "wall_time_seconds": 0.295379905,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"c62e8e81-dc05-482f-b665-85c504d965f4\"}\n"
+    }
+  ],
+  "exit_code": 0
+}

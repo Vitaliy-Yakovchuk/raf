@@ -116,8 +116,8 @@ export interface StateStore {
   recordForcedCloseRefusal(code: string, observedAt: string): void;
 }
 
-export const STATE_SCHEMA_VERSION = 21;
-export const STATE_SCHEMA_SUPPORTED_VERSIONS = [17, 18, 19, 20, 21] as const;
+export const STATE_SCHEMA_VERSION = 20;
+export const STATE_SCHEMA_SUPPORTED_VERSIONS = [17, 18, 19, 20] as const;
 
 export async function retryStateOperation<T>(action: () => T, budget: { transitionMs: number; pollMs: number }): Promise<T> {
   if (![budget.transitionMs, budget.pollMs].every(value => Number.isFinite(value) && value > 0)) throw new Error('SQLite retry requires a positive transition and polling budget');
@@ -491,13 +491,7 @@ export function openStateStore(path: string, options?: import('./state-migration
             db.exec('CREATE INDEX IF NOT EXISTS sessions_address_state ON sessions(address_id, state); PRAGMA user_version = 20;');
             options?.afterMigrationStep?.(20);
           }
-          if (current < 21) {
-            db.exec(`CREATE TABLE recurring_reminders (
-              id TEXT PRIMARY KEY NOT NULL, next_at TEXT NOT NULL, payload TEXT NOT NULL
-            ); CREATE INDEX recurring_reminders_due ON recurring_reminders(next_at);
-            PRAGMA user_version = 21;`);
-            options?.afterMigrationStep?.(21);
-          }
+
 
         });
       }
@@ -716,7 +710,12 @@ export function openStateStore(path: string, options?: import('./state-migration
           recordForcedCloseFinalizationInTransaction(db, { runId: session.runId, previousState: previous.state, forced: !!previous.result?.forcedClose, finishedAt: session.finishedAt! });
         }
         if (Number(db.prepare("PRAGMA user_version").get()?.user_version) >= 15) accountSessionUsage(db, session, options?.context?.orchestratorRoot);
-        if (session.state === 'finished') settleStartupContextReview(db, { reviewRunId: session.runId, status: session.result?.status ?? 'failed', finishedAt: session.finishedAt! });
+        if (session.state === 'finished') settleStartupContextReview(db, {
+          reviewRunId: session.runId,
+          eventId: session.launchContext?.contextReview?.contextReviewId ?? previous?.launchContext?.contextReview?.contextReviewId,
+          status: session.result?.status ?? 'failed',
+          finishedAt: session.finishedAt!,
+        });
         db.prepare(`INSERT INTO sessions(run_id, address_id, state, finished_at, payload) VALUES (?, ?, ?, ?, ?)
           ON CONFLICT(run_id) DO UPDATE SET address_id = excluded.address_id, state = excluded.state,
           finished_at = excluded.finished_at, payload = excluded.payload`).run(
@@ -976,6 +975,31 @@ export function openStateStore(path: string, options?: import('./state-migration
     })),
   };
 
+  let recurringAttached = false;
+  let recurringInitialized = false;
+  const recurringReminders = createRecurringReminderRepository(db, action => operation('recurringReminder', () => {
+    checkContext();
+    if (!recurringAttached) {
+      db.prepare('ATTACH DATABASE ? AS recurring_state').run(path === ':memory:' ? ':memory:' : path + '.recurring');
+      recurringAttached = true;
+    }
+    const result = transaction(() => {
+      if (!recurringInitialized) {
+        db.exec(`CREATE TABLE IF NOT EXISTS recurring_state.reminders (
+          id TEXT PRIMARY KEY NOT NULL, next_at TEXT NOT NULL, payload TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS recurring_state.reminders_due ON reminders(next_at);
+        CREATE TABLE IF NOT EXISTS recurring_state.delivery_claims (
+          target TEXT PRIMARY KEY NOT NULL, delivery_key TEXT NOT NULL, token TEXT NOT NULL,
+          pid INTEGER NOT NULL, process_start TEXT, claimed_at TEXT NOT NULL
+        ) STRICT;`);
+      }
+      return action();
+    });
+    recurringInitialized = true;
+    return result;
+  }));
+
   return {
     startupContextDatabase: db,
     resultNotices,
@@ -1021,10 +1045,7 @@ export function openStateStore(path: string, options?: import('./state-migration
     taskReservationRepository,
     sessionRepository,
     reminderRepository,
-    recurringReminders: createRecurringReminderRepository(db, action => operation("recurringReminder", () => transaction(() => {
-      if (Number(db.prepare('PRAGMA user_version').get()?.user_version) < 21) throw stateFailure('STATE_MIGRATION_REQUIRED', 'Recurring reminders require explicit state migration to 21');
-      return action();
-    }))),
+    recurringReminders,
     close() {
       operation("close", () => db.close());
     },

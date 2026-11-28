@@ -1,0 +1,38 @@
+{
+  "decision": "Рішення main: openspec/changes/fix-raf-cli-live-latency/tasks.md#1.1.50",
+  "baseSha": "9d7e3dcafa54b9bf80f37622b4956dcf11c40a6e",
+  "workspaceChanges": [
+    "src/resource-wait-protocol.ts",
+    "test/test-run-resource-wait-visibility.test.ts",
+    "evidence/fix-raf-cli-live-latency/frcl-1-1-50/"
+  ],
+  "group": "fix-raf-cli-live-latency/resource-wait-visibility",
+  "finding": "The copied control state has five pending etchly test clients, no child test identities and no test resource reservations. Seven agent resource reservations each request 1 GiB disk. No activation lock was present. Main confirmed fd30 connects to the service. This establishes resource-service waiting rather than a project or cross-slot mutex.",
+  "reproducedDefect": "reportWaiting awaited diagnostic sockets serially on every host tick. A blocked socket held the pump and prevented status delivery to the remaining clients and admission after resources became available. Repeated identical status could fill a client socket.",
+  "proofLimit": "The blocked-socket regression models the five clients from the supplied state projection. Live socket backpressure has not been directly measured; do not claim the exact live failure cause or successful activation from unit results.",
+  "fix": "Publish each client diagnostic independently; publish only changed status; reset status when offering so re-entry into waiting is visible. Existing reason includes head requestId, PID and estimated requested resources. FIFO and admission remain unchanged. No fabricated completion ETA.",
+  "red": "red-result.json",
+  "ownerRed": "owner-red-result.json",
+  "green": "green-result.json",
+  "greenRunId": "a4fb8fe4-8b5e-4606-a020-8242ba795b6c",
+  "passedCount": 76,
+  "groupState": "complete",
+  "nextAction": "complete",
+  "cleanup": {
+    "complete": true,
+    "remainingPids": []
+  },
+  "stderr": "Command chunks preserve the tool output and CLI exit separately from child exitCode. All selected command outputs were truncated by the tool; full unchanged TestRunResult files are present. Chunk logs cannot restore discarded output.",
+  "intermediateFailure": "intermediate-green-result.json records two assertions caused by fixture snapshot caching; tests advance the fixture clock before checking a changed resource snapshot. intermediate-green2-result.json passed before adding owner diagnostics.",
+  "readabilityReview": {
+    "scope": [
+      "ResourceWaitProtocolService.reportWaiting",
+      "status cache field and offer reset",
+      "new regression tests"
+    ],
+    "result": "Names identify queue head, owner, waiting status and signature. Delivery failure affects only the current client; asynchronous diagnostics are explicit. WeakMap keeps per-request cache without a separate cleanup lifecycle. No added admission rules, timers or resource limits. Tests cover slow socket, deduplication and queue owner/resource estimate."
+  },
+  "activation": "activation.json: main confirmed activation of bee9110c to raf-main-b, service restarted and resourceWaitReady=true.",
+  "build": "build-command.json: npm run build exit 0 after removing the comment rejected by activation BUILD_FAILED.",
+  "completion": "Code/evidence commits 9d55a02cdbfa00a20bd44b435cbecfb49acbdf08 and bee9110cbba22062ced4ae46ede7fb235ea3e720. Registry and tasks verification metadata were handed to main; root commit refused with EROFS, own patch and refusal saved in run TMPDIR."
+}

@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { RecurringReminderRecords } from './recurring-reminder-service.ts';
 import { processStart, ownerAlive, send } from './reminder-delivery.ts';
 import { runtimeHealthSummary } from './health-summary-runtime.ts';
+import { unsentComposerReason } from './message-delivery.ts';
 import { settleArchiveEvents } from './archive-events-runtime.ts';
 import { gitAllowed } from './git.ts';
 import { pruneArchivedTestGroups } from './prune-archived-test-groups.ts';
@@ -339,7 +341,9 @@ export async function settleResultNotices(ports: Pick<CommandStatePorts, 'store'
   const readiness = new Map<string, Promise<boolean>>();
   const claimOwner = () => owner ??= { token: randomUUID(), pid: process.pid, processStart: processStart(process.pid) };
   for (const notice of ports.store.resultNotices.list().filter(row => row.state === 'pending')) {
-    if (ports.deliveryReady && notice.lastError?.endsWith('Recipient has no recognized empty agent composer')) {
+    const composerBlocked = notice.lastError?.endsWith('Recipient has no recognized empty agent composer')
+      || notice.lastError?.endsWith(unsentComposerReason);
+    if (ports.deliveryReady && composerBlocked) {
       const key = JSON.stringify([notice.recipient, notice.recipientRunId]);
       if (!readiness.has(key)) readiness.set(key, ports.deliveryReady({ to: notice.recipient, ...(notice.recipientRunId ? { runId: notice.recipientRunId } : {}), text: notice.text }));
       if (!await readiness.get(key)) continue;

@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'Доручення fix-raf-cli-live-latency:1.1, новий запуск frcl-1-1 (75243369). Аудит: у HEAD aa39ada вже є код/регресії та failed-приймання 55bb1d19, evidence/hotfix-1.1/audit-20261115/ із UNEXECUTED; 1.1 лишається відкритим. Поточний бриф знову призначає 1.1. Для залежного live QA потрібні актуальний активний SHA, безпечна копія state/conf/openspec і snapshot поточних процесів/cardinalities, готовий ізольований QA context для кандидата та живі host виміри reminder list (холодний включно)/дозволеного agent run з timeline і класифікацією queue wait: цих команд немає в моїх raf_subcommands. Підтвердь актуальний залишок 1.1 або передай готові дані/виміри. Історичне рішення main завершити старий запуск не трактую як скасування нового доручення; чужі правки production-runtime/health-summary-runtime не чіпаю.'",
+  "chunks": [
+    {
+      "chunk_id": "84a2de",
+      "wall_time_seconds": 0.166262185,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"598eb8ca-4931-4603-9188-e5464461c6d0\"}\n"
+    }
+  ],
+  "exit_code": 0
+}

@@ -1,0 +1,20 @@
+{
+  "project": "raf",
+  "unitFiles": {
+    "profileId": "node",
+    "add": [
+      "test/test-run-orphan-hold.test.ts"
+    ]
+  },
+  "groups": {
+    "fix-raf-cli-live-latency/orphan-hold": {
+      "profileId": "node",
+      "files": [
+        "test/test-run-orphan-hold.test.ts",
+        "test/test-run-state-recovery.test.ts",
+        "test/test-run-process-liveness-z448.test.ts"
+      ]
+    }
+  },
+  "state": "already-written-in-place; main commits shared registry"
+}

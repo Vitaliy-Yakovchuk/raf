@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { alive, command, configurationDigest, configurationInventory, configurationWithoutSealedRegistry, durable, exists, hash, inventory, json, locked, mainRoute, readLease, processStart, sealedRegistryPath, validateReleaseWorkspace, withReleaseWriter } from './hotfix-host.ts';
 import type { HotfixCleanupResult, HotfixHost, HotfixWorkspace } from "./hotfix-worktree.ts";
+import type { HotfixServiceTransfer } from './hotfix-state-transfer.ts';
 
 export type HotfixGateName = "build" | "regression" | "runtime-import" | "help" | "agent-ps" | "agent-message" | "service-start" | "service-ready" | "service-status" | "service-stop";
 export type HotfixCheckpoint = "before-intent" | "after-intent" | "before-switch" | "after-switch" | "after-refs" | "after-index" | "after-smoke" | "before-cleanup" | "after-cleanup";
@@ -138,6 +139,7 @@ export interface HotfixActivationOptions {
   publication?: HotfixPublication;
   checkpoint?: (phase: HotfixCheckpoint) => Promise<void>;
   switchProvider?: AtomicHotfixSwitch;
+  serviceTransfer?: HotfixServiceTransfer;
 }
 
 export interface HotfixActivationResult {
@@ -296,22 +298,55 @@ async function publishHotfixSnapshot(host: HotfixHost, candidate: VerifiedHotfix
   await checkpoint('before-switch');
   try { await publication.assertSnapshot(); }
   catch (error) { await publication.clearIntent(); throw error; }
-  await provider.exchange(publication.currentDirectory, publication.preparedDirectory);
-  await publication.afterSwitch?.();
-  await checkpoint('after-switch');
-  await publication.reconcileRefs?.();
-  await checkpoint('after-refs');
-  await publication.reconcileGit();
-  await checkpoint('after-index');
   const generationRoot = publication.generationRoot ?? publication.preparedDirectory;
-  const smoke = await mainSmoke(host, generationRoot);
-  if (smoke.code !== 0) {
-  await publication.rollback?.();
-  throw new Error('Activated main smoke failed: ' + smoke.stderr);
+  const transfer = options.serviceTransfer;
+  let stopped = false;
+  let switched = false;
+  let starting = false;
+  try {
+    if (transfer) {
+      await transfer.stop(publication.currentDirectory);
+      stopped = true;
+    }
+    await provider.exchange(publication.currentDirectory, publication.preparedDirectory);
+    switched = true;
+    await publication.afterSwitch?.();
+    await checkpoint('after-switch');
+    await publication.reconcileRefs?.();
+    await checkpoint('after-refs');
+    await publication.reconcileGit();
+    await checkpoint('after-index');
+    if (transfer) {
+      starting = true;
+      await transfer.start(generationRoot);
+      await transfer.ready(generationRoot);
+    }
+    const smoke = await mainSmoke(host, generationRoot);
+    if (smoke.code !== 0) {
+      if (!transfer) await publication.rollback?.();
+      throw new Error('Activated main smoke failed: ' + smoke.stderr);
+    }
+    await checkpoint('after-smoke');
+    await publication.activated?.();
+    await publication.clearIntent();
+  } catch (error) {
+    if (!transfer) throw error;
+    try {
+      if (starting) await transfer.stop(generationRoot);
+      if (switched) {
+        if (!publication.rollback) throw new Error('Publication has no slot rollback');
+        await publication.rollback();
+      }
+      if (stopped) {
+        await transfer.start(publication.currentDirectory);
+        await transfer.ready(publication.currentDirectory);
+      }
+      await publication.clearIntent();
+    } catch (recoveryError) {
+      throw new AggregateError([error, recoveryError], 'Hotfix activation and service recovery failed; retain activation intent');
+    }
+    throw error;
   }
-  await checkpoint('after-smoke');
-  await publication.activated?.();
-  await publication.clearIntent();
   await checkpoint('before-cleanup');
   await publication.cleanup?.();
   await checkpoint('after-cleanup');

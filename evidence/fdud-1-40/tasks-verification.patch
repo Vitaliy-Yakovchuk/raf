@@ -1,0 +1,14 @@
+diff --git a/openspec/changes/fix-develop-unit-debt-2026-11-17/tasks.md b/openspec/changes/fix-develop-unit-debt-2026-11-17/tasks.md
+index e722c63ad8..6b51175b5e 100644
+--- a/openspec/changes/fix-develop-unit-debt-2026-11-17/tasks.md
++++ b/openspec/changes/fix-develop-unit-debt-2026-11-17/tasks.md
+@@ -88,6 +88,9 @@
+     - RED `44ebbc81-b7c5-4fa7-92e0-4ee32eebcded` відтворив `unknown_screen: permission_required`. HOTFIX `45221731-ea3e-4406-a68a-5cf09859d865` підтвердив послідовне схвалення двох переданих каталогів і відмову без вводу для стороннього шляху зі спільним префіксом. Повний файл: 11 PASS, 3 падіння з RED поза межами пункту. Докази в raf `evidence/fix-develop-unit-debt-2026-11-17/hotfix-1.39/`.
+ 
+ - [ ] 1.40 [hotfix] raf (main): прив'язка context-review порушує startup-context-trace:74–86 (payload і закриття лише названого пакета). src/startup-context-lifecycle.ts:80–90 бере pendingStartupContextReviewEvent і прив'язує ВСІ відкриті рядки startup_context_reviews до запуску; startup-context.ts:316–322 об'єднує їхні runIds (запуск rsc17j-1-1b, пакет 3d535fe4 отримав 2628 слідів); тест test/startup-context-lifecycle.test.ts:230–255 закріплює закриття всіх прив'язаних. Test-first: резервувати й прив'язувати лише пакет, названий у пункті (context-review.due <id>), payload — лише його runIds, закриття — лише його; інші відкриті пакети лишаються відкритими. Рішення main 2026-11-18 за знахідкою rsc17j-1-1b.
++  - Перевірка 1.40: стабільна unit-група `fix-develop-unit-debt-2026-11-17/raf-startup-context-review` (профіль `node`), той самий відбір для RED і HOTFIX.
++    - RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-develop-unit-debt-2026-11-17/raf-startup-context-review --files test/startup-context-lifecycle.test.ts test/startup-context-review.test.ts` — `396d59ee-6e03-49bb-b0c7-7f2aac7c7f2c`, п’ять падінь assertions на змішуванні пакетів, повторі й успадкованих прив’язках.
++    - HOTFIX: та сама команда з `--phase hotfix` — `19fd53bf-3ea3-4229-84ec-acb3a8105ff1`, passed, cleanup complete, без невиконаного залишку. Повні докази в репозиторії raf-hotfix, `evidence/fdud-1-40/verification.json`.
+ 
+ ## 9. Архів
+ 

@@ -1,0 +1,1 @@
+{"profiles": {"node": {"unitFiles": ["test/health-summary-scheduler.test.ts"]}}, "groups": {"audit-process-rules/hourly-health-summary": {"profileId": "node", "files": ["test/health-summary-scheduler.test.ts", "test/health-summary.test.ts"]}}}

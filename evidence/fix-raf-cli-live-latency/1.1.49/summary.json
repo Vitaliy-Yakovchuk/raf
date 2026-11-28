@@ -1,0 +1,129 @@
+{
+  "decision": "Рішення main: openspec/changes/fix-raf-cli-live-latency/tasks.md#1.1.49; чинні test-runs recovery/resource ownership і workspace-routing hotfix activation",
+  "audit": "Живий дефект підтверджений reported-TestRunResult.json: GROUP_IN_FLIGHT, null processIdentity/ownerIdentity/deadlineMs. Старі тести утримання legacy null identities суперечили дорученому recovery; вони замінені позитивними перевірками з незмінними перевірками budget. Нових станів/команд/лімітів не додано.",
+  "baseline": "3858d5f5c07ec808ca4e6c146a2b3dd3833877ec",
+  "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+  "testedWorkingChanges": {
+    "src/test-run-state-recovery.ts": "2e94685a6d40bc4ee1e01d7cd1cb7d60f6a9a82b1e0fc182bef47b199c638db9",
+    "test/test-run-state-recovery.test.ts": "6b3eec6204ff489bab30aea39c1b36372c8b4cd0909951ee9731e055fbd7b62e",
+    "test/test-run-orphan-hold.test.ts": "88cef220fb81505b3ce290ea42aa9b357b4e71e95da684bc3a230f870478fa4f"
+  },
+  "runs": [
+    {
+      "file": "red-TestRunResult.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/orphan-hold --files test/test-run-orphan-hold.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "runId": "65b6ae9d-7bac-4621-b832-778c6311899e",
+      "outcome": "assertions-failed",
+      "passed": 3,
+      "knownRed": [
+        {
+          "file": "test/test-run-orphan-hold.test.ts",
+          "name": "expired hold with no process and missing owner is abandoned and admits a new run"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "idle",
+      "nextAction": "implement",
+      "stderrTruncatedByTool": true
+    },
+    {
+      "file": "green-TestRunResult.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/orphan-hold",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "7b926ae5-4bef-48fd-97fd-06dc03f18719",
+      "outcome": "passed",
+      "passed": 85,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "complete",
+      "nextAction": "complete",
+      "stderrTruncatedByTool": true
+    },
+    {
+      "file": "null-deadline-red-TestRunResult.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-cli-live-latency/orphan-hold --files test/test-run-orphan-hold.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "runId": "c69f4b89-e9ef-44b8-9759-c1548aa58766",
+      "outcome": "assertions-failed",
+      "passed": 4,
+      "knownRed": [
+        {
+          "file": "test/test-run-orphan-hold.test.ts",
+          "name": "hold with deadline null, no process and missing owner is abandoned and admits a new run"
+        },
+        {
+          "file": "test/test-run-orphan-hold.test.ts",
+          "name": "hold with deadline null, no process and lost owner is abandoned and admits a new run"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "idle",
+      "nextAction": "implement",
+      "stderrTruncatedByTool": true
+    },
+    {
+      "file": "final-green-TestRunResult.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/orphan-hold",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "runId": "d305461a-8dfd-4607-9fb8-f93befa7d2f6",
+      "outcome": "passed",
+      "passed": 87,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "groupState": "complete",
+      "nextAction": "complete",
+      "stderrTruncatedByTool": true
+    }
+  ],
+  "implementation": "recoverTestRun: відсутня identity власника або підтверджена втрата власника допускає cleanup/release запису без processIdentity. Майбутній збережений дедлайн, живе дерево/identity, невідомий збережений власник, неповний cleanup/release та змінений fence зберігають захист. Null deadline не блокує recovery. Після release inFlight=null/state=idle; existing агрегат і timeoutCount збережено. Abandoned — причина recovery, без нового стану протоколу.",
+  "stateCopy": "unitEntryFixture/fixture створює structuredClone групи. Регресія відтворює null processIdentity/ownerIdentity/deadlineMs вихідного доказу на ізольованій копії та перевіряє новий spawn; живий operational стан не змінювався.",
+  "readability": {
+    "scope": [
+      "src/test-run-state-recovery.ts:recoverTestRun (null-process branch)",
+      "test/test-run-orphan-hold.test.ts",
+      "test/test-run-state-recovery.test.ts:S05 and 6.7.1"
+    ],
+    "review": "Явні ownerMissing/ownerGone/beforeDeadline передають умови входу. Наявна послідовність fence → cleanup → release → transaction збережена; нових шарів немає. Тести розділяють відсутнього і невідомого збереженого власника; перевірки нового spawn та бюджету показують ефекти. Фінальний GREEN 87 підтверджує збереження потрібної поведінки."
+  },
+  "rootCommitBlocker": {
+    "command": "git -C /srv/dev/work/orchestrator commit --only -m <message> -- openspec/changes/fix-raf-cli-live-latency/tasks.md",
+    "exitCode": 128,
+    "error": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+    "patch": "tasks.patch",
+    "nextAction": "main commits tasks note; shared registry additions already in-place, see registry-additions.json"
+  },
+  "activation": {
+    "state": "candidate only; not activated",
+    "nextAction": "main: commit shared registry/tasks note, build + real isolated CLI/runtime/agent ps/message/service smoke then atomic activation per workspace-routing"
+  },
+  "transport": "Command chunks persisted verbatim as received. Tool truncated combined stdout/stderr in all runs; discarded text is unavailable. Full unmodified TestRunResult files copied from each actual resultPath; CLI code recorded separately from child exitCode."
+}

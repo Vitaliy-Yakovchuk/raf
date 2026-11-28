@@ -332,16 +332,47 @@ export function bindStartupContextReview(database: DatabaseSync, input: { readon
   });
 }
 
-export function closeStartupContextReview(database: DatabaseSync, input: { readonly reviewRunId: string; readonly closedAt: string }): void {
+export function reserveStartupContextReviewEvent(
+  database: DatabaseSync,
+  input: { readonly eventId: string; readonly reviewRunId: string; readonly phase: 'context-review' },
+): StartupContextDueEvent | undefined {
   schema(database);
-  if (!Number.isFinite(Date.parse(input.closedAt))) throw new Error('Invalid startup context review close time');
-  database.prepare('UPDATE startup_context_reviews SET closed_at=COALESCE(closed_at, ?) WHERE review_run_id=?').run(input.closedAt, input.reviewRunId);
+  return atomic(database, () => {
+    const row = database.prepare('SELECT payload FROM startup_context_reviews WHERE id=? AND closed_at IS NULL AND review_run_id IS NULL').get(input.eventId);
+    if (!row) return undefined;
+    const event = JSON.parse(row.payload as string) as StartupContextDueEvent;
+    bindStartupContextReview(database, input);
+    return event;
+  });
 }
 
-export function settleStartupContextReview(database: DatabaseSync, input: { readonly reviewRunId: string; readonly status: string; readonly finishedAt: string }): void {
+export function closeStartupContextReview(database: DatabaseSync, input: { readonly reviewRunId: string; readonly closedAt: string }): void {
+  settleStartupContextReview(database, { reviewRunId: input.reviewRunId, status: 'succeeded', finishedAt: input.closedAt });
+}
+
+export function settleStartupContextReview(
+  database: DatabaseSync,
+  input: { readonly reviewRunId: string; readonly eventId?: string; readonly status: string; readonly finishedAt: string },
+): void {
   schema(database);
-  if (input.status === 'succeeded') closeStartupContextReview(database, { reviewRunId: input.reviewRunId, closedAt: input.finishedAt });
-  else database.prepare('UPDATE startup_context_reviews SET review_run_id=NULL WHERE review_run_id=? AND closed_at IS NULL').run(input.reviewRunId);
+  const release = database.prepare('UPDATE startup_context_reviews SET review_run_id=NULL WHERE review_run_id=? AND closed_at IS NULL');
+  if (input.status !== 'succeeded') {
+    release.run(input.reviewRunId);
+    return;
+  }
+  if (!Number.isFinite(Date.parse(input.finishedAt))) throw new Error('Invalid startup context review close time');
+  atomic(database, () => {
+    let eventId = input.eventId;
+    if (eventId === undefined) {
+      const bound = database.prepare('SELECT id FROM startup_context_reviews WHERE review_run_id=? LIMIT 2').all(input.reviewRunId);
+      if (bound.length === 0) return;
+      if (bound.length === 1) eventId = bound[0].id as string;
+    }
+    if (eventId !== undefined) {
+      database.prepare('UPDATE startup_context_reviews SET closed_at=COALESCE(closed_at, ?) WHERE id=? AND review_run_id=?').run(input.finishedAt, eventId, input.reviewRunId);
+    }
+    release.run(input.reviewRunId);
+  });
 }
 
 function pruneClosedStartupContextReview(database: DatabaseSync, eventId: string, pendingTable: boolean): readonly string[] | null {

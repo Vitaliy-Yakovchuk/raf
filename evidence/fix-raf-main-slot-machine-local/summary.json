@@ -1,0 +1,137 @@
+{
+  "decision": "Рішення main: openspec/changes/fix-raf-main-slot-machine-local/tasks.md#1.1; уточнення main 2026-11-25: прибрати лише стейджинг raf-main, зберегти gitlink/.gitmodules. Main виконує git rm --cached, .gitignore та потрібні зміни пам’яті після активації (пункт 1.2).",
+  "baseCommit": "6e82b7a585f5c458de0977d1de148860a827769f",
+  "workspaceChanges": [
+    "src/main-symlink-storage.ts",
+    "test/main-slot-machine-local.test.ts"
+  ],
+  "implementation": "ProductionMainSymlinkStorage.reconcileIndex більше не створює symlink blob і не додає raf-main до індексу. Активація, release і recovery використовують цей спільний компонент. Жодних нових перевірок/обмежень/flow не додано.",
+  "runs": [
+    {
+      "evidence": "red-result.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-main-slot-machine-local/unit --files test/main-slot-machine-local.test.ts",
+      "cliExitCode": 1,
+      "runId": "5723065d-bf38-4b46-bddf-7abd031fbc4e",
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "selection": {
+        "files": [
+          "test/main-slot-machine-local.test.ts"
+        ],
+        "testIds": []
+      },
+      "groupState": "idle",
+      "nextAction": "implement",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutCount": 0,
+      "knownRed": [
+        {
+          "file": "test/main-slot-machine-local.test.ts",
+          "name": "machine-local main stays untracked through activation and recovery without changing foreign staging"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "passedCount": 0,
+      "finding": "Assertion: recovery додає 120000 raf-main, хоча symlink невідстежуваний; setup/import не є причиною падіння."
+    },
+    {
+      "evidence": "green-result.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-main-slot-machine-local/unit",
+      "cliExitCode": 1,
+      "runId": "62af556b-2d0a-4c02-9621-55bd0bc21e45",
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "selection": {
+        "files": [
+          "test/main-slot-machine-local.test.ts",
+          "test/main-symlink-release.test.ts",
+          "test/main-symlink-storage-z461.test.ts"
+        ],
+        "testIds": []
+      },
+      "groupState": "idle",
+      "nextAction": "fix-implementation",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutCount": 0,
+      "knownRed": [
+        {
+          "file": "test/main-slot-machine-local.test.ts",
+          "name": "machine-local main stays untracked through activation and recovery without changing foreign staging"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "passedCount": 59,
+      "finding": "Власна помилка checkpoint тесту: before-cleanup вже після clearIntent, тому recovery повертає idle. Виправлено на after-index; primary RED assertion не змінено; додано успішну звичайну активацію назад."
+    },
+    {
+      "evidence": "green-final-result.json",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-main-slot-machine-local/unit",
+      "cliExitCode": 0,
+      "runId": "723f4767-0390-4c9c-b7a1-c4f829700024",
+      "outcome": "passed",
+      "exitCode": 0,
+      "selection": {
+        "files": [
+          "test/main-slot-machine-local.test.ts",
+          "test/main-symlink-release.test.ts",
+          "test/main-symlink-storage-z461.test.ts"
+        ],
+        "testIds": []
+      },
+      "groupState": "complete",
+      "nextAction": "complete",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutCount": 0,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "passedCount": 60
+    }
+  ],
+  "readability": {
+    "scope": "src/main-symlink-storage.ts:reconcileIndex; test/main-slot-machine-local.test.ts",
+    "baseCommit": "6e82b7a585f5c458de0977d1de148860a827769f",
+    "result": "Видалено непотрібні дії та .link cleanup. Послідовність підготовки індексу, оновлення gitlink/.gitmodules та cleanup явна, нових гілок і вкладеності немає. Регресія явно відокремлює переривання до перемикання, після індексу, recovery та звичайну активацію назад; assertLocal перевіряє відповідний стан Git/робочого файла. diff --check пройдено."
+  },
+  "documentationSearch": {
+    "paths": [
+      "conf/briefs/**/*.md",
+      "skills/**/*.md"
+    ],
+    "excluded": [
+      "evidence"
+    ],
+    "result": "Чинних вказівок комітити перемикання raf-main/слота не знайдено. Єдині спільні збіги слів коміт/перемикання — conf/briefs/tasks/main.md:12 про іншу оптимізацію develop/node_modules; змінювати їх не потрібно. Пам’ять raf-switch-commit поза цими каталогами не читалася; її прибирає main за 1.2."
+  },
+  "registry": {
+    "project": "raf",
+    "entries": "registry-entries.json",
+    "state": "already applied in-place with register-test-runs.py",
+    "commitOwner": "main",
+    "deliveryReceipt": "25364c5d-b9d6-4f38-abd5-ebb3d34273b2"
+  },
+  "remaining": {
+    "main": [
+      "Активація перевіреного hotfix за окремими повноваженнями",
+      "Видалити raf-main з індексу Orchestrator зі збереженням symlink; додати /raf-main до .gitignore",
+      "Пункт 1.2: Linux/Mac local symlink, Mac skip-worktree cleanup, прибрати raf-switch-commit",
+      "Закомітити власну правку tasks.md за tasks.patch і записи conf/test-runs.json"
+    ],
+    "rootCommit": "Відмова exit 128: /srv/dev/work/orchestrator/.git/index.lock: Read-only file system; tasks.patch передається main. Це не зайнятий індекс."
+  },
+  "limitations": "Live main не активовано виконавцем. Сирий stderr/stdout API повертає спільним output: збережено окремі *-cli-output.log та *-cli-exit-code.txt; усі chunks обрізані інструментом, відкинутий output не відновлювався. Повні незмінені TestRunResult скопійовані з фактичних RAF resultPath."
+}

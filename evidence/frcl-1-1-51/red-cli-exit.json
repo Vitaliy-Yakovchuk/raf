@@ -1,0 +1,6 @@
+{
+  "exitCode": 1,
+  "separateFromChildExitCode": true,
+  "stderrCapture": "Tool merges streams; result-path stderr marker extracted; complete received merged chunks retained.",
+  "toolOutputTruncated": true
+}

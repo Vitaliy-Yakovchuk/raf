@@ -139,9 +139,9 @@ export type RunnerEvent =
   | { kind: 'discovered'; test: TestId; parent?: TestId }
   | { kind: 'container-complete'; test: TestId }
   | { kind: 'passed' | 'assertion-failed' | 'setup-failed'; test: TestId; diagnostic?: string; inlineDiagnostic?: InlineDiagnostic }
-  | { kind: 'complete'; expected: TestId[]; adapter?: 'vitest-events' }
+  | { kind: 'complete'; expected: TestId[]; adapter?: 'vitest-events'; nameFiltered?: boolean }
   | { kind: 'expected'; test: TestId }
-  | { kind: 'complete'; expectedCount: number; adapter?: 'vitest-events' }
+  | { kind: 'complete'; expectedCount: number; adapter?: 'vitest-events'; nameFiltered?: boolean }
   | { kind: 'file-setup-failed'; inlineDiagnostic?: InlineDiagnostic }
   | { kind: 'protocol-error'; diagnostic: string };
 
@@ -413,6 +413,12 @@ export function classifyRunnerResult(events: readonly RunnerEvent[], exit: Child
   return { outcome: setup ? 'setup-failed' : compile ? 'compile-failed' : knownRed.length ? 'assertions-failed' : unexecuted.length ? 'unverified-remainder' : 'passed', failureKinds, passed, knownRed, unexecuted, unknown };
 }
 
+function completedVitestFiles(collected: readonly TestId[], result: RunnerClassification): Set<string> {
+  const files = new Set(collected.map(test => test.file));
+  for (const test of [...result.unexecuted, ...result.unknown]) files.delete(test.file);
+  return files;
+}
+
 function unavailableEnvironment(context: TestRunContext): DiagnosticEnvironmentSummary {
   return { executable: process.execPath, runtimeVersion: process.version, adapter: 'unavailable', isolation: 'unavailable', configurationFingerprints: { flow: '', testRuns: '', projects: '' }, tmpPathBytes: Buffer.byteLength(context.tmpPath), privateRunTmp: false };
 }
@@ -484,7 +490,14 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
   let pendingResult: TestRunResult | null = null;
   try {
     const recovered = await ports.recoverGroup?.(key);
-    if (recovered) return resultForTestRunPlan(recovered, plan);
+    if (recovered) {
+      const delivered = await ports.state.transaction(tx => {
+        const group = tx.get(key);
+        return !group?.inFlight && group?.lastResult?.runId === recovered.runId
+          && group.delivery?.runId === recovered.runId && group.delivery.pending === false;
+      });
+      if (!delivered) return resultForTestRunPlan(recovered, plan);
+    }
     await ports.state.transaction(tx => {
       let group = tx.get(key);
       result.groupSnapshot = group ? 'loaded' : 'absent'; result.groupState = group?.state ?? 'idle'; result.timeoutCount = group?.timeoutCount ?? 0;
@@ -583,188 +596,207 @@ export async function runTestRun(request: TestRunRequest, configInput: unknown, 
   let exit: ChildExit = { exitCode: null, signal: null, stderr: '' };
   let reason: 'exit' | 'timeout' | 'interruption' = 'exit';
   try {
-    const stopped = new Promise<'interruption' | 'timeout'>(resolve => { interrupt = resolve; });
-    cancelDeadline = ports.clock.schedule(deadline, () => {
-      if (result.testKind === 'integration') process.stderr.write(`Warning: integration ${result.runId} group ${request.group} still running after ${ports.clock.now() - started} ms; waiting\n`);
-      else interrupt('timeout');
-    });
-    unsubscribe = ports.subscribeInterruption(signal => { interruption = signal; interrupt('interruption'); });
-    if (ports.prepareTemporary) {
-      try {
-        temporary = await ports.prepareTemporary(result.runId, context, async reservation => { await ports.state.transaction(tx => { const group = tx.get(key); if (!group?.inFlight || group.inFlight.runId !== result.runId) return failure('RESERVATION_LOST'); group.inFlight.temporary = reservation; tx.put(group); }); });
-        plan.command.environment.TMPDIR = temporary.temporary.path;
-      } catch (error) {
-        const unusable = error as { code?: unknown; diagnostic?: InlineDiagnostic; message?: string };
-        if (unusable?.code !== 'TEMPORARY_DIRECTORY_INVALID') throw error;
-        delete plan.command.environment.TMPDIR;
-        diagnostics?.inline({ kind: 'preflight', test: null, errorCode: 'TEMPORARY_DIRECTORY_INVALID', message: `Warning: ${unusable.message}; the run uses the system tmp`, location: null, stack: [], redacted: false, truncated: false });
+    try {
+      const stopped = new Promise<'interruption' | 'timeout'>(resolve => { interrupt = resolve; });
+      cancelDeadline = ports.clock.schedule(deadline, () => {
+        if (result.testKind === 'integration') process.stderr.write(`Warning: integration ${result.runId} group ${request.group} still running after ${ports.clock.now() - started} ms; waiting\n`);
+        else interrupt('timeout');
+      });
+      unsubscribe = ports.subscribeInterruption(signal => { interruption = signal; interrupt('interruption'); });
+      if (ports.prepareTemporary) {
+        try {
+          temporary = await ports.prepareTemporary(result.runId, context, async reservation => { await ports.state.transaction(tx => { const group = tx.get(key); if (!group?.inFlight || group.inFlight.runId !== result.runId) return failure('RESERVATION_LOST'); group.inFlight.temporary = reservation; tx.put(group); }); });
+          plan.command.environment.TMPDIR = temporary.temporary.path;
+        } catch (error) {
+          const unusable = error as { code?: unknown; diagnostic?: InlineDiagnostic; message?: string };
+          if (unusable?.code !== 'TEMPORARY_DIRECTORY_INVALID') throw error;
+          delete plan.command.environment.TMPDIR;
+          diagnostics?.inline({ kind: 'preflight', test: null, errorCode: 'TEMPORARY_DIRECTORY_INVALID', message: `Warning: ${unusable.message}; the run uses the system tmp`, location: null, stack: [], redacted: false, truncated: false });
+        }
       }
-    }
-    if (request.qualityRequest) {
-      if (!ports.prepareQuality) failure('QUALITY_UNSUPPORTED', 'Trusted quality transport unavailable');
-      preparingQuality = true;
-      quality = await ports.prepareQuality!(request.qualityRequest, plan, context, result.runId);
-      preparingQuality = false;
-      plan.command = quality.command; result.command = plan.command;
+      if (request.qualityRequest) {
+        if (!ports.prepareQuality) failure('QUALITY_UNSUPPORTED', 'Trusted quality transport unavailable');
+        preparingQuality = true;
+        quality = await ports.prepareQuality!(request.qualityRequest, plan, context, result.runId);
+        preparingQuality = false;
+        plan.command = quality.command; result.command = plan.command;
+        await ports.state.transaction(tx => {
+          const group = tx.get(key);
+          if (!group?.inFlight || group.inFlight.runId !== result.runId) return failure('RESERVATION_LOST');
+          group.inFlight.qualityMode = quality!.request.mode;
+          tx.put(group);
+        });
+      }
+      if (result.testKind !== 'integration' && ports.clock.now() >= deadline) { reason = 'timeout'; }
+      else if (interruption) { reason = 'interruption'; }
+      else child = await ports.spawn(plan.command, onEvent, { project: plan.request.project, profileId: plan.profileId });
+      if (child) {
       await ports.state.transaction(tx => {
         const group = tx.get(key);
-        if (!group?.inFlight || group.inFlight.runId !== result.runId) return failure('RESERVATION_LOST');
-        group.inFlight.qualityMode = quality!.request.mode;
-        tx.put(group);
+        if (!group || !group.inFlight || group.inFlight.runId !== result.runId) return failure('RESERVATION_LOST');
+        group.inFlight.processIdentity = child!.identity; tx.put(group);
       });
-    }
-    if (result.testKind !== 'integration' && ports.clock.now() >= deadline) { reason = 'timeout'; }
-    else if (interruption) { reason = 'interruption'; }
-    else child = await ports.spawn(plan.command, onEvent, { project: plan.request.project, profileId: plan.profileId });
-    if (child) {
-    await ports.state.transaction(tx => {
-      const group = tx.get(key);
-      if (!group || !group.inFlight || group.inFlight.runId !== result.runId) return failure('RESERVATION_LOST');
-      group.inFlight.processIdentity = child!.identity; tx.put(group);
-    });
-    const finished = await Promise.race([child.wait(), stopped]);
-    if (typeof finished === 'string') reason = finished; else exit = finished;
-    await ports.state.transaction(tx => { const group = tx.get(key); if (group?.inFlight?.runId !== result.runId) return; if (reason === 'exit') group.inFlight.finishedAtMs = ports.clock.now(); else if (reason === 'timeout') group.inFlight.deadlineObservedAtMs = ports.clock.now(); tx.put(group); });
-    result.cleanup = await child.cleanup(deadline, reason);
-    if (!result.cleanup.remainingPids.length) result.cleanup.complete = true;
-    if (reason !== 'exit' && result.cleanup.complete) exit = await child.wait();
-    }
-  } catch (error) {
-    if (preparingQuality) { qualityPreparationError = error; result.quality = unavailableQualityEvidence(error instanceof Error ? error.message : 'Quality preparation failed'); }
-    diagnostics?.failure({ test: null, origin: 'fixture-setup', error });
-    result.errorCode = (error as any)?.code ?? 'RUNNER_SETUP_FAILED';
-    events.push({ kind: 'protocol-error', diagnostic: '' });
-    if (child) {
-      try {
-        result.cleanup = await child.cleanup(deadline, 'interruption');
-        if (!result.cleanup.remainingPids.length) result.cleanup.complete = true;
-      } catch { result.cleanup = { complete: false, remainingPids: [] }; }
-    }
-  } finally { cancelDeadline(); unsubscribe(); }
-  try { protocol.finish(); } catch { recordEvent({ kind: 'protocol-error', diagnostic: 'Incomplete runner expected inventory' }); }
-  diagnostics?.stderrChunk(Buffer.from(exit.stderr));
-  if (exit.stderrTruncated) diagnostics?.markStderrTruncated();
-  if (child && reason === 'exit') diagnostics?.childExit({ ...exit, validProtocol: events.some(e => e.kind === 'complete') && !events.some(e => e.kind === 'protocol-error') });
-  const classified = classifyRunnerResult(events, exit);
-  Object.assign(result, classified, { exitCode: exit.exitCode, signal: interruption ?? exit.signal, timedOut: reason === 'timeout', durationMs: ports.clock.now() - started });
-  if (result.testKind === 'integration' && result.outcome === 'unverified-remainder') { result.outcome = 'setup-failed'; result.failureKinds.push('setup'); }
-  if (reason !== 'exit') {
-    result.outcome = reason === 'timeout' ? 'timed-out' : 'interrupted';
-    result.failureKinds = [...new Set<TestRunFailureKind>([...classified.failureKinds.filter(k => k !== 'setup' || events.some(e => e.kind === 'setup-failed' || e.kind === 'protocol-error')), reason === 'timeout' ? 'timeout' : 'interruption'])];
-  }
-  if (!result.cleanup.complete || result.cleanup.remainingPids.length) {
-    result.cleanup.complete = false;
-    result.outcome = 'setup-failed'; result.failureKinds = [...new Set<TestRunFailureKind>([...result.failureKinds, 'setup'])];
-    result.errorCode = 'CLEANUP_INCOMPLETE';
-  }
-  if (qualityPreparationError && result.errorCode === 'QUALITY_REQUEST_INVALID') { result.outcome = 'refused'; result.failureKinds = ['refusal']; if (result.quality) result.quality.mutationDisposition = 'refused'; }
-  if (quality) {
-    try { await quality.finish(result, events); } catch (error) { result.outcome = 'setup-failed'; result.failureKinds = [...new Set<TestRunFailureKind>([...result.failureKinds, 'setup'])]; diagnostics?.preflight(error); }
-    try { await quality.cleanup(result.cleanup.complete && !result.cleanup.remainingPids.length); } catch (error) { result.cleanup.complete = false; result.outcome = 'setup-failed'; result.failureKinds = [...new Set<TestRunFailureKind>([...result.failureKinds, 'setup'])]; diagnostics?.preflight(error); }
-  }
-  if (temporary && ports.cleanupTemporary) {
-    const treeTerminated = result.cleanup.complete && !result.cleanup.remainingPids.length;
-    try {
-      const cleaned = await ports.cleanupTemporary(temporary, treeTerminated);
-      if (cleaned.diagnostic) diagnostics?.inline(cleaned.diagnostic);
-      if (!treeTerminated && cleaned.cleanup !== 'complete') result.cleanup.complete = false;
+      const childExit = child.wait().then(value => { exit = value; return value; });
+      const finished = await Promise.race([childExit, stopped]);
+      if (typeof finished === 'string') reason = finished; else exit = finished;
+      if (reason === 'exit' && interruption) reason = 'interruption';
+      await ports.state.transaction(tx => { const group = tx.get(key); if (group?.inFlight?.runId !== result.runId) return; if (reason === 'exit') group.inFlight.finishedAtMs = ports.clock.now(); else if (reason === 'timeout') group.inFlight.deadlineObservedAtMs = ports.clock.now(); tx.put(group); });
+      result.cleanup = await child.cleanup(deadline, reason);
+      if (!result.cleanup.remainingPids.length) result.cleanup.complete = true;
+      if (reason === 'exit' && interruption) reason = 'interruption';
+      }
     } catch (error) {
-      if (treeTerminated) diagnostics?.inline({ kind: 'preflight', test: null, errorCode: 'TEMPORARY_DIRECTORY_INVALID', message: 'Warning: Temporary directory ownership could not be verified; leaving directory untouched', location: null, stack: [], redacted: false, truncated: false });
-      else { diagnostics?.failure({ test: null, origin: 'fixture-setup', error }); result.cleanup.complete = false; }
+      if (interruption) reason = 'interruption';
+      if (preparingQuality) { qualityPreparationError = error; result.quality = unavailableQualityEvidence(error instanceof Error ? error.message : 'Quality preparation failed'); }
+      diagnostics?.failure({ test: null, origin: 'fixture-setup', error });
+      result.errorCode = (error as any)?.code ?? 'RUNNER_SETUP_FAILED';
+      events.push({ kind: 'protocol-error', diagnostic: '' });
+      if (child) {
+        try {
+          result.cleanup = await child.cleanup(deadline, 'interruption');
+          if (!result.cleanup.remainingPids.length) result.cleanup.complete = true;
+        } catch { result.cleanup = { complete: false, remainingPids: [] }; }
+      }
+    } finally { cancelDeadline(); }
+    try { protocol.finish(); } catch { recordEvent({ kind: 'protocol-error', diagnostic: 'Incomplete runner expected inventory' }); }
+    diagnostics?.stderrChunk(Buffer.from(exit.stderr));
+    if (exit.stderrTruncated) diagnostics?.markStderrTruncated();
+    if (child && reason === 'exit') diagnostics?.childExit({ ...exit, validProtocol: events.some(e => e.kind === 'complete') && !events.some(e => e.kind === 'protocol-error') });
+    const classified = classifyRunnerResult(events, exit);
+    Object.assign(result, classified, { exitCode: exit.exitCode, signal: interruption ?? exit.signal, timedOut: reason === 'timeout', durationMs: ports.clock.now() - started });
+    if (result.testKind === 'integration' && result.outcome === 'unverified-remainder') { result.outcome = 'setup-failed'; result.failureKinds.push('setup'); }
+    if (reason !== 'exit') {
+      result.outcome = reason === 'timeout' ? 'timed-out' : 'interrupted';
+      result.failureKinds = [...new Set<TestRunFailureKind>([...classified.failureKinds.filter(k => k !== 'setup' || events.some(e => e.kind === 'setup-failed' || e.kind === 'protocol-error')), reason === 'timeout' ? 'timeout' : 'interruption'])];
     }
-  }
-  try { await ports.state.transaction(tx => {
-    const group = tx.get(key);
-    if (!group || group.inFlight?.runId !== result.runId) return;
-    const canonicalKnownRed = structuredClone(group.knownRed);
-    const canonicalUnexecuted = structuredClone(group.unexecuted);
-    const canonicalUnknown = structuredClone(group.unknown ?? []);
-    const collected = uniqueIds(events.flatMap(event => event.kind === 'complete' ? event.expected : event.kind === 'discovered' || event.kind === 'container-complete' ? [event.test] : []));
-    const confirmed = reason === 'exit' && result.cleanup.complete && !classified.failureKinds.includes('setup') && events.some(event => event.kind === 'complete');
-    const completeCollection = !request.only && confirmed;
-    const configuredGroup = config.projects[request.project].groups[request.group]
-      ?? config.projects[request.project].groups[request.group.slice(request.group.indexOf('/') + 1)];
-    const outsideConfiguredSelection = (id: TestId) => !!configuredGroup && !configuredGroup.files.includes(id.file);
-    const removed = (id: TestId) => {
-      if (!completeCollection || containsId(collected, id)) return false;
-      if (outsideConfiguredSelection(id) || plan.selection.files.includes(id.file)) return true;
-      return !environment.files[id.file] && !existsSync(resolve(context.workspace, id.file));
-    };
-    result.removed = uniqueIds([...group.knownRed, ...group.unexecuted].filter(removed));
-    group.knownRed = uniqueIds([...group.knownRed.filter(id => !removed(id) && (!events.some(event => event.kind === 'complete') || events.some(event => event.kind === 'protocol-error') || !containsId(result.passed, id))), ...result.knownRed]);
-    result.knownRed = group.knownRed;
-    result.unexecuted = uniqueIds([...group.unexecuted.filter(id => !removed(id) && !containsId([...result.passed, ...result.knownRed], id)), ...result.unexecuted, ...plan.selection.testIds.filter(id => !containsId([...result.passed, ...classified.knownRed], id))]);
-    if (result.testKind === 'integration') {
-      const confirmed = reason === 'exit' && result.cleanup.complete && !classified.failureKinds.includes('setup') && events.some(event => event.kind === 'complete');
-      const confirmedPassed = confirmed ? result.passed : [];
-      const previous = config.projects[request.project].profiles[plan.profileId].resultAdapter === 'node-test-events'
-        ? reconcileLegacyPlaywrightIds(reserved as TestRunGroup, collected)
-        : reserved as TestRunGroup;
-      const configuredFiles = configuredGroup?.files;
-      const integrationRemoved = (id: TestId) => completeCollection && (plan.selection.files.includes(id.file) || !environment.files[id.file] && !existsSync(resolve(context.workspace, id.file)) || !!configuredFiles && !configuredFiles.includes(id.file)) && !containsId(collected, id);
-      const previousUnknown = previous.unknown ?? previous.lastResult?.unknown ?? [];
-      const fullGroupDiscovery = completeCollection && !request.files && !request.only;
-      const removedUnknown = previousUnknown.filter(id => fullGroupDiscovery && integrationRemoved(id));
-      result.removed = uniqueIds([...previous.knownRed, ...previous.unexecuted].filter(integrationRemoved).concat(removedUnknown));
-      group.knownRed = uniqueIds([...previous.knownRed.filter(id => !integrationRemoved(id) && !containsId(confirmedPassed, id)), ...classified.knownRed]);
+    if (!result.cleanup.complete || result.cleanup.remainingPids.length) {
+      result.cleanup.complete = false;
+      result.outcome = 'setup-failed'; result.failureKinds = [...new Set<TestRunFailureKind>([...result.failureKinds, 'setup'])];
+      result.errorCode = 'CLEANUP_INCOMPLETE';
+    }
+    if (qualityPreparationError && result.errorCode === 'QUALITY_REQUEST_INVALID') { result.outcome = 'refused'; result.failureKinds = ['refusal']; if (result.quality) result.quality.mutationDisposition = 'refused'; }
+    if (quality) {
+      try { await quality.finish(result, events); } catch (error) { result.outcome = 'setup-failed'; result.failureKinds = [...new Set<TestRunFailureKind>([...result.failureKinds, 'setup'])]; diagnostics?.preflight(error); }
+      try { await quality.cleanup(result.cleanup.complete && !result.cleanup.remainingPids.length); } catch (error) { result.cleanup.complete = false; result.outcome = 'setup-failed'; result.failureKinds = [...new Set<TestRunFailureKind>([...result.failureKinds, 'setup'])]; diagnostics?.preflight(error); }
+    }
+    if (temporary && ports.cleanupTemporary) {
+      const treeTerminated = result.cleanup.complete && !result.cleanup.remainingPids.length;
+      try {
+        const cleaned = await ports.cleanupTemporary(temporary, treeTerminated);
+        if (cleaned.diagnostic) diagnostics?.inline(cleaned.diagnostic);
+        if (!treeTerminated && cleaned.cleanup !== 'complete') result.cleanup.complete = false;
+      } catch (error) {
+        if (treeTerminated) diagnostics?.inline({ kind: 'preflight', test: null, errorCode: 'TEMPORARY_DIRECTORY_INVALID', message: 'Warning: Temporary directory ownership could not be verified; leaving directory untouched', location: null, stack: [], redacted: false, truncated: false });
+        else { diagnostics?.failure({ test: null, origin: 'fixture-setup', error }); result.cleanup.complete = false; }
+      }
+    }
+    if (interruption && reason !== 'timeout') {
+      result.outcome = 'interrupted'; result.signal = interruption; result.timedOut = false;
+      result.failureKinds = [...new Set<TestRunFailureKind>([...result.failureKinds, 'interruption'])];
+    }
+    try { await ports.state.transaction(tx => {
+      const group = tx.get(key);
+      if (!group || group.inFlight?.runId !== result.runId) return;
+      const canonicalKnownRed = structuredClone(group.knownRed);
+      const canonicalUnexecuted = structuredClone(group.unexecuted);
+      const canonicalUnknown = structuredClone(group.unknown ?? []);
+      const collected = uniqueIds(events.flatMap(event => event.kind === 'complete' ? event.expected : event.kind === 'discovered' || event.kind === 'container-complete' ? [event.test] : []));
+      const collection = events.find(event => event.kind === 'complete');
+      const canRetireMissingIds = !request.only && !collection?.nameFiltered && reason === 'exit' && result.cleanup.complete;
+      const completeCollection = canRetireMissingIds && !!collection && !classified.failureKinds.includes('setup');
+      const vitestUnitRun = result.testKind === 'unit' && collection?.adapter === 'vitest-events';
+      const verifiedVitestFiles = vitestUnitRun && canRetireMissingIds && !exit.signal && !events.some(event => event.kind === 'protocol-error')
+        ? completedVitestFiles(collected, classified)
+        : new Set<string>();
+      const configuredGroup = config.projects[request.project].groups[request.group]
+        ?? config.projects[request.project].groups[request.group.slice(request.group.indexOf('/') + 1)];
+      const outsideConfiguredSelection = (id: TestId) => !!configuredGroup && !configuredGroup.files.includes(id.file);
+      const selectedFiles = new Set(plan.selection.files);
+      const collectedIds = new Set(collected.map(idKey));
+      const removed = (id: TestId) => {
+        if (collectedIds.has(idKey(id))) return false;
+        if (completeCollection && outsideConfiguredSelection(id)) return true;
+        if (selectedFiles.has(id.file)) return vitestUnitRun ? verifiedVitestFiles.has(id.file) : completeCollection;
+        if (!completeCollection) return false;
+        return !environment.files[id.file] && !existsSync(resolve(context.workspace, id.file));
+      };
+      result.removed = uniqueIds([...group.knownRed, ...group.unexecuted].filter(removed));
+      group.knownRed = uniqueIds([...group.knownRed.filter(id => !removed(id) && (!events.some(event => event.kind === 'complete') || events.some(event => event.kind === 'protocol-error') || !containsId(result.passed, id))), ...result.knownRed]);
       result.knownRed = group.knownRed;
-      result.unexecuted = uniqueIds([...previous.unexecuted.filter(id => !integrationRemoved(id) && !containsId([...confirmedPassed, ...classified.knownRed], id)), ...classified.unexecuted]);
-      result.unknown = uniqueIds([...previousUnknown.filter(id => !containsId(confirmedPassed, id) && !containsId(removedUnknown, id)), ...classified.unknown]);
-      group.unknown = result.unknown;
+      result.unexecuted = uniqueIds([...group.unexecuted.filter(id => !removed(id) && !containsId([...result.passed, ...result.knownRed], id)), ...result.unexecuted, ...plan.selection.testIds.filter(id => !containsId([...result.passed, ...classified.knownRed], id))]);
+      if (result.testKind === 'integration') {
+        const confirmed = reason === 'exit' && result.cleanup.complete && !classified.failureKinds.includes('setup') && events.some(event => event.kind === 'complete');
+        const confirmedPassed = confirmed ? result.passed : [];
+        const previous = config.projects[request.project].profiles[plan.profileId].resultAdapter === 'node-test-events'
+          ? reconcileLegacyPlaywrightIds(reserved as TestRunGroup, collected)
+          : reserved as TestRunGroup;
+        const configuredFiles = configuredGroup?.files;
+        const integrationRemoved = (id: TestId) => completeCollection && (plan.selection.files.includes(id.file) || !environment.files[id.file] && !existsSync(resolve(context.workspace, id.file)) || !!configuredFiles && !configuredFiles.includes(id.file)) && !containsId(collected, id);
+        const previousUnknown = previous.unknown ?? previous.lastResult?.unknown ?? [];
+        const fullGroupDiscovery = completeCollection && !request.files && !request.only;
+        const removedUnknown = previousUnknown.filter(id => fullGroupDiscovery && integrationRemoved(id));
+        result.removed = uniqueIds([...previous.knownRed, ...previous.unexecuted].filter(integrationRemoved).concat(removedUnknown));
+        group.knownRed = uniqueIds([...previous.knownRed.filter(id => !integrationRemoved(id) && !containsId(confirmedPassed, id)), ...classified.knownRed]);
+        result.knownRed = group.knownRed;
+        result.unexecuted = uniqueIds([...previous.unexecuted.filter(id => !integrationRemoved(id) && !containsId([...confirmedPassed, ...classified.knownRed], id)), ...classified.unexecuted]);
+        result.unknown = uniqueIds([...previousUnknown.filter(id => !containsId(confirmedPassed, id) && !containsId(removedUnknown, id)), ...classified.unknown]);
+        group.unknown = result.unknown;
+      }
+      result.removalReasons = result.removed.map(test => ({ test, reason: outsideConfiguredSelection(test) ? 'outside-configured-selection' : 'not-collected' }));
+      if (result.quality) {
+        group.qualityObservations ??= [];
+        if (!group.qualityObservations.some(item => item.runId === result.runId)) group.qualityObservations.push({ runId: result.runId, phase: result.phase, agentId: context.agentId, evidence: result.quality, knownRed: classified.knownRed, unexecuted: classified.unexecuted, unknown: classified.unknown });
+      }
+      if (quality?.request.mode === 'mutant') {
+        group.knownRed = canonicalKnownRed; group.unexecuted = canonicalUnexecuted; group.unknown = canonicalUnknown;
+        result.knownRed = classified.knownRed; result.unexecuted = classified.unexecuted;
+      } else group.unexecuted = result.unexecuted;
+      if (result.testKind === 'integration' && request.files?.length) {
+        const selected = (id: TestId) => plan.selection.files.includes(id.file);
+        result.knownRed = group.knownRed.filter(selected);
+        result.unexecuted = group.unexecuted.filter(selected);
+        result.unknown = (group.unknown ?? []).filter(selected);
+      }
+      if (result.timedOut && quality?.request.mode !== 'mutant') group.timeoutCount++;
+      result.timeoutCount = group.timeoutCount;
+      result.groupState = !result.cleanup.complete ? 'reconcile' : groupState(group, policy);
+      if (result.outcome === 'passed' && result.knownRed.length) { result.outcome = 'assertions-failed'; result.failureKinds.push('assertions'); }
+      if (result.outcome === 'passed' && (result.unexecuted.length || result.unknown.length)) {
+        result.outcome = result.testKind === 'unit' && group.timeoutCount >= policy.maxGroupTimeouts ? 'unverified-remainder' : 'setup-failed';
+        if (result.outcome === 'setup-failed') result.failureKinds.push('setup');
+      }
+      if (result.testKind === 'integration' && result.outcome === 'passed' && !plan.selection.files.every(file => result.passed.some(id => id.file === file))) { result.outcome = 'setup-failed'; result.failureKinds.push('setup'); }
+      if (result.outcome === 'passed' && !result.unexecuted.length && !result.unknown.length && !result.knownRed.length) result.groupState = 'complete';
+      const confirmed = reason === 'exit' && result.cleanup.complete && !classified.failureKinds.includes('setup') && !!collection;
+      const residualKnownRed = result.testKind === 'unit' && confirmed && result.outcome === 'assertions-failed' && !classified.knownRed.length && result.knownRed.length > 0;
+      if (residualKnownRed) diagnostics?.inline({ kind: 'runner', test: null, message: `Group ${request.group} retains knownRed: ${result.knownRed.map(id => `${id.file}::${id.name}`).join(', ')}. Verify authorization for exact confirmation with --only.`, location: null, stack: [], redacted: false, truncated: false });
+      if (!result.cleanup.complete) result.nextAction = 'reconcile';
+      else if (result.failureKinds.includes('refusal') || result.failureKinds.includes('setup') || result.failureKinds.includes('compile')) result.nextAction = 'fix-setup';
+      else if (result.outcome === 'interrupted') result.nextAction = 'retry';
+      else if (result.groupState === 'confirm-known-red') result.nextAction = 'confirm-known-red';
+      else if (result.groupState === 'unverified-remainder') result.nextAction = 'review-remainder';
+      else if (result.groupState === 'optimize' && result.timedOut) result.nextAction = 'optimize';
+      else if (residualKnownRed) result.nextAction = 'confirm-known-red';
+      else if (result.outcome === 'passed') result.nextAction = 'complete';
+      else if (request.phase === 'red') result.nextAction = 'implement';
+      else result.nextAction = result.timedOut ? 'retry' : 'fix-implementation';
+      if (result.testKind === 'integration' && result.outcome !== 'passed') { result.groupState = 'incomplete'; result.nextAction = 'complete-integration'; }
+      attachHints(result, config);
+      result.groupSnapshot = 'loaded';
+      group.state = result.groupState!;
+      if (result.cleanup.complete) group.inFlight = null;
+      if (result.cleanup.complete && !aggregateHasExecutedTests(group, result)) { delete group.testKind; delete group.profileId; }
+      attach();
+      group.lastResult = result; group.delivery = { runId: result.runId, pending: true, receiptId: null, returned: false, forwardedToMain: false }; tx.put(group);
+    }); } catch (error) {
+      result.outcome = 'setup-failed'; result.errorCode = 'STATE_FAILED';
+      result.failureKinds = [...new Set<TestRunFailureKind>([...result.failureKinds, 'setup'])];
+      result.groupState = 'reconcile'; result.nextAction = 'reconcile';
+      diagnostics?.preflight(error);
+      attachHints(result, config);
     }
-    result.removalReasons = result.removed.map(test => ({ test, reason: outsideConfiguredSelection(test) ? 'outside-configured-selection' : 'not-collected' }));
-    if (result.quality) {
-      group.qualityObservations ??= [];
-      if (!group.qualityObservations.some(item => item.runId === result.runId)) group.qualityObservations.push({ runId: result.runId, phase: result.phase, agentId: context.agentId, evidence: result.quality, knownRed: classified.knownRed, unexecuted: classified.unexecuted, unknown: classified.unknown });
-    }
-    if (quality?.request.mode === 'mutant') {
-      group.knownRed = canonicalKnownRed; group.unexecuted = canonicalUnexecuted; group.unknown = canonicalUnknown;
-      result.knownRed = classified.knownRed; result.unexecuted = classified.unexecuted;
-    } else group.unexecuted = result.unexecuted;
-    if (result.testKind === 'integration' && request.files?.length) {
-      const selected = (id: TestId) => plan.selection.files.includes(id.file);
-      result.knownRed = group.knownRed.filter(selected);
-      result.unexecuted = group.unexecuted.filter(selected);
-      result.unknown = (group.unknown ?? []).filter(selected);
-    }
-    if (result.timedOut && quality?.request.mode !== 'mutant') group.timeoutCount++;
-    result.timeoutCount = group.timeoutCount;
-    result.groupState = !result.cleanup.complete ? 'reconcile' : groupState(group, policy);
-    if (result.outcome === 'passed' && result.knownRed.length) { result.outcome = 'assertions-failed'; result.failureKinds.push('assertions'); }
-    if (result.outcome === 'passed' && (result.unexecuted.length || result.unknown.length)) {
-      result.outcome = result.testKind === 'unit' && group.timeoutCount >= policy.maxGroupTimeouts ? 'unverified-remainder' : 'setup-failed';
-      if (result.outcome === 'setup-failed') result.failureKinds.push('setup');
-    }
-    if (result.testKind === 'integration' && result.outcome === 'passed' && !plan.selection.files.every(file => result.passed.some(id => id.file === file))) { result.outcome = 'setup-failed'; result.failureKinds.push('setup'); }
-    if (result.outcome === 'passed' && !result.unexecuted.length && !result.unknown.length && !result.knownRed.length) result.groupState = 'complete';
-    const residualKnownRed = result.testKind === 'unit' && confirmed && result.outcome === 'assertions-failed' && !classified.knownRed.length && result.knownRed.length > 0;
-    if (residualKnownRed) diagnostics?.inline({ kind: 'runner', test: null, message: `Group ${request.group} retains knownRed: ${result.knownRed.map(id => `${id.file}::${id.name}`).join(', ')}. Verify authorization for exact confirmation with --only.`, location: null, stack: [], redacted: false, truncated: false });
-    if (!result.cleanup.complete) result.nextAction = 'reconcile';
-    else if (result.failureKinds.includes('refusal') || result.failureKinds.includes('setup') || result.failureKinds.includes('compile')) result.nextAction = 'fix-setup';
-    else if (result.outcome === 'interrupted') result.nextAction = 'retry';
-    else if (result.groupState === 'confirm-known-red') result.nextAction = 'confirm-known-red';
-    else if (result.groupState === 'unverified-remainder') result.nextAction = 'review-remainder';
-    else if (result.groupState === 'optimize' && result.timedOut) result.nextAction = 'optimize';
-    else if (residualKnownRed) result.nextAction = 'confirm-known-red';
-    else if (result.outcome === 'passed') result.nextAction = 'complete';
-    else if (request.phase === 'red') result.nextAction = 'implement';
-    else result.nextAction = result.timedOut ? 'retry' : 'fix-implementation';
-    if (result.testKind === 'integration' && result.outcome !== 'passed') { result.groupState = 'incomplete'; result.nextAction = 'complete-integration'; }
-    attachHints(result, config);
-    result.groupSnapshot = 'loaded';
-    group.state = result.groupState!;
-    if (result.cleanup.complete) group.inFlight = null;
-    if (result.cleanup.complete && !aggregateHasExecutedTests(group, result)) { delete group.testKind; delete group.profileId; }
-    attach();
-    group.lastResult = result; group.delivery = { runId: result.runId, pending: true, receiptId: null, returned: false, forwardedToMain: false }; tx.put(group);
-  }); } catch (error) {
-    result.outcome = 'setup-failed'; result.errorCode = 'STATE_FAILED';
-    result.failureKinds = [...new Set<TestRunFailureKind>([...result.failureKinds, 'setup'])];
-    result.groupState = 'reconcile'; result.nextAction = 'reconcile';
-    diagnostics?.preflight(error);
-    attachHints(result, config);
-  }
-  return attach();
+    return attach();
+  } finally { unsubscribe(); }
 }
 
 export async function reconcileTestRunGroup(key: TestRunGroupKey, policy: UnitTestPolicy, context: TestRunContext, ports: TestRunPorts): Promise<TestRunGroup | null> {

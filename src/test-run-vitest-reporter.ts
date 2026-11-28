@@ -9,6 +9,7 @@ export default class VitestReporter {
   private selected: TestId[] = JSON.parse(process.env.RAF_TEST_RUN_IDS ?? '[]');
   private root = process.env.RAF_TEST_RUN_WORKSPACE!;
   private expected = new Map<string, TestId>();
+  private nameFiltered = false;
   private seenErrors = new Set<unknown>();
   private fileTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private fileTimeoutMs = 0;
@@ -31,6 +32,7 @@ export default class VitestReporter {
   }
   onInit(vitest: any): void {
     this.fileTimeoutMs = vitest.config.testTimeout;
+    this.nameFiltered = Boolean(vitest.config.testNamePattern);
     if (typeof vitest.initializeGlobalSetup !== 'function') throw new Error('Compatible Vitest global setup lifecycle required');
     const initialize = vitest.initializeGlobalSetup.bind(vitest);
     vitest.initializeGlobalSetup = async (...args: any[]) => {
@@ -40,6 +42,7 @@ export default class VitestReporter {
   }
   private fileKey(module: any): string { return JSON.stringify([module.project?.name, module.moduleId]); }
   onTestModuleQueued(module: any): void {
+    if (process.env.RAF_TEST_RUN_KIND === 'integration') return;
     const key = this.fileKey(module);
     const timer = setTimeout(() => {
       this.fileTimers.delete(key);
@@ -49,6 +52,7 @@ export default class VitestReporter {
   }
   onTestModuleCollected(module: any): void {
     const pattern = module.project?.serializedConfig?.testNamePattern;
+    if (pattern) this.nameFiltered = true;
     for (const test of module.children.allTests()) {
       const id = this.id(test);
       if (this.include(id) && (!pattern || id.name.match(pattern))) { this.expected.set(JSON.stringify(id), id); this.emit({ kind: 'discovered', test: id }); }
@@ -87,6 +91,6 @@ export default class VitestReporter {
     for (const error of errors) if (!this.seenErrors.has(error)) this.failure(null, 'fixture-setup', error);
     if (reason === 'interrupted') this.emit({ kind: 'protocol-error', diagnostic: 'Vitest interrupted' });
     if (!this.expected.size) this.emit({ kind: 'protocol-error', diagnostic: 'Empty Vitest collection or unmatched exact filter' });
-    for (const event of completeRunnerProtocol(this.expected.values(), 'vitest-events')) this.emit(event);
+    for (const event of completeRunnerProtocol(this.expected.values(), 'vitest-events', this.nameFiltered)) this.emit(event);
   }
 }

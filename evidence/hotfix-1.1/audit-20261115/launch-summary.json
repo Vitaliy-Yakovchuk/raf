@@ -1,0 +1,13 @@
+{
+  "runId": "3e00e502-ca57-4a11-8bdf-54cd2e081af9",
+  "source": "/home/dev/.raf/tmp/3e00e502-ca57-4a11-8bdf-54cd2e081af9/launch-timeline.jsonl",
+  "formula": "cli-response-flushed - cli-start - (readiness-end - readiness-start) - (delivery-end - delivery-start)",
+  "wallMs": 11755,
+  "readinessMs": 3475,
+  "deliveryMs": 1985,
+  "admissionMs": 3851,
+  "budgetMs": 3000,
+  "activeSha": "not yet confirmed by main",
+  "queueWait": "not yet established",
+  "rafOverheadMs": 6295
+}

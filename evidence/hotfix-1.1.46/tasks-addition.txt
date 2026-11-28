@@ -1,0 +1,9 @@
+
+
+## Unit-регресія 1.1.46
+
+Стабільна група `fix-raf-cli-live-latency/main-draft-recovery` (node): `test/message-delivery-main-draft-recovery.test.ts`, `test/message-delivery-busy-main.test.ts`, `test/message-delivery-claude-queue.test.ts`, `test/message-delivery-draft-z449.test.ts`.
+
+RED: `--phase red --group fix-raf-cli-live-latency/main-draft-recovery --files test/message-delivery-main-draft-recovery.test.ts`, runId `838698a9-6d60-4111-b253-775d1028eca9`, assertions-failed (не setup): не було предметної причини й remediation чернетки в agent ps. GREEN: `--phase hotfix --group fix-raf-cli-live-latency/main-draft-recovery`, runId `21d4c4e6-7baf-43eb-899c-b4cc5147fdfc`, 30 passed; knownRed/unexecuted/unknown=[], timeout=false, cleanup complete, groupState=complete.
+
+Main підтвердив невідправлені Mac-повідомлення в composer; після Enter о 17:14Z початковий запит виконавця отримав receipt. Виправлення зберігає чернетку/Z449, дає одну предметну діагностику прямому виклику, зберігає remediation в resultNotice.lastError для agent ps і повторює pending після очищення без зайвого lease. Докази й повні TestRunResult: `raf-hotfix/evidence/hotfix-1.1.46/`; активацію й живу перевірку виконує main.

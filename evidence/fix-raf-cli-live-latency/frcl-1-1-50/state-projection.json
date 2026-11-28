@@ -1,0 +1,183 @@
+{
+  "source": "/home/dev/.raf/tmp/1e09dacf-c4dd-450c-b7e8-9dd9f244d05c/control-state.sqlite",
+  "pendingTests": [
+    {
+      "testRunId": "5b2daf8f-298d-4e86-a249-89a1d8bd036c",
+      "groupKey": {
+        "project": "etchly",
+        "workspace": "/srv/dev/work/orchestrator/etchly-develop",
+        "group": "speed-up-etchly-post-login-load/d1-roundtrips-unit"
+      },
+      "ownerIdentity": "{\"pid\":1567693,\"start\":\"204184627\",\"boot\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\"}",
+      "processIdentity": null,
+      "requestedTier": "normal",
+      "handle": {
+        "queueId": "15392981-91bf-41d4-857c-5fc6d4899263",
+        "generation": 1289,
+        "requestId": "61f3c50b-22b6-477f-99bd-0f53adf5f294",
+        "fence": "348b753d-0da2-44af-856e-1cfb4bdd4d1c"
+      }
+    },
+    {
+      "testRunId": "45c73aeb-9866-4987-820c-bc160e35205f",
+      "groupKey": {
+        "project": "etchly",
+        "workspace": "/srv/dev/work/orchestrator/etchly-develop",
+        "group": "endpoint-row-budgets/etchly-snapshot-fence-fixtures"
+      },
+      "ownerIdentity": "{\"pid\":1568549,\"start\":\"204191005\",\"boot\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\"}",
+      "processIdentity": null,
+      "requestedTier": "normal",
+      "handle": {
+        "queueId": "15392981-91bf-41d4-857c-5fc6d4899263",
+        "generation": 1289,
+        "requestId": "8cf3762e-8b9a-4f9e-ad6c-e8f091471603",
+        "fence": "acf80470-2683-44a1-b430-0947c9849b14"
+      }
+    },
+    {
+      "testRunId": "250b76eb-a208-45f9-a777-8418347d3131",
+      "groupKey": {
+        "project": "etchly",
+        "workspace": "/srv/dev/work/orchestrator/etchly-develop",
+        "group": "route-registration-to-regional-shards/onboarding-byte-guards-100-6-15"
+      },
+      "ownerIdentity": "{\"pid\":1569640,\"start\":\"204198918\",\"boot\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\"}",
+      "processIdentity": null,
+      "requestedTier": "normal",
+      "handle": {
+        "queueId": "15392981-91bf-41d4-857c-5fc6d4899263",
+        "generation": 1289,
+        "requestId": "0b9b6442-b0cd-448e-a7b4-4e8f5c4783cf",
+        "fence": "bcbb4585-e35b-4eea-b959-9bd575e5af22"
+      }
+    },
+    {
+      "testRunId": "949bcba7-e00f-4648-9c5b-18ec962999ab",
+      "groupKey": {
+        "project": "etchly",
+        "workspace": "/srv/dev/work/orchestrator/etchly-develop",
+        "group": "rebuild-knowledge-model-from-concept-base/knowledge-source-bodies-100.7.2.11"
+      },
+      "ownerIdentity": "{\"pid\":1570270,\"start\":\"204205222\",\"boot\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\"}",
+      "processIdentity": null,
+      "requestedTier": "normal",
+      "handle": {
+        "queueId": "15392981-91bf-41d4-857c-5fc6d4899263",
+        "generation": 1289,
+        "requestId": "a70cc226-4781-4916-ab0e-c1d469ea8f09",
+        "fence": "77ac4ecd-cfa7-4658-8a70-7ecab5b0377d"
+      }
+    },
+    {
+      "testRunId": "f82823b2-d5ba-4b56-8473-193546cc9cb8",
+      "groupKey": {
+        "project": "etchly",
+        "workspace": "/srv/dev/work/orchestrator/etchly-develop",
+        "group": "endpoint-r2-budgets/etchly-chat-pages-native"
+      },
+      "ownerIdentity": "{\"pid\":1574431,\"start\":\"204311608\",\"boot\":\"b1029120-f5ec-44e5-9a19-868ab046f59c\"}",
+      "processIdentity": null,
+      "requestedTier": "normal",
+      "handle": {
+        "queueId": "15392981-91bf-41d4-857c-5fc6d4899263",
+        "generation": 1289,
+        "requestId": "868f16db-17f2-4c5b-8bd9-f98b06c48d00",
+        "fence": "3f7c8c0a-f3d3-42ca-a41e-a21f4bb3aef3"
+      }
+    }
+  ],
+  "reservations": [
+    {
+      "runId": "5d50744b-2d20-4555-8fba-a5f829b5849a",
+      "testRun": false,
+      "resourceBundle": {
+        "machineId": "05edcea976d34e69b22f660519c11f6f",
+        "resources": {
+          "ramBytes": 2147483648,
+          "diskBytes": {
+            "/dev/mapper/data-dev": 1073741824
+          }
+        }
+      }
+    },
+    {
+      "runId": "010da196-a0ad-41e4-9b7a-1833edf953ee",
+      "testRun": false,
+      "resourceBundle": {
+        "machineId": "05edcea976d34e69b22f660519c11f6f",
+        "resources": {
+          "ramBytes": 2147483648,
+          "diskBytes": {
+            "/dev/mapper/data-dev": 1073741824
+          }
+        }
+      }
+    },
+    {
+      "runId": "fdf95183-4f4f-4803-8915-de4fc9e41998",
+      "testRun": false,
+      "resourceBundle": {
+        "machineId": "05edcea976d34e69b22f660519c11f6f",
+        "resources": {
+          "ramBytes": 2147483648,
+          "diskBytes": {
+            "/dev/mapper/data-dev": 1073741824
+          }
+        }
+      }
+    },
+    {
+      "runId": "633d2215-1c23-4b52-a629-116cb4058f90",
+      "testRun": false,
+      "resourceBundle": {
+        "machineId": "05edcea976d34e69b22f660519c11f6f",
+        "resources": {
+          "ramBytes": 2147483648,
+          "diskBytes": {
+            "/dev/mapper/data-dev": 1073741824
+          }
+        }
+      }
+    },
+    {
+      "runId": "460d476e-30f7-48aa-a5ee-6cb706e5d32f",
+      "testRun": false,
+      "resourceBundle": {
+        "machineId": "05edcea976d34e69b22f660519c11f6f",
+        "resources": {
+          "ramBytes": 2147483648,
+          "diskBytes": {
+            "/dev/mapper/data-dev": 1073741824
+          }
+        }
+      }
+    },
+    {
+      "runId": "a6648802-3270-49cc-85d5-777837c9ec1f",
+      "testRun": false,
+      "resourceBundle": {
+        "machineId": "05edcea976d34e69b22f660519c11f6f",
+        "resources": {
+          "ramBytes": 1073741824,
+          "diskBytes": {
+            "/dev/mapper/data-dev": 1073741824
+          }
+        }
+      }
+    },
+    {
+      "runId": "1e09dacf-c4dd-450c-b7e8-9dd9f244d05c",
+      "testRun": false,
+      "resourceBundle": {
+        "machineId": "05edcea976d34e69b22f660519c11f6f",
+        "resources": {
+          "ramBytes": 1073741824,
+          "diskBytes": {
+            "/dev/mapper/data-dev": 1073741824
+          }
+        }
+      }
+    }
+  ]
+}

@@ -12,8 +12,9 @@ import type { TestRunConfig, TestRunContext, TestRunPlan, TestRunResult } from '
 function fixture() {
   const root = fs.mkdtempSync(join(tmpdir(), 'quality-storage-test-'));
   const workspace = join(root, 'workspace');
-  const temporary = join(root, 'reserved-tmp');
-  fs.mkdirSync(workspace); fs.mkdirSync(temporary);
+  const home = join(root, 'qa-home');
+  const temporary = join(home, '.raf/tmp');
+  fs.mkdirSync(workspace); fs.mkdirSync(temporary, { recursive: true, mode: 0o700 });
   const put = (path: string, content: string) => { const target = join(workspace, path); fs.mkdirSync(dirname(target), { recursive: true }); fs.writeFileSync(target, content); };
   const source = 'export function value() { return true; }';
   put('.gitignore', 'node_modules/\n');
@@ -29,8 +30,8 @@ function fixture() {
   put('request.json', JSON.stringify(request));
   const profile = { cwd: '.', resultAdapter: 'node-test-events', quality: { sourceAdapter: { id: 'node-source', version: process.version }, siteSelector: { id: 'typescript-function', version: '1' }, coverage: { producer: 'node-v8', version: process.version, adapter: 'v8', format: 'v8' } } };
   const config = { projects: { fixture: { profiles: { node: profile } } } } as unknown as TestRunConfig;
-  const context = { workspace, tmpPath: temporary, home: root } as TestRunContext;
-  const plan = { request: { project: 'fixture', group: 'change/storage' }, profileId: 'node', selection: { files: ['test/value.test.ts'], testIds: [] }, command: { executable: process.execPath, argv: [], cwd: workspace, shell: false, environment: { HOME: root, tmpPath: temporary, statePath: join(root, 'state'), TMPDIR: temporary } } } as unknown as TestRunPlan;
+  const context = { workspace, tmpPath: temporary, home } as TestRunContext;
+  const plan = { request: { project: 'fixture', group: 'change/storage' }, profileId: 'node', selection: { files: ['test/value.test.ts'], testIds: [] }, command: { executable: process.execPath, argv: [], cwd: workspace, shell: false, environment: { HOME: home, tmpPath: temporary, statePath: join(root, 'state'), TMPDIR: temporary } } } as unknown as TestRunPlan;
   const commitInputs = () => {
     git('add', '.');
     git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'runtime fixture');
@@ -39,7 +40,7 @@ function fixture() {
     put('request.json', JSON.stringify(request));
   };
   const prepare = (runId = 'run-storage') => createQualityRuntime(config)('request.json', plan, context, runId);
-  return { root, workspace, temporary, put, prepare, commitInputs, git, source, revision, plan, config, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
+  return { root, workspace, home, temporary, put, prepare, commitInputs, git, source, revision, plan, config, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
 }
 
 test('quality copy uses workspace data volume and omits unread QA evidence without deleting it', async () => {
@@ -247,6 +248,11 @@ for (const shared of [false, true]) test('overlay reuses the sealed baseline inp
     await baseline.finish(result, [{ kind: 'complete', expected: [{ file: 'test/value.test.ts', name: 'value' }] }]);
     assert.equal(result.quality!.reason, null);
     await baseline.cleanup(true);
+    fs.rmSync(f.home, { recursive: true });
+    const artifacts = result.quality!.provenance!;
+    assert.equal(fs.existsSync(artifacts.manifest.path), true, 'manifest survives QA HOME cleanup');
+    assert.equal(fs.existsSync((result.quality!.coverage as { artifact: { path: string } }).artifact.path), true, 'coverage survives QA HOME cleanup');
+    fs.mkdirSync(f.temporary, { recursive: true, mode: 0o700 });
     if (shared) fs.rmSync(library, { recursive: true });
     f.put('node_modules/tool/bin/tool', 'changed dependency');
     f.put('node_modules/new-package/index.js', 'new dependency');
@@ -257,9 +263,6 @@ for (const shared of [false, true]) test('overlay reuses the sealed baseline inp
     const startByte = f.source.indexOf('true');
     Object.assign(request, { mode: 'mutant', baselineRunId: 'run-storage', mutant: { siteId: `src/value.ts:${startByte}:${startByte + 4}:false`, functionId: 'value', path: 'src/value.ts', startByte, endByte: startByte + 4, beforeBase64: Buffer.from('true').toString('base64'), afterBase64: Buffer.from('false').toString('base64') } });
     f.put('request.json', JSON.stringify(request));
-    fs.rmSync(join(f.temporary, 'quality-loads.ndjson'));
-    fs.rmSync(join(f.temporary, 'quality-settings.json'));
-    fs.rmSync(join(f.temporary, 'quality-coverage'), { recursive: true });
     const overlay = await f.prepare('overlay');
     try {
       if (shared) assert.equal(fs.readFileSync(join(overlay.command.cwd, 'shared-libs/value.js'), 'utf8'), 'export const value = 7;');

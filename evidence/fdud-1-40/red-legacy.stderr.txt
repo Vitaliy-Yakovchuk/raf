@@ -1,0 +1,2 @@
+RAF test run: for a long run, use wait/write_stdin with yield_time_ms >=600000; avoid repeated short polls.
+RAF test run result: /home/dev/.raf/tmp/3f5badf3-e822-4a7b-a3e6-d55127e35c87/test-run-6ded5de6-86bf-434b-8ce6-a7357a025eea.json

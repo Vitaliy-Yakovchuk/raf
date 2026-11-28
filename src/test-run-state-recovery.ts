@@ -133,8 +133,10 @@ export async function recoverTestRun(
     }
     if (flight && !flight.processIdentity) {
       const observed = await ports.observe(flight);
-      const ownerGone = (flight.ownerIdentity != null || flight.wrapperIdentity != null) && observed.owner === 'lost';
-      if (!ownerGone || observed.identity || !Number.isFinite(flight.deadlineMs) || input.nowMs < flight.deadlineMs) {
+      const ownerMissing = flight.ownerIdentity == null && flight.wrapperIdentity == null;
+      const ownerGone = ownerMissing || observed.owner === 'lost';
+      const beforeDeadline = Number.isFinite(flight.deadlineMs) && input.nowMs < flight.deadlineMs;
+      if (!ownerGone || observed.identity || observed.tree === 'alive' || beforeDeadline) {
         reply.recovery.reason = 'Owner of the in-flight hold without a process requires reconcile'; reply.recovery.needsMain = true;
         return forward(reply, ports);
       }
@@ -158,7 +160,7 @@ export async function recoverTestRun(
         current!.inFlight = null; current!.state = 'idle';
         tx.put(current!); return true;
       });
-      reply.recovery.reason = released ? 'Released expired in-flight hold without a process' : 'Recovery fence changed';
+      reply.recovery.reason = released ? 'Abandoned in-flight hold without a process' : 'Recovery fence changed';
       reply.recovery.needsMain = !released;
       return reply;
     }
@@ -182,7 +184,7 @@ export async function recoverTestRun(
         if (current?.inFlight?.runId !== flight!.runId || current.inFlight.processIdentity !== flight!.processIdentity) return null;
         current.inFlight.finishedAtMs ??= observed.finishedAtMs;
         current.inFlight.deadlineObservedAtMs ??= observed.deadlineObservedAtMs;
-        if (observed.tree === 'alive' && input.nowMs >= flight!.deadlineMs) current.inFlight.deadlineObservedAtMs ??= input.nowMs;
+        if (flight!.testKind !== 'integration' && observed.tree === 'alive' && input.nowMs >= flight!.deadlineMs) current.inFlight.deadlineObservedAtMs ??= input.nowMs;
         current.inFlight.recoveryReleasePending = true;
         tx.put(current); return current.inFlight;
       });
@@ -194,12 +196,13 @@ export async function recoverTestRun(
         const saved = current.inFlight;
         saved.finishedAtMs ??= observed.finishedAtMs;
         saved.deadlineObservedAtMs ??= observed.deadlineObservedAtMs;
-        if (observed.tree === 'alive' && input.nowMs >= saved.deadlineMs) saved.deadlineObservedAtMs ??= input.nowMs;
+        if (saved.testKind !== 'integration' && observed.tree === 'alive' && input.nowMs >= saved.deadlineMs) saved.deadlineObservedAtMs ??= input.nowMs;
         const recorded = current.lastResult?.runId === saved.runId;
         if (!recorded) {
-          const timeout = saved.deadlineObservedAtMs != null && saved.deadlineObservedAtMs >= saved.deadlineMs && !(saved.finishedAtMs != null && saved.finishedAtMs < saved.deadlineMs);
+          const integration = (saved.testKind ?? current.testKind) === 'integration';
+          const timeout = !integration && saved.deadlineObservedAtMs != null && saved.deadlineObservedAtMs >= saved.deadlineMs && !(saved.finishedAtMs != null && saved.finishedAtMs < saved.deadlineMs);
           if (timeout && saved.qualityMode !== 'mutant') current.timeoutCount++;
-          current.lastResult = lostResult(current, saved, timeout, observed.interrupted, cleanup, input.nowMs);
+          current.lastResult = lostResult(current, saved, timeout, observed.interrupted || integration, cleanup, input.nowMs);
         }
         current.delivery ??= delivery(saved.runId);
         if (current.delivery.runId !== saved.runId) current.delivery = delivery(saved.runId);

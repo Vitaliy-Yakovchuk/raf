@@ -1,0 +1,6 @@
+--- a/openspec/changes/fix-develop-unit-debt-2026-11-17/tasks.md
++++ b/openspec/changes/fix-develop-unit-debt-2026-11-17/tasks.md
+@@ -80,2 +80,3 @@
+ - [ ] 1.37 [hotfix] raf (main): витік тимчасових індексів git у Orchestrator — main 2026-11-18 ~05:25Z знайшов 500 залишених `.git/index.stash.<pid>` (9,4 ГБ, процеси вже мертві); через брак диску допуск raf ~50 хв не пускав жоден test run (8 у черзі, 24 ГБ RAM вільно). Знайти, який шлях raf/скриптів/хуків створює `git stash` (або інший виклик, що лишає index.stash.*) і не прибирає при обриві/timeout; виправити test-first (прибирання у finally або без stash), без нових функцій. Рішення main 2026-11-18.
++  - Перевірка 1.37: стабільна unit-група `fix-develop-unit-debt-2026-11-17/raf-stash-index-cleanup`, файл `test/production-service-ports.test.ts`; `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-develop-unit-debt-2026-11-17/raf-stash-index-cleanup --files test/production-service-ports.test.ts`, підтвердження тією самою командою з `--phase hotfix`. Рішення main у продовженні fdud-1-37: якщо джерело не доведено, прибирати в наявному циклі `.git/index.stash.<pid>` лише з мертвим PID та mtime >1 год; без нового демона.
+ 

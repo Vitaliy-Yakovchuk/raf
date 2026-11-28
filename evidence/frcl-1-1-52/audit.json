@@ -1,0 +1,61 @@
+{
+  "assignment": "fix-raf-cli-live-latency:1.1.52",
+  "workspaceHeadAtAudit": "55bb1d19ac0867f203a6260251cbf2321ca21ebc",
+  "result": "audit-no-defect",
+  "head": {
+    "requestId": "8ea2c948-0345-45c2-8e1c-b75a25551303",
+    "pid": 2402217,
+    "workload": "test",
+    "ramBytes": 2147483648,
+    "diskBytes": 10737418240
+  },
+  "waiting": {
+    "status": "HOTFIX_ONLY",
+    "availableDiskBytesAfterReservations": [
+      18638528512,
+      18622144512,
+      18640363520
+    ],
+    "normalDiskThresholdBytes": 19014382387.2,
+    "fileSystem": "/dev/mapper/data-dev"
+  },
+  "agentAdmission": {
+    "requestedDiskBytes": 1073741824,
+    "remainingDiskBytes": 28370780160,
+    "unusedDiskBytes": 21466951680
+  },
+  "conclusion": "Достовірна нестача диска після резервів для normal test. ANY_RUN іншого запиту агента з 1 GiB не доводить допуск голови з 10 GiB. Ознак ліміту concurrent test run або stale holder з цих доказів немає; фактичний склад резервів не передано.",
+  "mainDecision": "Рішення main у цій сесії: приймаю — дефекту raf немає (достовірна нестача диска). Заверши audit з доказом причини; диск звільню окремо.",
+  "deliveryReceipts": [
+    "6f9f5664-f3c4-4377-a313-b626a4015c59",
+    "bfd535a8-87d6-4d83-9950-cf79bb30ffa4",
+    "ec14750e-bb8d-4f8a-a966-a3c591f889ca",
+    "6c32ba6b-f20b-405d-b76b-e715e92b3456",
+    "087e2fda-cc1e-4199-81c3-1f9317b8e617"
+  ],
+  "tests": {
+    "run": false,
+    "reason": "Немає відтвореного дефекту; початковий RED був би суперечністю до чинного сценарію нестачі голови. Реалізацію і тести не змінено. Наявний test/launch-queue-stall.test.ts покриває недостатність диска та допуск після збільшення вільного диска; цього разу його не запускали."
+  },
+  "readabilityReview": {
+    "scope": [],
+    "reason": "Production-код і тести не змінювалися; лише аудит і докази."
+  },
+  "sources": [
+    {
+      "path": "raw-launch-qa-rofel-2-1-1.log",
+      "bytes": 1545,
+      "sha256": "09066cbf0dd72a58662db5286e7d2a12fa4cb8c01d3ad19d4cfb504d998d7b96"
+    },
+    {
+      "path": "raw-launch-fedcs-1-1-110.log",
+      "bytes": 1545,
+      "sha256": "81045f183280a8e732a73f37e7b3b98942e89af7ed56efe27ec930d5f3da23fb"
+    },
+    {
+      "path": "raw-launch-frcl-1-1-52.log",
+      "bytes": 20057,
+      "sha256": "e18eec461cac1700a5c133f3736fd97024f4fcd74eeffcc7de4cf0f377c72e9d"
+    }
+  ]
+}

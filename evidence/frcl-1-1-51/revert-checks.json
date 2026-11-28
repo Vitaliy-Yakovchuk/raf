@@ -1,0 +1,9 @@
+{
+  "src/codex-sandbox.ts": true,
+  "test/codex-directory-permissions.test.ts": true,
+  "regressionTestRemoved": true,
+  "groupRemoved": true,
+  "unitFileRemoved": true,
+  "historicalEvidencePreserved": true,
+  "allPassed": true
+}

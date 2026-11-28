@@ -2,7 +2,8 @@ import { measureRafCost } from './raf-cost-runtime.ts';
 import type { NativeIdentity } from './agy-session-start.ts';
 import { hasValidNativeIdentity, sameProcessOwnership } from './process-identity.ts';
 import { randomUUID } from 'node:crypto';
-import { tmpdir, userInfo } from 'node:os';
+import { tmpdir } from 'node:os';
+import { hostBrowserCache } from './host-browser-cache.ts';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { startupContextRunnerEnvironment } from './startup-context-journal.ts';
@@ -195,10 +196,7 @@ export class TmuxAgentAdapter {
     const environment = startupContextRunnerEnvironment(request.selection.runner, {});
     if (environment.CLAUDE_CODE_FORCE_SESSION_PERSISTENCE) invocation = ['env', 'CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1', ...invocation];
     const session: AdapterSession = { tmuxSession: request.tmuxSession, selection: { ...request.selection } };
-    const hostHome = userInfo().homedir;
-    const browserCache = process.env.PLAYWRIGHT_BROWSERS_PATH || (process.platform === 'darwin' ? join(hostHome, 'Library', 'Caches', 'ms-playwright')
-      : process.platform === 'win32' ? join(process.env.LOCALAPPDATA || join(hostHome, 'AppData', 'Local'), 'ms-playwright')
-        : join(process.env.XDG_CACHE_HOME || join(hostHome, '.cache'), 'ms-playwright'));
+    const browserCache = hostBrowserCache(process.env);
     const tmuxArgument = (value: string): string => value.endsWith(';') ? `${value.slice(0, -1)}\\;` : value;
     const sessionEnvironment = Object.entries(command.environment ?? {}).flatMap(([name, value]) => value === undefined ? [] : ['-e', tmuxArgument(`${name}=${value}`)]);
     const bootstrap = [

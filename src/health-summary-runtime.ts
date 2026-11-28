@@ -29,7 +29,9 @@ export function scheduleWorkerHealthSummary(store: StateStore, root: string, set
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
   let work: Promise<unknown> = Promise.resolve();
+  let delivery: Promise<unknown> | undefined;
   const schedule = async () => {
+    await runtimeHealthSummary(store, root).settle();
     const view = await runtimeHealthSummary(store, root).read();
     if (stopped || !view.summary.dueAt) return;
     let delay = Date.parse(view.summary.dueAt) - Date.now();
@@ -40,10 +42,13 @@ export function scheduleWorkerHealthSummary(store: StateStore, root: string, set
     }
     timer = setTimeout(() => {
       if (stopped) return;
-      work = Promise.resolve().then(settle).catch(error => process.emitWarning(String(error))).then(schedule).catch(error => process.emitWarning(String(error)));
+      work = schedule().catch(error => process.emitWarning(String(error)));
     }, Math.min(delay, 2147483647));
     timer.unref();
+    if (!delivery) {
+      delivery = Promise.resolve().then(settle).catch(error => process.emitWarning(String(error))).finally(() => { delivery = undefined; });
+    }
   };
   work = schedule().catch(error => process.emitWarning(String(error)));
-  return async () => { stopped = true; clearTimeout(timer); await work; };
+  return async () => { stopped = true; clearTimeout(timer); await work; await delivery; };
 }

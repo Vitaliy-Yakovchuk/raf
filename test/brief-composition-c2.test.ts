@@ -159,6 +159,15 @@ for (const stage of ['hotfix', 'implement', 'test-scaffold', 'qa', 'main', 'coor
   });
 }
 
+test('completion template remains canonical even when it mentions the former checkbox instruction', async t => {
+  const f = await fixture(t);
+  const completion = 'Онови галочки — це історичний приклад, а не інструкція.\n\nВиконавець зберігає результат за чинним completion.';
+  await put(f.root, 'conf/briefs/completion.md', completion);
+  const brief = await composeAssignmentBrief(snapshot(f.root), briefInput(f.root, 'codex', 'hotfix'), f.fs);
+  assert.ok(brief.includes(completion), 'the configured completion is included verbatim');
+  assert.doesNotMatch(brief, /До перевірки архіву raf не приймає остаточний succeeded/);
+});
+
 for (const runner of models.runners as { id: string; initialEnabled: boolean }[]) {
   for (const stage of stages) {
     test(`[C.2 sufficient] ${runner.id}/${stage}: common instructions, catalogue guide and conditional sources`, async t => {

@@ -1,0 +1,173 @@
+{
+  "assignment": "Рішення main: openspec/changes/fix-develop-unit-debt-2026-11-17/tasks.md#1.40",
+  "requirement": "openspec/specs/projects/raf/startup-context-trace/spec.md#Прив’язка-агента-аналізу-до-пакета",
+  "configInPlace": {
+    "project": "raf",
+    "entries": "registration.json",
+    "receipt": "registry-message-chunks.json"
+  },
+  "runs": {
+    "red": {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-develop-unit-debt-2026-11-17/raf-startup-context-review --files test/startup-context-lifecycle.test.ts test/startup-context-review.test.ts",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "head": "7fc866814643cf0c88dd74e34e2ea548d8eec103",
+      "modifiedTrackedPaths": [
+        "test/startup-context-lifecycle.test.ts"
+      ],
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "testRunResult": "red.test-run-result.json",
+      "stderr": "red.stderr.txt",
+      "commandChunks": "red-command-chunks.json",
+      "commandOutputTruncated": true,
+      "runId": "ec832334-0f3f-407f-89ae-0b8948af1d50",
+      "selection": {
+        "files": [
+          "test/startup-context-lifecycle.test.ts",
+          "test/startup-context-review.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutPolicy": {
+        "source": "conf/flow.json#/unitTests/timeoutMs",
+        "timeoutMs": 1200000
+      },
+      "timeoutCount": 0,
+      "knownRed": [
+        {
+          "file": "test/startup-context-lifecycle.test.ts",
+          "name": "reservation gives the reviewer only the named package and closes only that package"
+        },
+        {
+          "file": "test/startup-context-lifecycle.test.ts",
+          "name": "failed reviewer with failed report releases binding and retains package for retry"
+        },
+        {
+          "file": "test/startup-context-lifecycle.test.ts",
+          "name": "failed reviewer without report releases binding and retains package for retry"
+        },
+        {
+          "file": "test/startup-context-lifecycle.test.ts",
+          "name": "an assignment naming several packages leaves all packages unbound"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement"
+    },
+    "red-legacy": {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-develop-unit-debt-2026-11-17/raf-startup-context-review --files test/startup-context-lifecycle.test.ts test/startup-context-review.test.ts",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "head": "7fc866814643cf0c88dd74e34e2ea548d8eec103",
+      "modifiedTrackedPaths": [
+        "test/startup-context-lifecycle.test.ts"
+      ],
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "testRunResult": "red-legacy.test-run-result.json",
+      "stderr": "red-legacy.stderr.txt",
+      "commandChunks": "red-legacy-command-chunks.json",
+      "commandOutputTruncated": true,
+      "runId": "396d59ee-6e03-49bb-b0c7-7f2aac7c7f2c",
+      "selection": {
+        "files": [
+          "test/startup-context-lifecycle.test.ts",
+          "test/startup-context-review.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutPolicy": {
+        "source": "conf/flow.json#/unitTests/timeoutMs",
+        "timeoutMs": 1200000
+      },
+      "timeoutCount": 0,
+      "knownRed": [
+        {
+          "file": "test/startup-context-lifecycle.test.ts",
+          "name": "reservation gives the reviewer only the named package and closes only that package"
+        },
+        {
+          "file": "test/startup-context-lifecycle.test.ts",
+          "name": "failed reviewer with failed report releases binding and retains package for retry"
+        },
+        {
+          "file": "test/startup-context-lifecycle.test.ts",
+          "name": "failed reviewer without report releases binding and retains package for retry"
+        },
+        {
+          "file": "test/startup-context-lifecycle.test.ts",
+          "name": "an assignment naming several packages leaves all packages unbound"
+        },
+        {
+          "file": "test/startup-context-lifecycle.test.ts",
+          "name": "finalizing a legacy reviewer closes the named package and releases its extra binding"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement"
+    },
+    "hotfix": {
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-develop-unit-debt-2026-11-17/raf-startup-context-review --files test/startup-context-lifecycle.test.ts test/startup-context-review.test.ts",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "head": "7fc866814643cf0c88dd74e34e2ea548d8eec103",
+      "modifiedTrackedPaths": [
+        "test/startup-context-lifecycle.test.ts",
+        "src/startup-context.ts",
+        "src/startup-context-lifecycle.ts",
+        "src/state-store.ts",
+        "src/production-runtime.ts"
+      ],
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "testRunResult": "hotfix.test-run-result.json",
+      "stderr": "hotfix.stderr.txt",
+      "commandChunks": "hotfix-command-chunks.json",
+      "commandOutputTruncated": true,
+      "runId": "19fd53bf-3ea3-4229-84ec-acb3a8105ff1",
+      "selection": {
+        "files": [
+          "test/startup-context-lifecycle.test.ts",
+          "test/startup-context-review.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutPolicy": {
+        "source": "conf/flow.json#/unitTests/timeoutMs",
+        "timeoutMs": 1200000
+      },
+      "timeoutCount": 0,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete"
+    }
+  },
+  "readabilityReview": {
+    "reservation": "Парсинг доручення вибирає один ID. Запит за первинним ключем читає доступний пакет, а чинна операція прив’язки записує runId в тій самій транзакції. Список слідів передається зі збереженого payload.",
+    "settlement": "Результат і збережений ID пакета явно передаються на обох шляхах завершення. Успіх закриває рядок за ID пакета й runId. Решта відкритих рядків того самого запуску звільняється атомарно, включно з прив’язками попередньої версії.",
+    "launch": "Чинний формат попереджень запуску повідомляє про відсутність однозначного доступного пакета. Файл для runner-а формується зі слідів вибраного пакета через чинний шлях запуску.",
+    "verified": "Перевірено змінені компоненти, послідовність викликів та git diff --check. Цільова unit-група покриває резервування, завершення, повторну спробу та збереження сусідніх пакетів."
+  }
+}

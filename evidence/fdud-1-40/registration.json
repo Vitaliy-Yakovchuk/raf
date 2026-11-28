@@ -1,0 +1,11 @@
+{
+  "groups": {
+    "fix-develop-unit-debt-2026-11-17/raf-startup-context-review": {
+      "profileId": "node",
+      "files": [
+        "test/startup-context-lifecycle.test.ts",
+        "test/startup-context-review.test.ts"
+      ]
+    }
+  }
+}

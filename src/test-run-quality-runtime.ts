@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { constants, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, closeSync, fstatSync, readFileSync, readdirSync, realpathSync, statSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { constants, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, closeSync, fstatSync, readFileSync, readdirSync, readlinkSync, realpathSync, statSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { copyQualityInput, generatedWorkspaceOutput, qualityFileDigest, qualityFileError, qualityFileInput, runtimeEvidenceSelection } from './test-run-quality-files.ts';
@@ -70,17 +70,58 @@ function configuredSharedLibraries(workspace: string, project: string): SharedLi
 interface SealedQualitySnapshot {
   source: QualityRequest['source'];
   sharedLibraries?: SharedLibrariesRoute;
+  dependencyLinks?: DependencyLink[];
   inputs: Pick<QualityInput, 'path' | 'role' | 'mode' | 'sha256'>[];
 }
 
-function saveQualitySnapshot(root: string, inputs: QualityInput[], request: QualityRequest, sharedLibraries?: SharedLibrariesRoute): void {
+interface DependencyLink { path: string; target: string; directory: boolean }
+
+function qualityInputAtPath(input: QualityInput, path: string, role = input.role): QualityInput {
+  return { path, realpath: input.realpath, role, mode: input.mode, sha256: input.sha256,
+    get bytes() { return input.bytes; } };
+}
+
+function copyLinkedQualityInputs(inputs: QualityInput[], root: string, links: DependencyLink[]): QualityInput[] {
+  for (const link of links) {
+    const destination = resolve(root, link.path);
+    const target = resolve(root, link.target);
+    mkdirSync(link.directory ? target : dirname(target), { recursive: true, mode: 0o700 });
+    mkdirSync(dirname(destination), { recursive: true, mode: 0o700 });
+    const physicalDestination = join(realpathSync(dirname(destination)), basename(destination));
+    const physicalTarget = join(realpathSync(dirname(target)), basename(target));
+    if (lstatSync(physicalDestination, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      const existingTarget = resolve(dirname(physicalDestination), readlinkSync(physicalDestination));
+      if (join(realpathSync(dirname(existingTarget)), basename(existingTarget)) === physicalTarget) continue;
+      fail('Conflicting dependency snapshot links');
+    }
+    symlinkSync(relative(dirname(physicalDestination), physicalTarget), physicalDestination);
+  }
+  const copies = new Map<string, QualityInput>();
+  const specificLinks = [...links].sort((a, b) => b.path.length - a.path.length);
+  return inputs.map(input => {
+    const link = specificLinks.find(link => input.path === link.path || input.path.startsWith(link.path + sep));
+    const destination = link ? resolve(root, link.target, relative(link.path, input.path)) : resolve(root, input.path);
+    mkdirSync(dirname(destination), { recursive: true, mode: 0o700 });
+    const canonical = existsSync(destination) ? realpathSync(destination) : join(realpathSync(dirname(destination)), basename(destination));
+    const existing = copies.get(canonical);
+    if (existing) {
+      if (existing.sha256 !== input.sha256) fail('Conflicting dependency snapshot inputs');
+      return qualityInputAtPath(existing, input.path, input.role);
+    }
+    const copy = copyQualityInput(qualityInputAtPath(input, relative(root, canonical)), root);
+    copies.set(canonical, copy);
+    return qualityInputAtPath(copy, input.path);
+  });
+}
+
+function saveQualitySnapshot(root: string, inputs: QualityInput[], request: QualityRequest, sharedLibraries?: SharedLibrariesRoute, dependencyLinks: DependencyLink[] = []): void {
   const sealedInputs = inputs.map(input => copyQualityInput(input, join(root, 'inputs')));
-  const sealed: SealedQualitySnapshot = { source: request.source, sharedLibraries,
+  const sealed: SealedQualitySnapshot = { source: request.source, sharedLibraries, dependencyLinks,
     inputs: sealedInputs.map(input => ({ path: input.path, role: input.role, mode: input.mode, sha256: input.sha256 })) };
   writeFileSync(join(root, 'snapshot.json'), JSON.stringify(sealed), { mode: 0o600, flag: 'wx' });
 }
 
-function loadQualitySnapshot(root: string, request: QualityRequest): { snapshot: QualitySnapshot; sharedLibraries?: SharedLibrariesRoute } {
+function loadQualitySnapshot(root: string, request: QualityRequest): { snapshot: QualitySnapshot; sharedLibraries?: SharedLibrariesRoute; dependencyLinks: DependencyLink[] } {
   const sealed = readPrivateJson(join(root, 'snapshot.json')) as SealedQualitySnapshot;
   if (sealed.source.revision !== request.source.revision || sealed.source.baseRevision !== request.source.baseRevision) {
     throw Object.assign(new Error('Baseline provenance mismatch: source/test/config/dependency/selection'), { code: 'QUALITY_REQUEST_INVALID' });
@@ -93,7 +134,7 @@ function loadQualitySnapshot(root: string, request: QualityRequest): { snapshot:
     if (captured.sha256 !== input.sha256) fail('Baseline snapshot input changed');
     return captured;
   });
-  return { snapshot: { digest: qualitySnapshotDigest(inputs), inputs }, sharedLibraries: sealed.sharedLibraries };
+  return { snapshot: { digest: qualitySnapshotDigest(inputs), inputs }, sharedLibraries: sealed.sharedLibraries, dependencyLinks: sealed.dependencyLinks ?? [] };
 }
 
 function writeBranchMetadata(root: string, branch: string): void {
@@ -104,7 +145,7 @@ function writeBranchMetadata(root: string, branch: string): void {
   writeFileSync(join(git, 'config'), '[core]\nrepositoryformatversion = 0\nbare = false\n', { mode: 0o600, flag: 'wx' });
 }
 
-function snapshotWorkspace(workspace: string, dependencyWorkspace: string, paths: string[], required: string[], profileCwd: string, sharedLibraries?: SharedLibrariesRoute): QualitySnapshot {
+function snapshotWorkspace(workspace: string, dependencyWorkspace: string, paths: string[], required: string[], profileCwd: string, sharedLibraries?: SharedLibrariesRoute, dependencyLinks: DependencyLink[] = []): QualitySnapshot {
   const selected = runtimeEvidenceSelection(workspace, paths.filter(path => {
     try { return within(realpathSync(resolve(workspace, path)), workspace) && statSync(resolve(workspace, path)).isFile(); }
     catch { return false; }
@@ -121,6 +162,11 @@ function snapshotWorkspace(workspace: string, dependencyWorkspace: string, paths
     const sharedDependency = sharedLibraries !== undefined && within(actual, sharedLibraries.root);
     if (!within(actual, dependencyWorkspace) && !sharedDependency) fail(`Dependency route escapes canonical workspace: ${relative(workspace, path)}`);
     if (generatedWorkspaceOutput(dependencyWorkspace, actual)) return;
+    const snapshotPath = relative(dependencyWorkspace, path);
+    if (lstatSync(path).isSymbolicLink() && snapshotPath !== sharedLibraries?.link) {
+      const target = sharedDependency ? join(sharedLibraries!.link, relative(sharedLibraries!.root, actual)) : relative(dependencyWorkspace, actual);
+      dependencyLinks.push({ path: snapshotPath, target, directory: statSync(path).isDirectory() });
+    }
     const stat = statSync(path);
     if (stat.isDirectory()) {
       if (ancestors.has(actual)) fail('Cyclic dependency route');
@@ -189,8 +235,6 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
     if (!quality || quality.siteSelector.id !== 'typescript-function' || quality.siteSelector.version !== '1' || !node && !vitest) fail('Profile has no compatible pinned quality source/selector/coverage adapters');
     if (!plan.command.environment.TMPDIR) fail('Quality execution requires a reserved private run tmp');
     const temporary = plan.command.environment.TMPDIR;
-    const baselineDirectory = join(context.tmpPath, 'quality-baselines', hash(JSON.stringify([plan.request.project, context.workspace, plan.request.group])));
-    mkdirSync(baselineDirectory, { mode: 0o700, recursive: true });
     const git = (...args: string[]) => spawnSync('git', args, { cwd: context.workspace, encoding: 'utf8' });
     const canonicalHead = git('rev-parse', 'HEAD');
     const sourceBelongsToBranch = canonicalHead.status === 0 && git('merge-base', '--is-ancestor', request.source.revision, canonicalHead.stdout.trim()).status === 0;
@@ -200,6 +244,7 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
     let original: QualitySnapshot | undefined;
     let snapshotInputs = new Map<string, QualityInput>();
     let sharedLibraries: SharedLibrariesRoute | undefined;
+    let dependencyLinks: DependencyLink[] = [];
     const containers = new Map<string, string>();
     const storage = dirname(context.workspace);
     const rootOwner = JSON.stringify({ owner: qualityContext.owner, runId });
@@ -213,6 +258,8 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
     const snapshotId = request.baselineRunId ?? runId;
     if (!/^[a-zA-Z0-9_-]+$/.test(snapshotId)) fail('Invalid quality snapshot runId');
     const snapshotDirectory = join(storage, '.raf-baselines', hash(JSON.stringify([qualityContext.owner, plan.request.project, context.workspace, plan.request.group])));
+    const baselineDirectory = snapshotDirectory;
+    mkdirSync(baselineDirectory, { mode: 0o700, recursive: true });
     const sealedRoot = join(snapshotDirectory, snapshotId);
     let snapshotCreated = false;
     let baselineAccepted = false;
@@ -223,14 +270,15 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
         if (request.mode === 'mutant') {
           const sealed = loadQualitySnapshot(sealedRoot, request);
           sharedLibraries = sealed.sharedLibraries;
+          dependencyLinks = sealed.dependencyLinks;
           qualityContext.sourceSnapshotRoot = sealedRoot;
           original = sealed.snapshot;
         } else {
           sharedLibraries = configuredSharedLibraries(context.workspace, plan.request.project);
-          original = snapshotWorkspace(committed.root, context.workspace, committed.paths, [...plan.selection.files, ...request.source.files.map(file => file.path)], profile.cwd, sharedLibraries);
+          original = snapshotWorkspace(committed.root, context.workspace, committed.paths, [...plan.selection.files, ...request.source.files.map(file => file.path)], profile.cwd, sharedLibraries, dependencyLinks);
         }
         qualityContext.sharedLibrariesRoot = sharedLibraries?.root;
-        qualityContext.configDigest = hash(JSON.stringify([profile, sharedLibraries ?? null]));
+        qualityContext.configDigest = hash(JSON.stringify([profile, sharedLibraries ?? null, dependencyLinks]));
         snapshotInputs = new Map(original.inputs.map(input => [input.path, input]));
         qualityContext.dependencyDigest = qualitySnapshotDigest(original.inputs.filter(input => input.role === 'dependency' || /(^|\/)(?:package(?:-lock)?\.json|[^/]*lock[^/]*)$/.test(input.path)));
         return original;
@@ -253,15 +301,16 @@ export function createQualityRuntime(config: TestRunConfig): NonNullable<TestRun
             const libraryRoot = join(root, sharedLibraries.libraryDirectory);
             mkdirSync(libraryRoot, { recursive: true, mode: 0o700 });
             symlinkSync(sharedLibraries.target, join(productRoot, sharedLibraries.link));
+            symlinkSync(relative(root, libraryRoot), join(root, sharedLibraries.link));
             writeBranchMetadata(productRoot, sharedLibraries.branch);
             writeBranchMetadata(libraryRoot, sharedLibraries.branch);
           }
-          const inputs = snapshot.inputs.map(input => copyQualityInput(input, productRoot));
+          const inputs = copyLinkedQualityInputs(snapshot.inputs, productRoot, dependencyLinks);
           if (request.mode === 'baseline') {
             mkdirSync(snapshotDirectory, { recursive: true, mode: 0o700 });
             mkdirSync(sealedRoot, { mode: 0o700 });
             snapshotCreated = true;
-            saveQualitySnapshot(sealedRoot, inputs, request, sharedLibraries);
+            saveQualitySnapshot(sealedRoot, inputs, request, sharedLibraries, dependencyLinks);
           }
           return { root: productRoot, inputs };
         } catch (error) {

@@ -1,0 +1,12 @@
+diff --git a/openspec/changes/fix-raf-cli-live-latency/tasks.md b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+index 4fc212fe7d..80da45d2c7 100644
+--- a/openspec/changes/fix-raf-cli-live-latency/tasks.md
++++ b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+@@ -56,6 +56,7 @@
+ - [x] 1.1.47 [hotfix] raf: `raf test run … --phase red` повертає TestRunResult з callerPhase implement (2026-11-14: rkmcb-100-7-2 run 5ba55d18-c0df-44d5-bb9b-3bb2818ee704, verification-100.7.2/rkmcb-100-7-2/README.md; ldrr-2-32-1-5 RED 85c192c1-c3e6-4d90-8a87-d909b0dc851b, ramus-cloud-develop/evidence/limit-db-rows-read-per-query/2.32.1.5/) — агенти не можуть довести штатний RED. Знайти, де фаза red підміняється implement (CLI → service → TestRunResult), виправити, RED→GREEN, SHA; main активує.
+   - Аудит frcl-1-1-47 (raf-hotfix/evidence/fix-raf-cli-live-latency-1.1.47/audit.json, e4727970): не дефект — RED runs мають phase=red; callerPhase за integration-profile.md:67 зберігає assignment.phase агента (як 1.1.31). Змін немає; закрито main.
+ - [ ] 1.1.48 [hotfix] raf: integration-група ramus-cloud limit-db-rows-read-per-query/ramus-cloud-first-execution (профіль vitest-first-execution-browser) завершується timed-out SIGKILL через 1200000 мс (run 025b4d13-e655-4b8e-b45a-42f83c05b419; раніше c87e4d5c, ca215825, 4b4c2459, b868e5b5), хоча контракт integration timeout — лише попередження (warning-only) за чинною вимогою test-runs/integration-profile. Знайти, де warning перетворюється на kill, привести до вимоги, RED→GREEN, SHA; main активує.
++  - Перевірка 1.1.48: стабільна unit-група `fix-raf-cli-live-latency/integration-warning-only`, profile `node`. Первинний RED: `raf test run --project raf --phase red --group fix-raf-cli-live-latency/integration-warning-only --files test/test-run-vitest-integration-warning.test.ts`; GREEN: та сама група, фаза `hotfix` без `--files` (integration-warning regression, unit file timeout, warning regression, Vitest adapter contracts). Докази: `raf-hotfix/evidence/frcl-1-1-48/`.
+ 
+ 
+ ## Unit-регресія 1.1

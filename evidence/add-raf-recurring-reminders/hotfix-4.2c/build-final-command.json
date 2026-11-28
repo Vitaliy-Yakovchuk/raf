@@ -1,0 +1,13 @@
+{
+  "command": "npm run build",
+  "chunks": [
+    {
+      "chunk_id": "d9eaaf",
+      "wall_time_seconds": 4.743997337,
+      "exit_code": 0,
+      "original_token_count": 46,
+      "output": "\n> build\n> node scripts/build.ts\n\nКаталог перевірено та зібрано; доступність операцій визначають їхні обробники.\n"
+    }
+  ],
+  "exit_code": 0
+}

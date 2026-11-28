@@ -2,7 +2,8 @@ import { pathToFileURL } from 'node:url';
 import { prepareProductionQaFixture } from './production-qa-fixture.ts';
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, rm, symlink, utimes, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer, type Socket } from 'node:net';
@@ -17,6 +18,35 @@ import type { ResourceSnapshot } from '../src/os-runtime.ts';
 import type { StateStore } from '../src/state-store.ts';
 
 const at = Date.parse('2026-10-22T00:00:00.000Z');
+
+test('sqlite: host cycle removes only old stash indexes of exited processes', async t => {
+  const { createServicePorts, context } = await fixture(t);
+  const exited = spawnSync(process.execPath, ['-e', '']);
+  assert.equal(exited.status, 0);
+  assert.throws(() => process.kill(exited.pid, 0), { code: 'ESRCH' });
+  const directory = join(context.orchestratorRoot, '.git');
+  await mkdir(directory, { recursive: true });
+  const stale = `index.stash.${exited.pid}`;
+  const retained = [`index.stash.${process.pid}`, 'index.stash.0', 'index.stash.invalid', 'index', 'index.lock'];
+  for (const name of [stale, ...retained]) {
+    await writeFile(join(directory, name), 'index');
+    await utimes(join(directory, name), (at - 3_600_001) / 1000, (at - 3_600_001) / 1000);
+  }
+  const ports = await createServicePorts(context, { now: () => at });
+  t.after(() => ports.shutdown());
+  await ports.refresh();
+  const remaining = (await readdir(directory)).filter(name => [stale, ...retained].includes(name));
+  assert.deepEqual(remaining.sort(), retained.sort());
+  await writeFile(join(directory, stale), 'fresh');
+  await utimes(join(directory, stale), at / 1000, at / 1000);
+  await ports.refresh();
+  assert.equal(await readFile(join(directory, stale), 'utf8'), 'fresh');
+  await rm(join(directory, stale));
+  await symlink(join(directory, 'index'), join(directory, stale));
+  await ports.refresh();
+  assert.equal(await readFile(join(directory, 'index'), 'utf8'), 'index');
+  assert.ok((await readdir(directory)).includes(stale));
+});
 const identity = { pid: 123456789, startedAt: new Date(at).toISOString(), runner: 'codex', runnerSessionId: 'fixture-cli', tmuxSession: 'fixture-tmux', evidence: { runId: 'fixture-run' } };
 const session: SessionRecord = {
   runId: 'fixture-run', addressId: 'worker', revision: 1, state: 'running', process: identity,

@@ -1,0 +1,18 @@
+{
+  "assignment": "fix-raf-cli-live-latency:1.1",
+  "session": "frcl-1-1",
+  "runDirectory": "75243369-47fa-4ce9-ba82-71e224049c66",
+  "status": "succeeded",
+  "mainDecision": "[main] Рішення main: 1.1 закрито за 55bb1d1 (UNEXECUTED), галочка в 9a23f6fe8c; запуск помилковий — заверши succeeded без змін коду.",
+  "verifiedPriorEvidenceCommit": "55bb1d19ac0867f203a6260251cbf2321ca21ebc",
+  "verifiedCheckboxCommit": "9a23f6fe8c4ec3d941559431d2ed4533f77f3ec1",
+  "taskCheckbox": "checked",
+  "result": "Помилковий повторний запуск завершено за рішенням main. Це не нове підтвердження живих бюджетів; історичний залишок UNEXECUTED збережено у попередньому прийманні.",
+  "coordination": {"requestExitCode": 0, "accepted": true, "receiptId": "598eb8ca-4931-4603-9188-e5464461c6d0", "evidence": "main-request.command-chunks.json"},
+  "changes": {"production": false, "tests": false, "configuration": false, "tasks": false},
+  "testsRun": false,
+  "qa": {"started": false, "logout": "not-applicable", "cleanup": "no QA resources created"},
+  "readability": "Production-функції та тести не змінено; область самоперевірки коду порожня. Доказ відокремлює завершення помилкового запуску від історично невиконаного QA.",
+  "archive": "Не виконується в помилковому повторному запуску за рішенням main.",
+  "nextAction": "Жодних дій у цьому запуску; стан зміни й попередніх доказів збережено."
+}

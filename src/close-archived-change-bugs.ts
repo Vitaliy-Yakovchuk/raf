@@ -22,7 +22,6 @@ export class ArchivedBugLeaseError extends Error {
 
 export interface CloseArchivedBugsPorts {
   setFixed(bugKey: string, reason: string): Promise<void>;
-  commentRemaining(bugKey: string, activeChangeIds: readonly string[]): Promise<void>;
   wait(ms: number): Promise<void>;
 }
 
@@ -186,12 +185,6 @@ async function closeArchivedChange(root: string, changeId: string, ports: CloseA
   for (const key of keys) {
     const active = [...new Set(activeByKey.get(key) ?? [])].sort();
     if (active.length) {
-      try { await ports.commentRemaining(key, active); }
-      catch (error) {
-        if (!missingBug(error)) throw error;
-        process.emitWarning(`archived bug close skipped ${key}: ${error instanceof Error ? error.message : String(error)}`);
-        continue;
-      }
       result.skipped.push({ bugKey: key, active });
       continue;
     }

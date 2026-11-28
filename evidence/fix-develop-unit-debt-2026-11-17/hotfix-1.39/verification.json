@@ -1,0 +1,110 @@
+{
+  "decision": "Рішення main: fix-develop-unit-debt-2026-11-17/tasks.md#1.39",
+  "workspaceHead": "b1e09c8081e75aa42ada648c320bfb635c4de773",
+  "runs": {
+    "red": {
+      "runId": "44ebbc81-b7c5-4fa7-92e0-4ee32eebcded",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "selection": {
+        "files": [
+          "test/production-claude-delivery-qa.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutCount": 0,
+      "knownRed": [
+        {
+          "file": "test/production-claude-delivery-qa.test.ts",
+          "name": "[claude-delivery-qa] executor launch edits its workspace by a path-scoped rule, reaches only a private tmux directory and runs only raf message and ps outside its sandbox"
+        },
+        {
+          "file": "test/production-claude-delivery-qa.test.ts",
+          "name": "[claude-delivery-qa] coordinator launch runs only the exact raf command of this checkout outside its sandbox"
+        },
+        {
+          "file": "test/production-claude-delivery-qa.test.ts",
+          "name": "[claude-delivery-qa] confirms startup directory prompts for each path passed with --add-dir"
+        },
+        {
+          "file": "test/production-claude-delivery-qa.test.ts",
+          "name": "[claude-delivery-qa] startup screen that never becomes ready ends as a readiness timeout at startupMs, not as an unknown screen"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-develop-unit-debt-2026-11-17/raf-claude-add-directory --files test/production-claude-delivery-qa.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "uncommittedPaths": [
+        "test/production-claude-delivery-qa.test.ts"
+      ],
+      "scopedGitDiffBlob": "1e4a2ec44e44b2d034c1fc7e9fc744cc49c7a9e9",
+      "result": "red.json",
+      "commandChunks": "red-command-chunks.json",
+      "toolOutputTruncated": true
+    },
+    "hotfix": {
+      "runId": "45221731-ea3e-4406-a68a-5cf09859d865",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "selection": {
+        "files": [
+          "test/production-claude-delivery-qa.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "timeoutCount": 0,
+      "knownRed": [
+        {
+          "file": "test/production-claude-delivery-qa.test.ts",
+          "name": "[claude-delivery-qa] executor launch edits its workspace by a path-scoped rule, reaches only a private tmux directory and runs only raf message and ps outside its sandbox"
+        },
+        {
+          "file": "test/production-claude-delivery-qa.test.ts",
+          "name": "[claude-delivery-qa] coordinator launch runs only the exact raf command of this checkout outside its sandbox"
+        },
+        {
+          "file": "test/production-claude-delivery-qa.test.ts",
+          "name": "[claude-delivery-qa] startup screen that never becomes ready ends as a readiness timeout at startupMs, not as an unknown screen"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "fix-implementation",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-develop-unit-debt-2026-11-17/raf-claude-add-directory --files test/production-claude-delivery-qa.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "uncommittedPaths": [
+        "src/runner-protocols.ts",
+        "src/production-runtime.ts",
+        "test/production-claude-delivery-qa.test.ts"
+      ],
+      "scopedGitDiffBlob": "67fe2f2151d55cce76d3d7335070da33223c9136",
+      "result": "hotfix.json",
+      "commandChunks": "hotfix-command-chunks.json",
+      "toolOutputTruncated": true
+    }
+  },
+  "orchestrator": {
+    "tasksPath": "/srv/dev/work/orchestrator/openspec/changes/fix-develop-unit-debt-2026-11-17/tasks.md",
+    "tasksPatch": "orchestrator-tasks.patch",
+    "commitExitCode": 128,
+    "commitError": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+    "testRunsEntries": "test-runs-entries.json",
+    "testRunsConfigStatus": "verified in-place; no worktree diff at handoff"
+  }
+}

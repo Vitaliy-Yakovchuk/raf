@@ -22,6 +22,11 @@ const scenarios = [
 function nativeHarness() {
   const harness = new RunHarness();
   harness.config = { ...fixtureConfig(), projects: { etchly: structuredClone(liveConfiguration.projects.etchly) } };
+  const profiles = harness.config.projects.etchly.profiles;
+  profiles['vitest-worker'].unitFiles = [...new Set([...profiles['vitest-worker'].unitFiles!, ...duplicateFiles])];
+  const unitInventory = new Set(Object.values(profiles).flatMap(profile => profile.unitFiles ?? []));
+  profiles['vitest-import-legacy-native'].integrationFiles = profiles['vitest-import-legacy-native'].integrationFiles!
+    .filter(file => !unitInventory.has(file));
   const workspace = harness.context.workspace;
   harness.context.projectWorkspaces = { etchly: [workspace] };
   harness.context.callerPhase = 'implement';

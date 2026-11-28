@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { activateHotfix, type HotfixActivationOptions, type VerifiedHotfix } from '../src/hotfix-activation.ts';
+import { createHotfixServiceTransfer } from '../src/hotfix-state-transfer.ts';
+import { locked } from '../src/hotfix-host.ts';
+import { openStateStore } from '../src/state-store.ts';
+import type { StateContext } from '../src/state-migration-guard.ts';
+import { fixture as hotfixFixture, timeoutMs } from './hotfix-fixture.ts';
+
+function fixture(t: test.TestContext, failure?: 'start') {
+  const root = mkdtempSync(join(tmpdir(), 'hotfix-recurring-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'src'));
+  writeFileSync(join(root, 'src/production-entry.ts'), 'export async function runProductionCli(){return {exitCode:0,stdout:"",stderr:""}}');
+  const events: string[] = [];
+  let active = 'old';
+  const options = {
+    switchProvider: {
+      probe: async () => ({ supported: true, sameDevice: true }),
+      exchange: async () => { events.push('switch'); active = 'new'; },
+    },
+    publication: {
+      currentDirectory: root, preparedDirectory: root, generationRoot: root,
+      assertSnapshot: async () => {}, writeIntent: async () => {},
+      reconcileGit: async () => { events.push('reconcile'); },
+      clearIntent: async () => { events.push('clear'); },
+      rollback: async () => { events.push('rollback'); active = 'old'; },
+    },
+    serviceTransfer: {
+      stop: async () => { events.push('stop'); },
+      start: async () => { events.push(`start:${active}`); if (failure === 'start' && active === 'new') throw new Error('new service failed'); },
+      ready: async () => { events.push(`ready:${active}`); },
+    },
+  } as HotfixActivationOptions;
+  return {
+    events, options,
+    host: { orchestratorRoot: root, qaHome: root, environment: {}, sandboxExecutable: 'codex' },
+    candidate: { commit: 'candidate', fingerprint: 'fingerprint' } as VerifiedHotfix,
+    active: () => active,
+  };
+}
+
+function oldState(t: test.TestContext) {
+  const root = mkdtempSync(join(tmpdir(), 'hotfix-state-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const statePath = join(root, '.raf/state.sqlite');
+  openStateStore(statePath).close();
+  const database = new DatabaseSync(statePath);
+  database.exec("PRAGMA user_version = 20; CREATE TABLE preserved(value TEXT); INSERT INTO preserved VALUES('keep');");
+  database.close();
+  const context: StateContext = { mode: 'qa', orchestratorRoot: root, codeRoot: root, homeDirectory: root,
+    statePath, tmpRoot: join(root, '.raf/tmp'), tmuxSocketPath: join(root, '.raf/tmp/tmux/server.sock') };
+  return context;
+}
+
+test('recurring hotfix: internal service lifecycle works while activation refuses public CLI readers', { timeout: timeoutMs }, async t => {
+  const f = await hotfixFixture(t, true);
+  const transfer = createHotfixServiceTransfer(f.root, f.workingHome, f.environment);
+  await locked(f.host, async route => {
+    const intent = join(route.control, 'intent.json');
+    writeFileSync(intent, JSON.stringify({ activation: 'in-progress' }));
+    try {
+      const refused = f.cli(f.main, ['service', 'status'], true);
+      assert.notEqual(refused.code, 0);
+      assert.match(refused.stderr, /Hotfix activation busy; reader admission refused/);
+      await transfer.stop(f.main);
+      try {
+        await transfer.start(f.main);
+        await transfer.ready(f.main);
+        const readers = readdirSync(join(route.control, 'readers')).filter(name => name.endsWith('.json'))
+          .map(name => JSON.parse(readFileSync(join(route.control, 'readers', name), 'utf8')));
+        assert.ok(readers.some(reader => reader.root === realpathSync(f.main) && reader.pid !== process.pid), 'Live service must retain its pinned slot');
+      } finally {
+        await transfer.stop(f.main);
+      }
+    } finally {
+      rmSync(intent, { force: true });
+    }
+  });
+});
+
+test('recurring hotfix: active schema 20 client survives activation and recurring writes without migration', async t => {
+  const context = oldState(t);
+  const client = new DatabaseSync(context.statePath);
+  const oldStore = openStateStore(context.statePath);
+  t.after(() => { oldStore.close(); client.close(); });
+  assert.deepEqual(oldStore.reminderRepository.transaction(tx => tx.list(), 'read'), []);
+  const f = fixture(t);
+  f.options.serviceTransfer!.start = async () => {
+    const store = openStateStore(context.statePath);
+    try {
+      store.recurringReminders.add('schedule', { text: 'tick', target: 'main', targetRunId: null,
+        periodSeconds: 1200, nextAt: '2026-11-16T15:00:00.000Z' });
+      assert.equal(store.recurringReminders.list().length, 1);
+    } finally { store.close(); }
+  };
+  await activateHotfix(f.host, f.candidate, f.options);
+  assert.equal(client.prepare('PRAGMA user_version').get()?.user_version, 20);
+  assert.equal(client.prepare("SELECT count(*) AS count FROM sqlite_master WHERE name = 'recurring_reminders'").get()?.count, 0);
+  assert.deepEqual(oldStore.reminderRepository.transaction(tx => tx.list(), 'read'), []);
+  client.exec("INSERT INTO preserved VALUES('old-agent-still-writes')");
+  assert.equal(client.prepare('SELECT count(*) AS count FROM preserved').get()?.count, 2);
+  const store = openStateStore(context.statePath);
+  assert.equal(store.recurringReminders.get('schedule')?.periodSeconds, 1200);
+  store.close();
+  assert.equal(readdirSync(join(context.homeDirectory, '.raf')).includes('backups'), false);
+});
+
+test('recurring hotfix: stops old service, starts and confirming the new slot', async t => {
+  const f = fixture(t);
+  await activateHotfix(f.host, f.candidate, f.options);
+  assert.deepEqual(f.events, ['stop', 'switch', 'reconcile', 'start:new', 'ready:new', 'clear']);
+  assert.equal(f.active(), 'new');
+});
+
+for (const failure of ['start'] as const) {
+  test(`recurring hotfix: ${failure} failure restores the old slot and service`, async t => {
+    const f = fixture(t, failure);
+    await assert.rejects(activateHotfix(f.host, f.candidate, f.options), /new service failed/);
+    assert.equal(f.active(), 'old');
+    assert.ok(f.events.indexOf('stop') < f.events.indexOf('switch'));
+    assert.deepEqual(f.events.slice(-4), ['rollback', 'start:old', 'ready:old', 'clear']);
+  });
+}

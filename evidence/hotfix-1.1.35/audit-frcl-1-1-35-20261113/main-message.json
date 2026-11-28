@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'Аудит повторного доручення fix-raf-cli-live-latency:1.1.35: код уже є у HEAD (3f5826a07ad9274809302ed59c6be555a42aeb29), RED/GREEN збережені в evidence/hotfix-1.1.35; tasks.md:42 підтверджує активацію d3abd131 2026-11-11, а :44 містить виконаний 1.1.37 для залишкового cli-start→worker-start (5b7326b76446add39b1c7e30752976c8572084cc). Повторна реалізація під старий b67ad4ac неактуальна. Живі >=3 agent run і >=5 reminder list після чинної активації не доведені; у моєму allowlist лише agent message/ps і test run. Прошу звірити 1.1.35 з 1.1.37 та надати актуальні живі докази або конкретний залишковий дефект. Аудит: raf-hotfix/evidence/hotfix-1.1.35/audit-frcl-1-1-35-20261113/audit.json. Галочки не змінюю; succeeded не заявляю.'",
+  "chunks": [
+    {
+      "chunk_id": "81f721",
+      "wall_time_seconds": 0.191234735,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"bb16f098-6b3d-45dc-b0d0-70ca6a90e7da\"}\n"
+    }
+  ],
+  "exit_code": 0
+}

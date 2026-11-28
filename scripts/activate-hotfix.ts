@@ -1,5 +1,7 @@
 import { promises as fs } from 'node:fs';
 import { resolve } from 'node:path';
+import { userInfo } from 'node:os';
+import { createHotfixServiceTransfer } from '../src/hotfix-state-transfer.ts';
 import { activateHotfix, HotfixSnapshotChangedError, recoverHotfixActivation, verifyHotfixCandidate } from '../src/hotfix-activation.ts';
 import type { HotfixHost } from '../src/hotfix-worktree.ts';
 
@@ -17,7 +19,9 @@ try {
     let proof = JSON.parse(await fs.readFile(resolve(candidate), 'utf8'));
     for (;;) {
       try {
-        result = await activateHotfix(host, proof);
+        result = await activateHotfix(host, proof, {
+          serviceTransfer: createHotfixServiceTransfer(host.orchestratorRoot, userInfo().homedir, process.env),
+        });
         break;
       } catch (error) {
         if (error instanceof HotfixSnapshotChangedError && proof.verificationRequest && proof.verificationAttempts < 3) {

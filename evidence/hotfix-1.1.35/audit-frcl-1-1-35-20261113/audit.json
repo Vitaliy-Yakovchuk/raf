@@ -1,0 +1,34 @@
+{
+  "assignment": "fix-raf-cli-live-latency:1.1.35",
+  "date": "2026-11-13",
+  "outcome": "requires-main-reconciliation",
+  "sources": [
+    {
+      "path": "/srv/dev/work/orchestrator/openspec/changes/fix-raf-cli-live-latency/tasks.md:42",
+      "quote": "Main 2026-11-11 12:29:30Z: активовано d3abd131 (1.1.35+1.1.36) на raf-main-a, коміт c47ff18c2f."
+    },
+    {
+      "path": "/srv/dev/work/orchestrator/openspec/changes/fix-raf-cli-live-latency/tasks.md:44",
+      "quote": "[x] 1.1.37",
+      "finding": "Later task addresses the same remaining cli-start→worker-start delay after activation of 1.1.35; it is marked complete."
+    }
+  ],
+  "existingImplementation": {
+    "candidate": "3f5826a07ad9274809302ed59c6be555a42aeb29",
+    "followup": "5b7326b76446add39b1c7e30752976c8572084cc",
+    "handoff": "evidence/hotfix-1.1.35/handoff.json",
+    "red": "evidence/hotfix-1.1.35/red.TestRunResult.json",
+    "green": "evidence/hotfix-1.1.35/green.TestRunResult.json",
+    "greenRunId": "b2d9f810-40c8-4a21-90e8-890243e33c79",
+    "greenOutcome": "passed",
+    "greenGroupState": "complete",
+    "greenCleanupComplete": true
+  },
+  "limits": [
+    "Historical tests are not rerun or claimed as this session's tests.",
+    "Current live >=3 agent run / >=5 reminder list budgets are unverified.",
+    "Allowed RAF subcommands exclude agent run, reminder list and activation.",
+    "No production code, tests, configuration or task checkboxes changed; readability review has no changed component code."
+  ],
+  "nextAction": "Main reconcile stale implementation assignment with completed 1.1.37 and provide current activation plus live measurements or a concrete remaining defect."
+}

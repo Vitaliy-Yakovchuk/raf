@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text '4.2 / arrr-4-2d: блокер сумісності підтверджено кодом 2aa625e: src/state-store.ts:156 відхиляє version>20, operation():229 виконує checkSchema перед SQL. Тому пропуск inspectClients/online user_version=21 зламає існуючі test run/worker; змінений файл hotfix не змінює вже імпортований старий модуль. main-generation-handover.ts не інтегрований із цими store-клієнтами. Очікування quiescence відкинув за вашим уточненням. Потрібна окрема підготовча публікація backward-compatible state admission + передача/перепідключення старих довгих CLI (або узгоджений drain після їх завершення); без цього одночасно schema21 і незмінені живі клієнти max20 несумісні. Збережу failed 4.2 з точним доказом і exploratory RED (не GREEN); активацію не робив. Якщо доступний чинний механізм rebind таких старих процесів — потрібна його конкретна адреса для нового доручення.'",
+  "chunks": [
+    {
+      "chunk_id": "5fb689",
+      "wall_time_seconds": 0.408682543,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"6dd97d7d-c143-4fdc-aacf-bfa597672251\"}\n"
+    }
+  ],
+  "exit_code": 0
+}

@@ -1,0 +1,18 @@
+diff --git a/openspec/changes/fix-raf-main-slot-machine-local/tasks.md b/openspec/changes/fix-raf-main-slot-machine-local/tasks.md
+index 203e1885a1..e975016583 100644
+--- a/openspec/changes/fix-raf-main-slot-machine-local/tasks.md
++++ b/openspec/changes/fix-raf-main-slot-machine-local/tasks.md
+@@ -1,4 +1,13 @@
+ ## 1. Виправлення
+ 
+ - [ ] 1.1 [hotfix] raf: активація слота (src/main-symlink-release.ts, main-symlink-activation.ts, hotfix-activation.ts, scripts/activate-hotfix.ts) не стейджить і не комітить `raf-main` у Git оркестратора; symlink лишається машинним. У Git оркестратора прибрати `raf-main` з індексу й додати `/raf-main` в `.gitignore`. Згадки «коміт перемикання слота» в conf/briefs і skills виправити. RED: активація на стенді змінює індекс оркестратора → GREEN: індекс без змін, symlink перемкнений; активація й відновлення без регресії.
++
++### Перевірка 1.1
++
++Рішення main (повідомлення frms-1-1 від 2026-11-25): незмінними лишаються запис `raf-main` і сторонні staged paths; чинний контракт фізичного gitlink і `.gitmodules` зберігається. Стенд має невідстежуваний symlink та `/raf-main` у `.gitignore`.
++
++Група: `fix-raf-main-slot-machine-local/unit`, профіль `node`.
++RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-main-slot-machine-local/unit --files test/main-slot-machine-local.test.ts`.
++GREEN та регресії: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-main-slot-machine-local/unit`.
++Докази: `raf-hotfix/evidence/fix-raf-main-slot-machine-local/`.
+ - [ ] 1.2 [main] Після активації: Linux і Mac — `raf-main` локальний (Mac знімає skip-worktree після pull); прибрати пам'ять raf-switch-commit.

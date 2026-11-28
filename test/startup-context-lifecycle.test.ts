@@ -227,7 +227,7 @@ test('completion stages context-review.due for main with stable package ID and r
   assert.deepEqual([...f.pending.values()].filter(intent => intent.event === 'context-review.due'), beforeRetry);
 });
 
-test('reservation binds and closes only the assigned package among several open packages', async t => {
+test('reservation gives the reviewer only the named package and closes only that package', async t => {
   const f = fixture(t);
   const first = f.seedBatch('old', '2026-10-22T08:00:00.000Z');
   const selected = f.seedBatch('assigned', '2026-10-22T09:00:00.000Z');
@@ -238,7 +238,10 @@ test('reservation binds and closes only the assigned package among several open 
   assert.equal(reservation.contextReviewId, selected.event.id);
   assert.deepEqual(reservation.runIds, selected.runIds);
   for (const identifier of [selected.event.id, ...selected.runIds]) assert.ok(reservation.brief.includes(identifier));
-  for (const identifier of [first.event.id, last.event.id, ...first.runIds, ...last.runIds]) assert.equal(reservation.brief.includes(identifier), false);
+  for (const identifier of [first.event.id, last.event.id, ...first.runIds, ...last.runIds]) assert.ok(!reservation.brief.includes(identifier));
+  assert.equal(reserveStartupContextReview({ runId: 'other', phase: 'context-review', brief: 'Review', assignment: reviewAssignment(selected.event.id) }, f.ports), undefined);
+  const other = reserveStartupContextReview({ runId: 'other', phase: 'context-review', brief: 'Review', assignment: reviewAssignment(last.event.id) }, f.ports);
+  assert.deepEqual(other?.runIds, last.runIds);
   assert.ok(reservation.brief.includes('Review startup context'));
   f.add('reviewer', 'exited', 'context-review');
   await finalizeStartupContextRun('reviewer', f.ports);
@@ -247,7 +250,7 @@ test('reservation binds and closes only the assigned package among several open 
   assert.deepEqual(rows.map(row => ({ ...row })), [
     { id: first.event.id, review_run_id: null, closed_at: null },
     { id: selected.event.id, review_run_id: 'reviewer', closed_at: finishedAt },
-    { id: last.event.id, review_run_id: null, closed_at: null },
+    { id: last.event.id, review_run_id: 'other', closed_at: null },
   ]);
 });
 
@@ -299,6 +302,28 @@ test('successful reviewer finalize closes its bound package and excludes its run
   assert.equal(listStartupContextReviewEvents(f.database).length, 1);
   f.add('ordinary'); await finalizeStartupContextRun('ordinary', f.ports);
   assert.deepEqual(listStartupContextReviewEvents(f.database).at(-1)?.runIds, ['ordinary']);
+});
+
+test('finalizing a legacy reviewer closes the named package and releases its extra binding', async t => {
+  const f = fixture(t);
+  const selected = f.seedBatch('assigned');
+  const neighbour = f.seedBatch('neighbour');
+  const session = f.add('reviewer', 'exited', 'context-review');
+  session.launchContext = {
+    assignment: reviewAssignment(selected.event.id),
+    selection: { runner: 'codex', model: 'fixture', effort: 'fixture', reason: 'fixture' },
+    briefPath: '/fixture/brief.txt',
+    reportPath: '/fixture/report.json',
+    contextReview: { contextReviewId: selected.event.id, runIds: [...selected.runIds, ...neighbour.runIds], brief: 'Review' },
+  };
+  f.database.prepare('UPDATE startup_context_reviews SET review_run_id=?').run(session.runId);
+
+  await finalizeStartupContextRun(session.runId, f.ports);
+  const rows = f.database.prepare('SELECT id, review_run_id, closed_at FROM startup_context_reviews ORDER BY rowid').all();
+  assert.deepEqual(rows.map(row => ({ ...row })), [
+    { id: selected.event.id, review_run_id: session.runId, closed_at: finishedAt },
+    { id: neighbour.event.id, review_run_id: null, closed_at: null },
+  ]);
 });
 
 for (const withReport of [true, false]) {
@@ -355,11 +380,12 @@ test('new packages wait without new events during a reviewer and become due on c
   assert.deepEqual([...f.pending.values()][0].payload, { to: 'main', runIds: ['waiting-1', 'waiting-2'] });
 });
 
-test('ambiguous assignment referencing several open package events stays unbound', t => {
+test('an assignment naming several packages leaves all packages unbound', t => {
   const f = fixture(t);
   const first = f.seedBatch('first');
   const second = f.seedBatch('second');
   const reservation = reserveStartupContextReview({ runId: 'reviewer', phase: 'context-review', brief: 'Review', assignment: reviewAssignment(first.event.id, second.event.id) }, f.ports);
   assert.equal(reservation, undefined);
-  assert.ok(f.database.prepare('SELECT review_run_id FROM startup_context_reviews').all().every(row => row.review_run_id === null));
+  const bound = f.database.prepare('SELECT id FROM startup_context_reviews WHERE review_run_id IS NOT NULL').all();
+  assert.deepEqual(bound, []);
 });

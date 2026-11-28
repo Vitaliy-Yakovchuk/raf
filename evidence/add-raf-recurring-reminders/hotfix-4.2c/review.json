@@ -1,0 +1,191 @@
+{
+  "decision": "Рішення main: add-raf-recurring-reminders/tasks.md#4.2, запис від 2026-11-16 про PRODUCTION_ENTRY_FAILED під busy.",
+  "baseCommit": "5484973ad3e8ff3324340ae3177f67e3fd9dfb61",
+  "audit": "Чинний пункт 4.2 узгоджений з явним повідомленням main та workspace-routing: Перевірений hotfix активується цілісно. Інші пункти й галочки не змінено.",
+  "implementation": {
+    "src/hotfix-state-transfer.ts": "Використовує чинний background runtime для stop/start/status без CLI admission та resolveMainPath reader. Передає фізичний слот, очищений production context і штатний service config. Після ready записує lease для перевіреного PID служби під writer lock активації; штатний sweep прибирає lease мертвого процесу. Канонізація логічного raf-main зберігає recovery старого слота.",
+    "scripts/hotfix-service-host.ts": "Внутрішній host імпортує service-entry з обраного слота без bin/service.ts та повторного reader admission; prepareLayout=false, оскільки layout уже належить activation writer. Старий service-entry ігнорує додатковий параметр і використовує готовий layout під час rollback.",
+    "src/service-entry.ts": "Доданий внутрішній параметр prepareLayout; звичайний bootstrap за замовчуванням зберігає підготовку layout і guard стану.",
+    "test/hotfix-recurring-migration.test.ts": "Реальний A/B fixture, activation writer lock + intent; звичайний CLI відмовляє busy, внутрішні stop/start/ready/stop працюють і lease служби містить фізичний слот та PID."
+  },
+  "verification": [
+    {
+      "name": "red",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group add-raf-recurring-reminders/recurring --files test/hotfix-recurring-migration.test.ts",
+      "cliExitCode": 1,
+      "childExitCode": 1,
+      "sourceResultPath": "/home/dev/.raf/tmp/3655578a-48a2-48a9-a6fa-d778273740cf/test-run-2db1d831-a616-486c-b25f-d7a80d4b744f.json",
+      "evidence": "evidence/add-raf-recurring-reminders/hotfix-4.2c/red-TestRunResult.json",
+      "sha256": "6401e2ed4306b0e5ee66443257fd5160f42d642c5779dc1e91ab5048fcc9ee0b",
+      "runId": "dc2b44c7-0319-4fb5-97b9-579126a1b548",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "selection": {
+        "files": [
+          "test/hotfix-recurring-migration.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "passed": 5,
+      "knownRed": [
+        {
+          "file": "test/hotfix-recurring-migration.test.ts",
+          "name": "recurring hotfix: internal service lifecycle works while activation refuses public CLI readers"
+        },
+        {
+          "file": "test/hotfix-recurring-migration.test.ts",
+          "name": "recurring hotfix: real verification transfers QA schema 20 before service-start and records the backup"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "toolOutputTruncated": true
+    },
+    {
+      "name": "green",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group add-raf-recurring-reminders/recurring",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "sourceResultPath": "/home/dev/.raf/tmp/3655578a-48a2-48a9-a6fa-d778273740cf/test-run-2868fe04-049e-4c0b-9968-fb943a89cd62.json",
+      "evidence": "evidence/add-raf-recurring-reminders/hotfix-4.2c/green-TestRunResult.json",
+      "sha256": "b537c265239da973d63bd28be651fd47db3e2da1725796d25d23ac97edd6797a",
+      "runId": "864e4382-27af-43c8-8741-8520d3546f51",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "selection": {
+        "files": [
+          "test/recurring-reminder-cli.test.ts",
+          "test/recurring-reminders.test.ts",
+          "test/hotfix-recurring-migration.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "passed": 24,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "toolOutputTruncated": true
+    },
+    {
+      "name": "live",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase integration --group add-raf-recurring-reminders/live-service",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "sourceResultPath": "/home/dev/.raf/tmp/3655578a-48a2-48a9-a6fa-d778273740cf/test-run-8b85de6f-3c23-4fcd-be4f-ecad32a29bfd.json",
+      "evidence": "evidence/add-raf-recurring-reminders/hotfix-4.2c/live-TestRunResult.json",
+      "sha256": "c3eec64a68e81a966cedc86628dae438dc41c056862ce4ce4b66c87a4bba3e41",
+      "runId": "edf207fd-02f3-4948-aaf2-888890aa8eea",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "selection": {
+        "files": [
+          "test/recurring-reminder-live.integration.test.ts",
+          "test/recurring-reminder-refusal.integration.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "passed": 4,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "toolOutputTruncated": true
+    },
+    {
+      "name": "activation",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-cli-live-latency/activation-message --files test/hotfix-activation.test.ts",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "sourceResultPath": "/home/dev/.raf/tmp/3655578a-48a2-48a9-a6fa-d778273740cf/test-run-1379b2d9-893f-4fbc-8d39-f64dd84d853e.json",
+      "evidence": "evidence/add-raf-recurring-reminders/hotfix-4.2c/activation-TestRunResult.json",
+      "sha256": "4e1af1322f092c8711392d022f13432c65c7c338d4d4e27edf5af69d3b2a8734",
+      "runId": "86cab127-d0a2-4712-aaea-15c81cbeca47",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "selection": {
+        "files": [
+          "test/hotfix-activation.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "passed": 11,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "toolOutputTruncated": true
+    },
+    {
+      "name": "green-final",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group add-raf-recurring-reminders/recurring",
+      "cliExitCode": 0,
+      "childExitCode": 0,
+      "sourceResultPath": "/home/dev/.raf/tmp/3655578a-48a2-48a9-a6fa-d778273740cf/test-run-535f89f7-451e-4763-90f0-f41e1828c486.json",
+      "evidence": "evidence/add-raf-recurring-reminders/hotfix-4.2c/green-final-TestRunResult.json",
+      "sha256": "f4c4c0db2cad0e4ee004030e45871ff21029655617a5b38f5a8c2b9d8b6e719d",
+      "runId": "94d22c62-5aa2-4f83-8154-6bcdaba65876",
+      "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+      "selection": {
+        "files": [
+          "test/recurring-reminder-cli.test.ts",
+          "test/recurring-reminders.test.ts",
+          "test/hotfix-recurring-migration.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "passed": 24,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "toolOutputTruncated": true
+    }
+  ],
+  "redNotes": "Точна регресія впала через PRODUCTION_ENTRY_FAILED: Hotfix activation busy; reader admission refused на service stop. Друге падіння старого тесту verification було STATE_MIGRATION_CONFLICT EACCES огляду іншого PID; обидва наступні повні GREEN пройшли, регресія не послаблена.",
+  "build": {
+    "command": "npm run build",
+    "cliExitCode": 0,
+    "evidence": "evidence/add-raf-recurring-reminders/hotfix-4.2c/build-final-command.json"
+  },
+  "sourceSha256": {
+    "src/hotfix-state-transfer.ts": "5ed74223b97c1c03f18ab1c45509da8d999e1e7f138a912420aea0369f1dbe73",
+    "src/service-entry.ts": "eba0867a334cd536a680ede9ed71ca1adb8a954dfafb73fca10557b62c880cf8",
+    "scripts/hotfix-service-host.ts": "faed00d2fe736ade3e982ed9a324a6a4d91bb74297fb6ab0a72127991e8461ed",
+    "test/hotfix-recurring-migration.test.ts": "58828c0b1b8926e73239b233e16e96ac56810640dfcd2a824b28093265164583"
+  },
+  "readability": {
+    "scope": [
+      "src/hotfix-state-transfer.ts",
+      "src/service-entry.ts",
+      "scripts/hotfix-service-host.ts",
+      "test/hotfix-recurring-migration.test.ts"
+    ],
+    "conclusion": "Явний context → runtime → lifecycle. Використано наявні background-runtime, state context і durable reader lease; SQL і протокол служби не дубльовано. Host виконує лише pinned bootstrap, а lifecycle лишається у createHotfixServiceTransfer. Нових timeout, користувацьких підписів чи обмежень немає. Перевірено читабельність за core/process/modularity-and-reuse та збереження поведінки recurring 24, live 4, activation 11; git diff --check 0."
+  },
+  "limitations": "Tool chunks/cli-output — об’єднаний stdout/stderr, з можливим обрізанням інструментом; цей журнал не відновлює відкинуте. Повні незмінені TestRunResult скопійовані окремо, їхній SHA збережено. Для обрізаного path знайдено єдиний відповідний runId у поточній tmp-теці, не зроблено повторного прогону заради stderr.",
+  "registry": "Нового доповнення немає: регресія в уже зареєстрованому test/hotfix-recurring-migration.test.ts; передача попередника hotfix-4.2b/test-registry-entries.json лишається чинною in-place для коміту main.",
+  "remaining": "Лише main: штатні verify/activate-hotfix.ts нового коміту; доказ backup, migration 21, активного слота та PID/code path живої служби. До підтвердження production activation пункт 4.2 не виконано повністю."
+}

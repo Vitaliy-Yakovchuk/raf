@@ -1,0 +1,130 @@
+{
+  "assignment": "fix-raf-cli-live-latency:1.1.47",
+  "disposition": "failed-conflicts-with-current-contract",
+  "baseCommitFromBrief": "7987f6a335c13a7746b430811428991369d50440",
+  "inspectedHotfixHead": "1d9138d96cd239359ab9af712a83cabe843b8649",
+  "orchestratorHead": "df9b5eb95372c8d4db803297e2c2ec617d22daed",
+  "productionChanges": false,
+  "testRunsStarted": false,
+  "manifest": [
+    {
+      "source": "/srv/dev/work/orchestrator/openspec/changes/rebuild-knowledge-model-from-concept-base/verification-100.7.2/rkmcb-100-7-2/organization-test-result.json",
+      "copy": "rkm-red.json",
+      "sha256": "158d5e29381dadb264ac26fdfc46f2ce1c9afe34a15ac41c9c8733362df76408"
+    },
+    {
+      "source": "/srv/dev/work/orchestrator/openspec/changes/rebuild-knowledge-model-from-concept-base/verification-100.7.2/rkmcb-100-7-2/final-test-run-result.json",
+      "copy": "rkm-implement.json",
+      "sha256": "6e1d1f007f0375137a0a11fced41ba8af54ef97f2beec4916a957eaa29e9805b"
+    },
+    {
+      "source": "/srv/dev/work/orchestrator/openspec/changes/rebuild-knowledge-model-from-concept-base/verification-100.7.2/rkmcb-100-7-2/red-command-chunks.json",
+      "copy": "rkm-red-command-chunks.json",
+      "sha256": "a49080e7df4f9c886400de17d37455b20154bad47f6424efc7e69dedc1fb9b58"
+    },
+    {
+      "source": "/srv/dev/work/orchestrator/openspec/changes/rebuild-knowledge-model-from-concept-base/verification-100.7.2/rkmcb-100-7-2/implement-command-chunks.json",
+      "copy": "rkm-implement-command-chunks.json",
+      "sha256": "1fb760633a45b7ff371fbd89cad244bc159ddfff98d3bc6eb1fceb7f1d09e63e"
+    },
+    {
+      "source": "/srv/dev/work/orchestrator/ramus-cloud-develop/evidence/limit-db-rows-read-per-query/2.32.1.5/red.json",
+      "copy": "ramus-red.json",
+      "sha256": "a60d72599ec31e58a8db9247a983daa5c0f53b2817e50c8f5669f0517e3a638c"
+    },
+    {
+      "source": "/srv/dev/work/orchestrator/ramus-cloud-develop/evidence/limit-db-rows-read-per-query/2.32.1.5/red-command.json",
+      "copy": "ramus-red-command.json",
+      "sha256": "9f6722b00b8c11d16e92d5e9b5d1d369d8b0fc6c9a987dec46aa2e8f6b623565"
+    },
+    {
+      "source": "/srv/dev/work/orchestrator/ramus-cloud-develop/evidence/limit-db-rows-read-per-query/2.32.1.5/red.cli-code.txt",
+      "copy": "ramus-red-cli-code.txt",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "source": "/srv/dev/work/orchestrator/ramus-cloud-develop/evidence/limit-db-rows-read-per-query/2.32.1.5/red.stderr-retained.txt",
+      "copy": "ramus-red-stderr-retained.txt",
+      "sha256": "c9fa8e5f95b830bae15625dc93fdd6c0d48fc3b5bf1de2259c49e60584c1e25c"
+    }
+  ],
+  "runs": {
+    "rkm-red.json": {
+      "runId": "7bf3db74-40b7-4251-acdb-adf4fb98c9d7",
+      "phase": "red",
+      "callerPhase": "implement",
+      "outcome": "passed",
+      "exitCode": 0,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "group": "rebuild-knowledge-model-from-concept-base/organization-100.7.2",
+      "groupState": "complete",
+      "nextAction": "complete",
+      "selection": {
+        "files": [
+          "worker/src/knowledge-spaces-agent-tests/organization.test.ts"
+        ],
+        "testIds": []
+      },
+      "knownRedCount": 0,
+      "unexecutedCount": 0,
+      "unknownCount": 0
+    },
+    "rkm-implement.json": {
+      "runId": "5ba55d18-c0df-44d5-bb9b-3bb2818ee704",
+      "phase": "implement",
+      "callerPhase": "implement",
+      "outcome": "passed",
+      "exitCode": 0,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "group": "rebuild-knowledge-model-from-concept-base/organization-100.7.2",
+      "groupState": "complete",
+      "nextAction": "complete",
+      "selection": {
+        "files": [
+          "worker/src/knowledge-spaces-agent-tests/organization.test.ts"
+        ],
+        "testIds": []
+      },
+      "knownRedCount": 0,
+      "unexecutedCount": 0,
+      "unknownCount": 0
+    },
+    "ramus-red.json": {
+      "runId": "85c192c1-c3e6-4d90-8a87-d909b0dc851b",
+      "phase": "red",
+      "callerPhase": "implement",
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "timedOut": false,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "group": "limit-db-rows-read-per-query/ramus-cloud-first-execution-lifecycle",
+      "groupState": "idle",
+      "nextAction": "implement",
+      "selection": {
+        "files": [
+          "test/first-execution-lifecycle.test.ts"
+        ],
+        "testIds": []
+      },
+      "knownRedCount": 2,
+      "unexecutedCount": 0,
+      "unknownCount": 0
+    }
+  },
+  "limitations": [
+    "Audit of original immutable TestRunResult files; no new execution, RED/GREEN or activation claimed.",
+    "RKM retained command output was truncated by the original tool; complete TestRunResult files copied separately.",
+    "CLI stderr and CLI exit evidence are copied as retained by original executors, not regenerated."
+  ]
+}

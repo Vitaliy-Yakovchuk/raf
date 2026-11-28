@@ -49,7 +49,7 @@ export function nextRecurringAt(at: string, periodSeconds: number, now: string):
 
 export function createRecurringReminderRepository(db: DatabaseSync, atomic: <T>(action: () => T) => T): RecurringReminderRepository {
   const get = (id: string): RecurringReminder | undefined => {
-    const row = db.prepare('SELECT payload FROM recurring_reminders WHERE id=?').get(id);
+    const row = db.prepare('SELECT payload FROM recurring_state.reminders WHERE id=?').get(id);
     return row ? JSON.parse(String(row.payload)) : undefined;
   };
   const requireRecord = (id: string) => {
@@ -58,7 +58,7 @@ export function createRecurringReminderRepository(db: DatabaseSync, atomic: <T>(
     return record;
   };
   const save = (record: RecurringReminder) => {
-    db.prepare(`INSERT INTO recurring_reminders(id,next_at,payload) VALUES(?,?,?)
+    db.prepare(`INSERT INTO recurring_state.reminders(id,next_at,payload) VALUES(?,?,?)
       ON CONFLICT(id) DO UPDATE SET next_at=excluded.next_at,payload=excluded.payload`).run(record.id, record.nextAt, JSON.stringify(record));
     return record;
   };
@@ -67,13 +67,13 @@ export function createRecurringReminderRepository(db: DatabaseSync, atomic: <T>(
     return { ...input, nextAt: recurringTime(input.nextAt), periodSeconds: recurringPeriod(input.periodSeconds) };
   };
   const release = (id: string, token: string) => {
-    db.prepare('DELETE FROM delivery_claims WHERE target=? AND token=?').run(`recurring:${id}`, token);
+    db.prepare('DELETE FROM recurring_state.delivery_claims WHERE target=? AND token=?').run(`recurring:${id}`, token);
   };
   return {
     get: id => atomic(() => get(id)),
-    list: () => atomic(() => db.prepare('SELECT payload FROM recurring_reminders ORDER BY next_at,id').all().map(row => JSON.parse(String(row.payload)))),
-    nextAfter: at => atomic(() => db.prepare('SELECT next_at FROM recurring_reminders WHERE next_at>? ORDER BY next_at LIMIT 1').get(at)?.next_at as string | undefined),
-    due: at => atomic(() => db.prepare('SELECT payload FROM recurring_reminders WHERE next_at<=? ORDER BY next_at,id').all(at).map(row => JSON.parse(String(row.payload)))),
+    list: () => atomic(() => db.prepare('SELECT payload FROM recurring_state.reminders ORDER BY next_at,id').all().map(row => JSON.parse(String(row.payload)))),
+    nextAfter: at => atomic(() => db.prepare('SELECT next_at FROM recurring_state.reminders WHERE next_at>? ORDER BY next_at LIMIT 1').get(at)?.next_at as string | undefined),
+    due: at => atomic(() => db.prepare('SELECT payload FROM recurring_state.reminders WHERE next_at<=? ORDER BY next_at,id').all(at).map(row => JSON.parse(String(row.payload)))),
     add: (id, input) => atomic(() => {
       if (get(id)) throw new ReminderError('REMINDER_DUPLICATE', `Recurring reminder ${id} already exists`);
       return save({ ...normalize(input), id, version: 1 });
@@ -85,24 +85,24 @@ export function createRecurringReminderRepository(db: DatabaseSync, atomic: <T>(
     }),
     remove: id => atomic(() => {
       requireRecord(id);
-      db.prepare('DELETE FROM recurring_reminders WHERE id=?').run(id);
-      db.prepare('DELETE FROM delivery_claims WHERE target=?').run(`recurring:${id}`);
+      db.prepare('DELETE FROM recurring_state.reminders WHERE id=?').run(id);
+      db.prepare('DELETE FROM recurring_state.delivery_claims WHERE target=?').run(`recurring:${id}`);
       return { id };
     }),
     claim: (id, owner, at, alive) => atomic(() => {
       const record = get(id);
       if (!record || record.nextAt > at) return undefined;
       const target = `recurring:${id}`;
-      const held = db.prepare('SELECT token,pid,process_start FROM delivery_claims WHERE target=?').get(target);
+      const held = db.prepare('SELECT token,pid,process_start FROM recurring_state.delivery_claims WHERE target=?').get(target);
       if (held && (held.token === owner.token || alive({ token: String(held.token), pid: Number(held.pid), processStart: held.process_start as string | null }))) return undefined;
       const key = JSON.stringify([record.id, record.nextAt, record.version]);
-      db.prepare(`INSERT INTO delivery_claims(target,delivery_key,token,pid,process_start,claimed_at) VALUES(?,?,?,?,?,?)
+      db.prepare(`INSERT INTO recurring_state.delivery_claims(target,delivery_key,token,pid,process_start,claimed_at) VALUES(?,?,?,?,?,?)
         ON CONFLICT(target) DO UPDATE SET delivery_key=excluded.delivery_key,token=excluded.token,pid=excluded.pid,process_start=excluded.process_start,claimed_at=excluded.claimed_at`).run(target, key, owner.token, owner.pid, owner.processStart, at);
       return record;
     }),
     confirm: (record, token, at) => atomic(() => {
       const key = JSON.stringify([record.id, record.nextAt, record.version]);
-      const held = db.prepare('SELECT 1 FROM delivery_claims WHERE target=? AND token=? AND delivery_key=?').get(`recurring:${record.id}`, token, key);
+      const held = db.prepare('SELECT 1 FROM recurring_state.delivery_claims WHERE target=? AND token=? AND delivery_key=?').get(`recurring:${record.id}`, token, key);
       if (!held) return false;
       const current = get(record.id);
       if (current?.version !== record.version || current.nextAt !== record.nextAt) { release(record.id, token); return false; }

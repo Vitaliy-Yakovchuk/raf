@@ -45,9 +45,6 @@ function archivedBugPorts(writer: () => Promise<BugWriter>): CloseArchivedBugsPo
         throw error;
       }
     },
-    async commentRemaining(bugKey, activeChangeIds) {
-      await (await writer()).addComment({ bugKey, text: `Активні зміни: ${[...activeChangeIds].sort().join(', ')}` });
-    },
     async wait(ms) {
       if (ms > 0) await new Promise(resolve => setTimeout(resolve, ms));
     },

@@ -1,0 +1,141 @@
+{
+  "decision": "Рішення main: openspec/changes/add-raf-recurring-reminders/tasks.md#4.2",
+  "baseCommit": "2aa625e5b63607784bf2260431287e1b71f43682",
+  "sourceCommits": [
+    "095f440cbdfd6c4b6e764d6c7499087be8216d67",
+    "e1c2130c70bea91e0847b0b8828d71e30c564250",
+    "b7b2a09d64244b9d040eef25409679a5fdd64e9e"
+  ],
+  "implementation": "Applied only recurring production/test deltas; reminder-cli merged with main baseline. Added only required publicAdapterMain test helper from b7b2a09; no other develop commits. Catalog already present in Orchestrator HEAD (94a13e42 ancestor, main confirmed). SQLite migration 21 imported unchanged.",
+  "verification": {
+    "build": {
+      "command": "node scripts/build.ts",
+      "exitCode": 0
+    },
+    "diffCheck": {
+      "command": "git diff --check",
+      "exitCode": 0
+    },
+    "runs": [
+      {
+        "file": "recurring-TestRunResult.json",
+        "runId": "5d40fb41-bb47-4ded-b39e-e43f6dc0df9d",
+        "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+        "selection": {
+          "files": [
+            "test/recurring-reminder-cli.test.ts",
+            "test/recurring-reminders.test.ts"
+          ],
+          "testIds": []
+        },
+        "outcome": "passed",
+        "exitCode": 0,
+        "timedOut": false,
+        "cleanup": {
+          "complete": true,
+          "remainingPids": []
+        },
+        "group": "add-raf-recurring-reminders/recurring",
+        "groupState": "complete",
+        "nextAction": "complete",
+        "knownRed": [],
+        "unexecuted": [],
+        "unknown": []
+      },
+      {
+        "file": "live-TestRunResult.json",
+        "runId": "b68467f3-67e5-42fc-8fde-5343c7a5d74f",
+        "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+        "selection": {
+          "files": [
+            "test/recurring-reminder-live.integration.test.ts",
+            "test/recurring-reminder-refusal.integration.test.ts"
+          ],
+          "testIds": []
+        },
+        "outcome": "setup-failed",
+        "exitCode": 1,
+        "timedOut": false,
+        "cleanup": {
+          "complete": true,
+          "remainingPids": []
+        },
+        "group": "add-raf-recurring-reminders/live-service",
+        "groupState": "incomplete",
+        "nextAction": "complete-integration",
+        "knownRed": [],
+        "unexecuted": [],
+        "unknown": [
+          {
+            "file": "test/recurring-reminder-live.integration.test.ts",
+            "name": "test/recurring-reminder-live.integration.test.ts"
+          },
+          {
+            "file": "test/recurring-reminder-refusal.integration.test.ts",
+            "name": "test/recurring-reminder-refusal.integration.test.ts"
+          }
+        ]
+      },
+      {
+        "file": "live-green-TestRunResult.json",
+        "runId": "86fbd086-4c5c-43ba-a22e-65901328abef",
+        "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+        "selection": {
+          "files": [
+            "test/recurring-reminder-live.integration.test.ts",
+            "test/recurring-reminder-refusal.integration.test.ts"
+          ],
+          "testIds": []
+        },
+        "outcome": "passed",
+        "exitCode": 0,
+        "timedOut": false,
+        "cleanup": {
+          "complete": true,
+          "remainingPids": []
+        },
+        "group": "add-raf-recurring-reminders/live-service",
+        "groupState": "complete",
+        "nextAction": "complete",
+        "knownRed": [],
+        "unexecuted": [],
+        "unknown": []
+      },
+      {
+        "file": "regressions-TestRunResult.json",
+        "runId": "318f7225-17d1-4e69-b639-3b43afc47021",
+        "workspace": "/srv/dev/work/orchestrator/raf-hotfix",
+        "selection": {
+          "files": [
+            "test/reminders.test.ts",
+            "test/service-host.test.ts",
+            "test/service-resource-only.test.ts",
+            "test/production-service-ports.test.ts",
+            "test/resource-wait.test.ts",
+            "test/bug-sync-notices.test.ts",
+            "test/bug-sync-pull.test.ts"
+          ],
+          "testIds": []
+        },
+        "outcome": "passed",
+        "exitCode": 0,
+        "timedOut": false,
+        "cleanup": {
+          "complete": true,
+          "remainingPids": []
+        },
+        "group": "add-raf-recurring-reminders/service-regressions",
+        "groupState": "complete",
+        "nextAction": "complete",
+        "knownRed": [],
+        "unexecuted": [],
+        "unknown": []
+      }
+    ],
+    "stderr": "Command chunks preserve received CLI output and CLI exit code separately from TestRunResult child exitCode. Tool output capped at 1000 tokens; any truncation is not reconstructed. Full unchanged TestRunResult copied from exact reported paths.",
+    "red": "Original prepared RED preserved as prepared-RED-TestRunResult.json; port of existing approved feature, production implemented before reading prepared tests."
+  },
+  "readability": "Reviewed recurring-reminders.ts repository operations (normalization, claim/confirm/release), recurring-reminder-service.ts CRUD mapping and serial lifecycle, reminder-delivery.ts shared transport, service-host.ts scheduling and production-service-ports.ts single shared delivery. Explicit domain names, short transactions exclude transport, no new limits, timers or duplicate delivery channel. Retained baseline reminder-cli behavior via clean three-way merge.",
+  "registry": "Existing recurring/live-service/service-regressions profiles and groups used unchanged; no registry additions.",
+  "remaining": "Main must execute candidate gates/activate-hotfix.ts and verify active slot/service generation. No activation claimed; task checkbox unchanged."
+}

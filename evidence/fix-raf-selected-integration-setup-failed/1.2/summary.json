@@ -1,0 +1,92 @@
+{
+  "decision": "Рішення main: openspec/changes/fix-raf-selected-integration-setup-failed/tasks.md#1.2",
+  "audit": "Пункт 1.1 виконаний; перенесення відповідає proposal. 1.9 активація та archive залишаються main.",
+  "base": "11b1f4c564973985b8946a12e700a4a7bf63f583",
+  "sourceCommit": "521f804942d5c7e48b896dbb987b1db16e695b92",
+  "transfer": "Патч джерельного коміту: тести застосовані git apply, production блок перенесено дослівно з адаптацією відступу до hotfix; звичайний cherry-pick замінено перенесенням патча та обов’язковим trusted commit port.",
+  "workspaceChanges": [
+    "src/test-runs.ts",
+    "test/test-run-integration-runtime.test.ts"
+  ],
+  "runs": {
+    "red": {
+      "runId": "119ca1f9-8a3b-4337-b503-5a438bdf8b1c",
+      "selection": {
+        "files": [
+          "test/test-run-integration-runtime.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/test-run-integration-runtime.test.ts",
+          "name": "integration runtime: a narrowed selection preserves IDs still configured in the group"
+        },
+        {
+          "file": "test/test-run-integration-runtime.test.ts",
+          "name": "integration runtime: explicit file selection with unrelated pending and unknown tests: passed"
+        },
+        {
+          "file": "test/test-run-integration-runtime.test.ts",
+          "name": "integration runtime: explicit file selection with unrelated pending and unknown tests: assertions-failed"
+        },
+        {
+          "file": "test/test-run-integration-runtime.test.ts",
+          "name": "integration runtime: explicit file selection with unrelated pending and unknown tests: missing-complete"
+        },
+        {
+          "file": "test/test-run-integration-runtime.test.ts",
+          "name": "integration runtime: explicit file selection with unrelated pending and unknown tests: cleanup"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "idle",
+      "nextAction": "implement",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-selected-integration-setup-failed/selected-integration --files test/test-run-integration-runtime.test.ts",
+      "cliExitCode": 1,
+      "outputTruncated": true,
+      "fullResult": "red-result.json",
+      "passedCount": 13
+    },
+    "green": {
+      "runId": "de06aac4-1992-40e3-87f6-0e86c773cf39",
+      "selection": {
+        "files": [
+          "test/test-run-integration-runtime.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "exitCode": 0,
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "groupState": "complete",
+      "nextAction": "complete",
+      "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-selected-integration-setup-failed/selected-integration --files test/test-run-integration-runtime.test.ts",
+      "cliExitCode": 0,
+      "outputTruncated": true,
+      "fullResult": "green-result.json",
+      "passedCount": 18
+    }
+  },
+  "readability": {
+    "scope": "src/test-runs.ts runTestRun finalization; test/test-run-integration-runtime.test.ts narrowed and explicit selection cases",
+    "review": "Повний ledger зберігається перед проєкцією. Явна умова integration та files обмежує застосування; предикат selected перевіряє файл, filter створює окремі масиви result без зміни group. Наступна класифікація спирається на вибрані записи. Тести окремо перевіряють результат, збереження решти ledger та помилкові сценарії. Нових залежностей, обмежень чи таймаутів немає.",
+    "validation": "18 passed; git diff --check passed"
+  },
+  "logging": "CLI stdout/stderr надані exec як спільний output, збережено без змін; обрізання позначено за фазою. Повні TestRunResult скопійовані без змін."
+}

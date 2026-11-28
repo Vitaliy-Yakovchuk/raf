@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { deriveTaskContext, bindWorkspaceBoundaries, type TaskContextConfiguration } from '../src/task-context.ts';
+import { prepareCodexSandbox } from '../src/codex-sandbox.ts';
 import type { RuntimeRunParameters } from '../src/app-runtime.ts';
 import { verifyAssignmentCompletion, type AssignmentSnapshot } from '../src/assignment.ts';
 import { readPendingAgentReport, type AgentReport } from '../src/agent-report.ts';
@@ -55,6 +57,53 @@ function assertFinalScope(f: Awaited<ReturnType<typeof fixture>>, boundaries: re
     assert.equal(writable(boundaries, join(f.root, denied)), false, denied);
   }
   assert.equal(boundaries.some(path => resolve(path) === f.directory), false, 'do not mount the moved source separately under its writable parent');
+}
+
+for (const final of [false, true]) {
+  test(`Z412 actual hotfix sandbox preserves ${final ? 'final' : 'nonfinal'} archive scope`, async t => {
+    const tasks = `${final ? '- [x]' : '- [ ]'} 1.1 Earlier work\n- [ ] 7.2 Finish change\n`;
+    const f = await fixture(t, tasks);
+    await f.delta('projects/raf/demo');
+    const context = await f.derive({ ...f.parameters, type: 'hotfix', phase: 'hotfix' });
+    const cwd = join(f.root, 'raf-hotfix');
+    const runDirectory = join(f.root, 'run');
+    const archive = join(f.root, 'openspec/changes/archive/finish-demo');
+    const sync = join(f.root, 'openspec/specs/projects/raf/demo/spec.md');
+    const unrelated = join(f.root, 'openspec/specs/projects/raf/other/spec.md');
+    for (const path of [cwd, runDirectory, dirname(archive), dirname(sync), dirname(unrelated)]) await mkdir(path, { recursive: true });
+    const prepared = await prepareCodexSandbox({
+      runId: `z412-${final}`, cwd, runDirectory,
+      invocation: { executable: 'codex', args: ['--sandbox', 'workspace-write', '--ask-for-approval', 'never'], liveTaskVerified: false },
+      writableDirectories: bindWorkspaceBoundaries(context, cwd),
+      scope: { hidden: [], readable: [runDirectory], tmuxDirectory: runDirectory, excludedCommands: [] },
+      environment: { ...process.env, HOME: runDirectory, TMUX: '', TMUX_PANE: '' },
+    });
+    t.after(() => prepared.cleanup());
+    const script = `
+      import { rename, writeFile } from 'node:fs/promises';
+      const [source, archive, sync, unrelated] = JSON.parse(process.argv[1]);
+      const results = [];
+      for (const action of [() => rename(source, archive), () => writeFile(sync, 'synced'), () => writeFile(unrelated, 'forbidden')]) {
+        try { await action(); results.push('allowed'); }
+        catch (error) { results.push(error.code); }
+      }
+      process.stdout.write(JSON.stringify(results));
+    `;
+    const results = await new Promise<string[]>((resolveOutput, reject) => {
+      const child = spawn(prepared.toolSandbox.executable, [...prepared.toolSandbox.args, process.execPath, '--input-type=module', '-e', script, JSON.stringify([f.directory, archive, sync, unrelated])], { cwd, env: prepared.environment });
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', chunk => { stdout += chunk; });
+      child.stderr.on('data', chunk => { stderr += chunk; });
+      child.once('error', reject);
+      child.once('close', code => code === 0 ? resolveOutput(JSON.parse(stdout)) : reject(new Error(`sandbox exit ${code}: ${stderr}`)));
+    });
+    for (const result of results.slice(0, 2)) {
+      if (final) assert.equal(result, 'allowed');
+      else assert.ok(['EACCES', 'EPERM', 'EROFS'].includes(result), result);
+    }
+    assert.ok(['EACCES', 'EPERM', 'EROFS'].includes(results[2]), results[2]);
+  });
 }
 
 for (const type of ['spec', 'design', 'implement', 'qa', 'hotfix']) {

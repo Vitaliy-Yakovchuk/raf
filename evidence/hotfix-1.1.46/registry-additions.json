@@ -1,0 +1,21 @@
+{
+  "project": "raf",
+  "unitFilesAdd": {
+    "profileId": "node",
+    "files": [
+      "test/message-delivery-main-draft-recovery.test.ts"
+    ]
+  },
+  "groups": {
+    "fix-raf-cli-live-latency/main-draft-recovery": {
+      "profileId": "node",
+      "files": [
+        "test/message-delivery-main-draft-recovery.test.ts",
+        "test/message-delivery-busy-main.test.ts",
+        "test/message-delivery-claude-queue.test.ts",
+        "test/message-delivery-draft-z449.test.ts"
+      ]
+    }
+  },
+  "state": "written in-place; main owns registry commit"
+}

@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'Пункт 1.40. Внесено in-place до conf/test-runs.json для raf group fix-develop-unit-debt-2026-11-17/raf-startup-context-review з profileId node та files test/startup-context-lifecycle.test.ts і test/startup-context-review.test.ts. Обидва unitFiles вже є в профілі. Точні записи: /srv/dev/work/orchestrator/raf-hotfix/evidence/fdud-1-40/registration.json. Спільний conf належить до коміту main. RED відтворив чотири предметні assertions. Планую точкові зміни у src/startup-context-lifecycle.ts, src/startup-context.ts, src/state-store.ts, src/production-runtime.ts і test/startup-context-lifecycle.test.ts для прив’язки, warning і завершення старої множинної прив’язки. На цих шляхах робочих змін інших агентів немає.'",
+  "chunks": [
+    {
+      "chunk_id": "ff43f9",
+      "wall_time_seconds": 0.223239174,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"be4af5b5-18ea-4b78-894e-f1dd3dfa7c92\"}\n"
+    }
+  ],
+  "exit_code": 0
+}

@@ -1,0 +1,9 @@
+{
+  "source": "Повідомлення main у сесії frcl-1-1-50",
+  "message": "1.1.50 активовано: bee9110c, slot raf-main-b (коміт 6988078791), service перезапущено на raf-main-b, resourceWaitReady=true. Запиши фінальний JSON.",
+  "candidateCommit": "bee9110cbba22062ced4ae46ede7fb235ea3e720",
+  "slot": "raf-main-b",
+  "reportedActiveCommitPrefix": "6988078791",
+  "resourceWaitReady": true,
+  "verification": "Активацію та готовність service підтвердив main; незалежний live замір затримки або socket backpressure виконавець не проводив."
+}

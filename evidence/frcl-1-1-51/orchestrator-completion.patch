@@ -1,0 +1,13 @@
+diff --git a/openspec/changes/fix-raf-cli-live-latency/tasks.md b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+index 7fbe6557fd..6279b0da17 100644
+--- a/openspec/changes/fix-raf-cli-live-latency/tasks.md
++++ b/openspec/changes/fix-raf-cli-live-latency/tasks.md
+@@ -65,7 +65,7 @@
+ - [ ] 1.1.51 [hotfix] raf: у корені orchestrator повторно зʼявляється порожній каталог `trumpet-main/.git` (2026-11-15 00:43Z і 01:09Z; поруч порожні `.agents`, `.aws`, `.codex` від 2026-11-08 15:11 — схоже на точки монтування sandbox запуску агента/перевірки hotfix), після чого `git status`/`git commit` в orchestrator падають «'trumpet-main/.git' not recognized as a git repository». Main видаляв його вручну тричі. Знайти, хто створює (bwrap/codex sandbox mount, verify-hotfix, agent run) і прибрати створення порожніх точок монтування в робочому дереві orchestrator; RED → GREEN; активація.
+   - 2026-11-15 рішення main: причина — неініціалізований submodule trumpet-main (порожня тека → codex tmpfs mask створює host .git). Усунуто `git submodule update --init trumpet-main` (6209e073). Кандидат raf 8358cc47 (запис у відсутні metadata під writable root) не активовано: послаблює захист .codex/.agents/.git; агент відкочує його, докази RED/GREEN лишаються в raf-hotfix/evidence/frcl-1-1-51/.
+ 
+-  Перевірка 1.1.51: `raf test run --project raf --phase <red|hotfix> --group fix-raf-cli-live-latency/sandbox-mountpoints`; RED з `--files test/codex-mountpoints.test.ts`, GREEN — повна група (3 файли, 5 тестів). Первинний цільовий RED: `raf-hotfix/evidence/frcl-1-1-51/red-gitlink-TestRunResult.json`, runId `7fc1c424-861b-4a1a-b409-490523ea0f71`, `assertions-failed`: створено `trumpet-main/.git`. GREEN: `raf-hotfix/evidence/frcl-1-1-51/green-TestRunResult.json`, runId `c39cd1fe-19fd-4d8b-a736-8a5b7b5771ed`, `passed`, cleanup complete, knownRed/unexecuted/unknown порожні.
++  Завершення 1.1.51 — Рішення main (повідомлення сесії frcl-1-1-51): кандидат `8358cc47f757293e4db792a201bebfaba406b89a` не активувати через послаблення sandbox для відсутніх metadata; зміни коду й тестів скасовано, власні записи unitFiles/groups прибрано. Main повідомив усунення причини ініціалізацією submodule `trumpet-main` (`6209e073`). Історичні RED/GREEN збережено в `raf-hotfix/evidence/frcl-1-1-51/`; вони не означають приймання чи активації відхиленого кандидата.
+ 
+ 
+ 

@@ -1,0 +1,2 @@
+RAF test run result: /home/dev/.raf/tmp/1621e7f6-1f2a-453b-b1a3-3a858372fd78/test-run-bf1680b1-2435-411a-94c7-15de807567cf.json
+Tool merges stdout/stderr; full TestRunResult is copied separately. CLI output may be truncated by max_output_tokens; discarded bytes cannot be recovered from chunks.

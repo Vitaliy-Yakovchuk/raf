@@ -252,12 +252,9 @@ export class ProductionMainSymlinkStorage implements MainSymlinkStorage {
       await rewrite(staged, temporary + '.staged');
       moduleTemporary = working + '.' + randomUUID();
       await rewrite(moduleBefore, moduleTemporary);
-      await fs.writeFile(temporary + '.link', relative(dirname(this.logicalPath), context.roots[context.active]), { flag: 'wx' });
       const moduleHash = await git(root, 'hash-object', '-w', temporary + '.staged');
-      const linkHash = await git(root, 'hash-object', '-w', temporary + '.link');
       for (const path of Object.values(context.roots)) await indexGit(root, temporary, 'update-index', '--force-remove', '--', relative(root, path));
       await indexGit(root, temporary, 'update-index', '--add', '--cacheinfo', `160000,${commit},${activePath}`);
-      await indexGit(root, temporary, 'update-index', '--add', '--cacheinfo', `120000,${linkHash},raf-main`);
       await indexGit(root, temporary, 'update-index', '--cacheinfo', `100644,${moduleHash},.gitmodules`);
       if (!(await fs.readFile(working)).equals(moduleBefore)) fail('concurrent .gitmodules writer');
       const moduleHandle = await fs.open(moduleTemporary, 'r'); try { await moduleHandle.sync(); } finally { await moduleHandle.close(); }
@@ -273,7 +270,7 @@ export class ProductionMainSymlinkStorage implements MainSymlinkStorage {
         if (actual.dev !== owner.dev || actual.ino !== owner.ino) fail('index lock ownership changed');
         await fs.unlink(lock);
       }
-      for (const path of [temporary, temporary + '.lock', temporary + '.staged', temporary + '.link', prepared, moduleTemporary].filter(Boolean)) await fs.rm(path, { force: true });
+      for (const path of [temporary, temporary + '.lock', temporary + '.staged', prepared, moduleTemporary].filter(Boolean)) await fs.rm(path, { force: true });
       await removeDurable(journalPath);
     }
   }

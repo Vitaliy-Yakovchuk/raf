@@ -37,15 +37,15 @@ export function etchlyBrowserRequirements(workspace: string, files: readonly str
   const pending = files.map(file => resolve(workspace, file)), seen = new Set<string>();
   const engines = new Set<string>();
   let usesPlaywright = false;
+  let launchesBrowser = false;
   while (pending.length) {
     const file = pending.pop()!;
     if (seen.has(file)) continue;
     seen.add(file);
     const source = readFileSync(file, 'utf8').replace(/\b(?:import|export)\s+type\b[^;]*;/g, '');
-    if (/\.(?:launch|launchPersistentContext)\s*\(/.test(source)) {
-      const names = ['chromium', 'firefox', 'webkit'].filter(name => new RegExp(`\\b${name}\\b`).test(source));
-      for (const name of names.length ? names : ['chromium', 'firefox', 'webkit']) engines.add(name);
-    }
+    if (/\.(?:launch|launchPersistentContext)\s*\(/.test(source)) launchesBrowser = true;
+    const names = ['chromium', 'firefox', 'webkit'].filter(name => new RegExp(`\\b${name}\\b`).test(source));
+    for (const name of names) engines.add(name);
     for (const match of source.matchAll(/\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\(\s*)["']([^"']+)["']/g)) {
       const specifier = match[1];
       if (/^(?:playwright(?:-core)?|@playwright\/test)(?:\/|$)/.test(specifier)) usesPlaywright = true;
@@ -56,7 +56,8 @@ export function etchlyBrowserRequirements(workspace: string, files: readonly str
       if (dependency) pending.push(dependency);
     }
   }
-  return usesPlaywright ? [...engines] : [];
+  if (!usesPlaywright || !launchesBrowser) return [];
+  return engines.size ? [...engines] : ['chromium', 'firefox', 'webkit'];
 }
 function literal(source: string): any {
   const tokens = source.match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[A-Za-z_$][\w$-]*|[^\s]/g) ?? [];

@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text '5.2.1: unit RED 317be82a-d68d-44cb-9fb9-12144ba7f3dc підтвердив дефект; GREEN b3262223-acb9-4fbe-9756-d03cee340958: 23 passed, cleanup complete, без залишку. Код у raf-hotfix: src/host-browser-cache.ts, src/agent-adapters.ts, src/test-run-runtime.ts, test/test-run-browser-cache.test.ts; зараз комічу довіреним портом. Повтор Etchly на чинній raf-main: setup-failed browser cache, run 774acb1c-0355-4d60-b1c7-fb3eb7d01ab6, докази raf-hotfix/docs/qa/gqads-5-2-1/etchly-result.json. Потрібна активація кандидата main за workspace-routing і повідомлення про готовність, тоді повторю ту саму групу etchly route-registration-to-regional-shards/onboarding-browser-100-6-3. Сам активацію не виконую. Реєстр уже внесено in-place: projects.raf.groups[give-qa-agents-dev1-test-sessions/browser-cache]={profileId:node,files:[test/test-run-browser-cache.test.ts]}; tasks.md додано лише рядок перевірки, галочку не змінював.'",
+  "chunks": [
+    {
+      "chunk_id": "c1c805",
+      "wall_time_seconds": 0.24605767,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"37836785-9e38-4003-b8cb-f50b50c30d70\"}\n"
+    }
+  ],
+  "exit_code": 0
+}

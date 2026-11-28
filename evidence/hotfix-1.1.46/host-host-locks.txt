@@ -1,0 +1,27 @@
+# lsof message-locks
+# live agent message procs
+1043822 Sat Nov 14 12:54:26 2026 /opt/dev/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex --no-daemon --no-alt-screen --ask-for-approval 
+1046700 Sat Nov 14 12:56:14 2026 /opt/dev/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex --no-daemon --no-alt-screen --ask-for-approval 
+1058806 Sat Nov 14 13:04:13 2026 /opt/dev/node/bin/node --input-type=module -e const access = Object.assign({"commands":["node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message","node /srv/
+1058818 Sat Nov 14 13:04:13 2026 /opt/dev/node/bin/node --input-type=module -e const {runPublishedAgentChannel}=await import(process.argv[1]);process.exitCode=await runPublishedAgentChannel(JSON.parse
+1058831 Sat Nov 14 13:04:13 2026 /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts agent message --to main --text rrrs-100-6h / route-registration-to-regional-shards:100.6: onboa
+1060904 Sat Nov 14 13:06:26 2026 /opt/dev/node/bin/node --input-type=module -e const access = Object.assign({"commands":["node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message","node /srv/
+1060915 Sat Nov 14 13:06:26 2026 /opt/dev/node/bin/node --input-type=module -e const {runPublishedAgentChannel}=await import(process.argv[1]);process.exitCode=await runPublishedAgentChannel(JSON.parse
+1060930 Sat Nov 14 13:06:26 2026 /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts agent message --to main --text 1.1.6: run 10f562a6-3f19-49aa-89c6-0f81a824c975 з reload знову н
+1121733 Sat Nov 14 16:15:09 2026 /opt/dev/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex --no-daemon --no-alt-screen --ask-for-approval 
+1127208 Sat Nov 14 16:19:14 2026 /opt/dev/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex --no-daemon --no-alt-screen --ask-for-approval 
+1128457 Sat Nov 14 16:19:55 2026 /opt/dev/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex --no-daemon --no-alt-screen --ask-for-approval 
+1128555 Sat Nov 14 16:19:56 2026 /opt/dev/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex --no-daemon --no-alt-screen --ask-for-approval 
+1130680 Sat Nov 14 16:20:47 2026 /opt/dev/node/bin/node --input-type=module -e const access = Object.assign({"commands":["node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message","node /srv/
+1130691 Sat Nov 14 16:20:47 2026 /opt/dev/node/bin/node --input-type=module -e const {runPublishedAgentChannel}=await import(process.argv[1]);process.exitCode=await runPublishedAgentChannel(JSON.parse
+1130708 Sat Nov 14 16:20:47 2026 /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts agent message --to main --text rkmcb-100-7-2-1: виправляю відсутні budgets шести knowledge-spac
+1131512 Sat Nov 14 16:21:13 2026 /opt/dev/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex --no-daemon --no-alt-screen --ask-for-approval 
+1133433 Sat Nov 14 16:22:17 2026 /opt/dev/node/bin/node --input-type=module -e const access = Object.assign({"commands":["node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message","node /srv/
+1133444 Sat Nov 14 16:22:17 2026 /opt/dev/node/bin/node --input-type=module -e const {runPublishedAgentChannel}=await import(process.argv[1]);process.exitCode=await runPublishedAgentChannel(JSON.parse
+1133457 Sat Nov 14 16:22:17 2026 /opt/dev/node/bin/node /srv/dev/work/orchestrator/raf-main-a/bin/raf.ts agent message --to main --text limit-db-rows-read-per-query:2.32.1.5: підтверджено за qa.json п
+1133865 Sat Nov 14 16:22:31 2026 /opt/dev/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex --no-daemon --no-alt-screen --ask-for-approval 
+1166094 Sat Nov 14 17:16:28 2026 /opt/dev/node/bin/node --input-type=module -e const access = Object.assign({"commands":["node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message","node /srv/
+1166105 Sat Nov 14 17:16:28 2026 /opt/dev/node/bin/node --input-type=module -e const {runPublishedAgentChannel}=await import(process.argv[1]);process.exitCode=await runPublishedAgentChannel(JSON.parse
+1166983 Sat Nov 14 17:16:45 2026 /opt/dev/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex --no-daemon --no-alt-screen --ask-for-approval 
+1169993 Sat Nov 14 17:18:24 2026 /bin/bash -c source /home/dev/.claude/shell-snapshots/snapshot-bash-1792786402872-mjy27y.sh 2>/dev/null || true && shopt -u extglob 2>/dev/null || true && { \builtin u
+1169997 Sat Nov 14 17:18:25 2026 /bin/bash -c source /home/dev/.claude/shell-snapshots/snapshot-bash-1792786402872-mjy27y.sh 2>/dev/null || true && shopt -u extglob 2>/dev/null || true && { \builtin u

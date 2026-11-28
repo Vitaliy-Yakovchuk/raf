@@ -1,0 +1,4 @@
+{
+  "profiles": {"node": {"unitFiles": ["test/bug-status-expired-own-lease.test.ts"]}},
+  "groups": {"fix-raf-bug-close-and-activation-blockers-2026-11-28/lease": {"profileId": "node", "files": ["test/bug-status-expired-own-lease.test.ts", "test/bug-status-lease-z480.test.ts", "test/bug-write.test.ts"]}}
+}

@@ -1,0 +1,88 @@
+{
+  "decision": "Рішення main: fix-raf-bug-close-and-activation-blockers-2026-11-28:1.1 (additional composer assignment; original report item set unchanged)",
+  "baseCommit": "0badf1e971bcaadfeb61e63881e30b8bc73920c9",
+  "productionChange": "createBugWriter.setStatus uses its existing claim step when the fresh bug belongs to config.actor and ownLease supplies no valid token; existing claimability rules, revision handling, refusal cleanup and token privacy stay unchanged.",
+  "fixtureContract": "test/bug-sync-fixture.ts enforces expired lease rejection for a claimed status mutation except in_progress, matching dash-main/worker/src/bugs/v2-lifecycle.ts status branch.",
+  "checks": {
+    "red": {
+      "runId": "1ac88884-dbbb-427b-94c3-2c5aecc729d4",
+      "group": "fix-raf-bug-close-and-activation-blockers-2026-11-28/lease",
+      "selection": {
+        "files": [
+          "test/bug-status-expired-own-lease.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "assertions-failed",
+      "exitCode": 1,
+      "groupState": "idle",
+      "nextAction": "implement",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [
+        {
+          "file": "test/bug-status-expired-own-lease.test.ts",
+          "name": "expired own lease is reacquired before status awaiting_verification"
+        }
+      ],
+      "unexecuted": [],
+      "unknown": [],
+      "passedCount": 2
+    },
+    "green": {
+      "runId": "36212b76-cac2-4f9c-be92-c5f3ff605432",
+      "group": "fix-raf-bug-close-and-activation-blockers-2026-11-28/lease",
+      "selection": {
+        "files": [
+          "test/bug-status-expired-own-lease.test.ts",
+          "test/bug-status-lease-z480.test.ts",
+          "test/bug-write.test.ts"
+        ],
+        "testIds": []
+      },
+      "outcome": "passed",
+      "exitCode": 0,
+      "groupState": "complete",
+      "nextAction": "complete",
+      "cleanup": {
+        "complete": true,
+        "remainingPids": []
+      },
+      "timedOut": false,
+      "knownRed": [],
+      "unexecuted": [],
+      "unknown": [],
+      "passedCount": 55
+    }
+  },
+  "typecheck": {
+    "baselineErrors": 91,
+    "currentErrors": 91,
+    "addedErrors": 0,
+    "evidence": "typecheck-comparison.json",
+    "limitation": "Typecheck is not clean. Initial tsc --noEmit without project printed usage (exit 1); explicit targeted compile exits 2 on existing errors. Full current diagnostics and comparison retained."
+  },
+  "readability": {
+    "base": "0badf1e971bcaadfeb61e63881e30b8bc73920c9",
+    "scope": [
+      "src/bug-sync.ts:createBugWriter.setStatus",
+      "test/bug-sync-fixture.ts:FakeBugServer.mcpCall",
+      "test/bug-status-expired-own-lease.test.ts"
+    ],
+    "finding": "Fresh server state determines needsClaim explicitly. Existing mutation order is read -> claim if needed -> write requested status -> store receipt. Claim token and resulting revision are passed explicitly; rejection releases only the lease taken by this call. New fixture guard rejects the exact expired-lease condition before mutation. Regression tests inspect claim/status order, revision, resulting server/local status and token privacy. No new abstraction or duplicated mutation flow added."
+  },
+  "inPlaceSharedChanges": {
+    "config": "conf/test-runs.json entries registered by the prescribed lock-owning registrar; exact additions in test-run-entries.json. Config was already clean in root Git at post-run inspection.",
+    "tasks": "openspec/changes/fix-raf-bug-close-and-activation-blockers-2026-11-28/tasks.md",
+    "commitBlocker": "Root Git index.lock is read-only; exact diff and refusal included."
+  },
+  "cancelledTask": {
+    "id": "1.2",
+    "decision": "Main cancelled the third-slot change after audit against the current A/B contract; no slot code changed."
+  },
+  "releasePending": "Old candidate proof has 10 passing gates but activation refused due to long-running reader arid-3-18d / pid 2612343 in raf-main-a. Main must rerun gates for the new commit and activate after reader completion; no final service handover confirmed.",
+  "workspaceAtRuns": "Base commit plus own test fixture/regression during RED; same plus src/bug-sync.ts needsClaim fix during GREEN. No other production changes."
+}

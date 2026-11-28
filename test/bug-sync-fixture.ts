@@ -493,6 +493,7 @@ export class FakeBugServer implements BugServerPort {
     if (typeof args.operation_id !== 'string' || !args.operation_id || typeof args.expected_revision !== 'number') throw invalidInput();
     if (args.expected_revision !== bug.revision) throw revisionConflict();
     const leaseActive = bug.claimedBy !== null && (bug.claimExpiresAt === null || Date.parse(bug.claimExpiresAt) > this.now());
+    if (tool === 'set_problem_status' && args.status !== 'in_progress' && bug.claimedBy !== null && !leaseActive) throw leaseRequired();
     if (leaseActive && bug.claimedBy === ACTOR && args.claimToken !== bug.claimToken) throw leaseRequired();
     if (leaseActive && bug.claimedBy !== ACTOR) {
       if (tool !== 'comment_problem') throw leaseRequired();

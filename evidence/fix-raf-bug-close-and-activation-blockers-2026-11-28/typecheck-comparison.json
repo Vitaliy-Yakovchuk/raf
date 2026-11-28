@@ -1,0 +1,935 @@
+{
+  "base": "0badf1e971bcaadfeb61e63881e30b8bc73920c9",
+  "arguments": [
+    "--noEmit",
+    "--module",
+    "nodenext",
+    "--target",
+    "esnext",
+    "--allowImportingTsExtensions",
+    "--skipLibCheck",
+    "--types",
+    "node",
+    "--typeRoots",
+    "/usr/share/nodejs/@types",
+    "src/bug-sync.ts",
+    "test/bug-sync-fixture.ts",
+    "test/bug-status-expired-own-lease.test.ts"
+  ],
+  "method": "TypeScript compiler host substitutes only changed existing sources with their base Git bytes; new regression test is present in both checks. Compare file/code/message multisets, ignoring shifted line numbers.",
+  "baseline": [
+    {
+      "file": "src/agent-control.ts",
+      "code": 2345,
+      "message": "Argument of type 'ProcessIdentity | undefined' is not assignable to parameter of type 'ProcessIdentity'.\n  Type 'undefined' is not assignable to type 'ProcessIdentity'."
+    },
+    {
+      "file": "src/agent-control.ts",
+      "code": 2322,
+      "message": "Type 'ProcessIdentity | undefined' is not assignable to type 'ProcessIdentity'.\n  Type 'undefined' is not assignable to type 'ProcessIdentity'."
+    },
+    {
+      "file": "src/agy-session-start.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'.\n  No index signature with a parameter of type 'string' was found on type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'."
+    },
+    {
+      "file": "src/agy-session-start.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'.\n  No index signature with a parameter of type 'string' was found on type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'."
+    },
+    {
+      "file": "src/bug-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/bug-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/bug-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/bug-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/catalog-brief-phases.ts",
+      "code": 7034,
+      "message": "Variable 'entries' implicitly has type 'any[]' in some locations where its type cannot be determined."
+    },
+    {
+      "file": "src/catalog-brief-phases.ts",
+      "code": 7005,
+      "message": "Variable 'entries' implicitly has an 'any[]' type."
+    },
+    {
+      "file": "src/cli.ts",
+      "code": 18048,
+      "message": "'result' is possibly 'undefined'."
+    },
+    {
+      "file": "src/cli.ts",
+      "code": 18048,
+      "message": "'result' is possibly 'undefined'."
+    },
+    {
+      "file": "src/cli.ts",
+      "code": 18048,
+      "message": "'result' is possibly 'undefined'."
+    },
+    {
+      "file": "src/cli.ts",
+      "code": 18048,
+      "message": "'result' is possibly 'undefined'."
+    },
+    {
+      "file": "src/codex-sandbox.ts",
+      "code": 2367,
+      "message": "This comparison appears to be unintentional because the types '\"aix\" | \"android\" | \"freebsd\" | \"haiku\" | \"linux\" | \"openbsd\" | \"sunos\" | \"win32\" | \"cygwin\" | \"netbsd\"' and '\"darwin\"' have no overlap."
+    },
+    {
+      "file": "src/database-table.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/hotfix-host.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ HOME: string; RAF_QA_HOME: string; RAF_ORCHESTRATOR_ROOT: string; }'.\n  No index signature with a parameter of type 'string' was found on type '{ HOME: string; RAF_QA_HOME: string; RAF_ORCHESTRATOR_ROOT: string; }'."
+    },
+    {
+      "file": "src/hotfix-host.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ GIT_OPTIONAL_LOCKS: string; }'.\n  No index signature with a parameter of type 'string' was found on type '{ GIT_OPTIONAL_LOCKS: string; }'."
+    },
+    {
+      "file": "src/hotfix-host.ts",
+      "code": 18046,
+      "message": "'error' is of type 'unknown'."
+    },
+    {
+      "file": "src/hotfix-host.ts",
+      "code": 18046,
+      "message": "'error' is of type 'unknown'."
+    },
+    {
+      "file": "src/hotfix-state-transfer.ts",
+      "code": 2322,
+      "message": "Type '(command: string, _args: readonly string[] | undefined, settings: SpawnOptionsWithStdioTuple<StdioPipe, StdioPipe, StdioPipe> | ... 9 more ... | undefined) => ChildProcess' is not assignable to type '{ (command: string, options?: SpawnOptionsWithoutStdio | undefined): ChildProcessWithoutNullStreams; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWit...'.\n  Target signature provides too few arguments. Expected 3 or more, but got 2."
+    },
+    {
+      "file": "src/hotfix-state-transfer.ts",
+      "code": 2322,
+      "message": "Type 'ProcessEnv' is not assignable to type 'Readonly<Record<string, string>>'.\n  'string' index signatures are incompatible.\n    Type 'string | undefined' is not assignable to type 'string'.\n      Type 'undefined' is not assignable to type 'string'."
+    },
+    {
+      "file": "src/hotfix-worktree.ts",
+      "code": 7006,
+      "message": "Parameter 'path' implicitly has an 'any' type."
+    },
+    {
+      "file": "src/main-layout.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ GIT_OPTIONAL_LOCKS: string; }'.\n  No index signature with a parameter of type 'string' was found on type '{ GIT_OPTIONAL_LOCKS: string; }'."
+    },
+    {
+      "file": "src/main-layout.ts",
+      "code": 2339,
+      "message": "Property 'GIT_INDEX_FILE' does not exist on type '{ GIT_OPTIONAL_LOCKS: string; }'."
+    },
+    {
+      "file": "src/main-switch-agent-launcher.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ HOME: string; RAF_ORCHESTRATOR_ROOT: string; }'.\n  No index signature with a parameter of type 'string' was found on type '{ HOME: string; RAF_ORCHESTRATOR_ROOT: string; }'."
+    },
+    {
+      "file": "src/main-symlink-storage.ts",
+      "code": 2322,
+      "message": "Type 'MainSlot | undefined' is not assignable to type 'MainSlot'.\n  Type 'undefined' is not assignable to type 'MainSlot'."
+    },
+    {
+      "file": "src/main-symlink-storage.ts",
+      "code": 2538,
+      "message": "Type 'undefined' cannot be used as an index type."
+    },
+    {
+      "file": "src/main-symlink-storage.ts",
+      "code": 2345,
+      "message": "Argument of type 'MainSlot | undefined' is not assignable to parameter of type 'MainSlot'.\n  Type 'undefined' is not assignable to type 'MainSlot'."
+    },
+    {
+      "file": "src/main-symlink-storage.ts",
+      "code": 18048,
+      "message": "'candidate.snapshot' is possibly 'undefined'."
+    },
+    {
+      "file": "src/main-symlink-storage.ts",
+      "code": 18048,
+      "message": "'candidate.snapshot' is possibly 'undefined'."
+    },
+    {
+      "file": "src/main-symlink-storage.ts",
+      "code": 2538,
+      "message": "Type 'undefined' cannot be used as an index type."
+    },
+    {
+      "file": "src/main-symlink-storage.ts",
+      "code": 2322,
+      "message": "Type 'VerifiedHotfix | undefined' is not assignable to type 'VerifiedHotfix'.\n  Type 'undefined' is not assignable to type 'VerifiedHotfix'."
+    },
+    {
+      "file": "src/message-delivery.ts",
+      "code": 2339,
+      "message": "Property 'release' does not exist on type 'never'."
+    },
+    {
+      "file": "src/resource-wait-protocol.ts",
+      "code": 7023,
+      "message": "'snapshot' implicitly has return type 'any' because it does not have a return type annotation and is referenced directly or indirectly in one of its return expressions."
+    },
+    {
+      "file": "src/resource-wait-protocol.ts",
+      "code": 2339,
+      "message": "Property 'permit' does not exist on type '(ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: \"permit\"; permit: ResourceWaitPermit; }) | (ResourceWaitTicket & { ...; } & { ...; })'.\n  Property 'permit' does not exist on type 'ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: \"waiting\"; admission: AdmissionSnapshot; }'."
+    },
+    {
+      "file": "src/resource-wait-protocol.ts",
+      "code": 2339,
+      "message": "Property 'permit' does not exist on type '(ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: \"permit\"; permit: ResourceWaitPermit; }) | (ResourceWaitTicket & { ...; } & { ...; })'.\n  Property 'permit' does not exist on type 'ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: \"waiting\"; admission: AdmissionSnapshot; }'."
+    },
+    {
+      "file": "src/resource-wait-protocol.ts",
+      "code": 2339,
+      "message": "Property 'permit' does not exist on type '(ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: \"permit\"; permit: ResourceWaitPermit; }) | (ResourceWaitTicket & { ...; } & { ...; })'.\n  Property 'permit' does not exist on type 'ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: \"waiting\"; admission: AdmissionSnapshot; }'."
+    },
+    {
+      "file": "src/sandbox-test-run.ts",
+      "code": 2322,
+      "message": "Type '{ only?: any[] | undefined; project: string; phase?: string; group: string; files?: string[]; qualityRequest?: string; }' is not assignable to type 'TestRunRequest'.\n  Types of property 'phase' are incompatible.\n    Type 'string | undefined' is not assignable to type 'string'.\n      Type 'undefined' is not assignable to type 'string'."
+    },
+    {
+      "file": "src/service-entry.ts",
+      "code": 2352,
+      "message": "Conversion of type '(command: string, args: readonly string[] | undefined, settings: SpawnOptionsWithStdioTuple<StdioPipe, StdioPipe, StdioPipe> | ... 9 more ... | undefined) => never' to type '{ (command: string, options?: SpawnOptionsWithoutStdio | undefined): ChildProcessWithoutNullStreams; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWit...' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.\n  Target signature provides too few arguments. Expected 3 or more, but got 2."
+    },
+    {
+      "file": "src/service-entry.ts",
+      "code": 2769,
+      "message": "No overload matches this call.\n  The last overload gave the following error.\n    Argument of type 'readonly string[] | undefined' is not assignable to parameter of type 'readonly string[]'.\n      Type 'undefined' is not assignable to type 'readonly string[]'."
+    },
+    {
+      "file": "src/state-schema.ts",
+      "code": 18048,
+      "message": "'deadline' is possibly 'undefined'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ busyTimeoutMs: number; timeoutMs: number; retryDelayMs: number; }'.\n  No index signature with a parameter of type 'string' was found on type '{ busyTimeoutMs: number; timeoutMs: number; retryDelayMs: number; }'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ busyTimeoutMs: number; timeoutMs: number; retryDelayMs: number; }'.\n  No index signature with a parameter of type 'string' was found on type '{ busyTimeoutMs: number; timeoutMs: number; retryDelayMs: number; }'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 18048,
+      "message": "'wait' is possibly 'undefined'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 18048,
+      "message": "'wait' is possibly 'undefined'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 18048,
+      "message": "'wait' is possibly 'undefined'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 2345,
+      "message": "Argument of type '\"read\"' is not assignable to parameter of type 'boolean | undefined'."
+    },
+    {
+      "file": "src/task-reservations.ts",
+      "code": 2345,
+      "message": "Argument of type 'ReservationProcessIdentity | undefined' is not assignable to parameter of type 'ProcessIdentity'.\n  Type 'undefined' is not assignable to type 'ProcessIdentity'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 7006,
+      "message": "Parameter 'source' implicitly has an 'any' type."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18047,
+      "message": "'baseline' is possibly 'null'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18047,
+      "message": "'baseline' is possibly 'null'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18047,
+      "message": "'baseline' is possibly 'null'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18047,
+      "message": "'baseline' is possibly 'null'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18047,
+      "message": "'baseline' is possibly 'null'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18048,
+      "message": "'copied' is possibly 'undefined'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18048,
+      "message": "'copied' is possibly 'undefined'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18048,
+      "message": "'copied' is possibly 'undefined'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18048,
+      "message": "'copied' is possibly 'undefined'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 2345,
+      "message": "Argument of type '(QualityInput | { path: string; role: \"source\" | \"test\" | \"control\" | \"config\" | \"dependency\"; mode: number | undefined; realpath: string; bytes: Buffer<ArrayBuffer>; sha256: string; } | undefined)[]' is not assignable to parameter of type 'QualityInput[]'.\n  Type 'QualityInput | { path: string; role: \"source\" | \"test\" | \"control\" | \"config\" | \"dependency\"; mode: number | undefined; realpath: string; bytes: Buffer<ArrayBuffer>; sha256: string; } | undefined' is not assignable to type 'QualityInput'.\n    Type 'undefined' is not assignable to type 'QualityInput'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 2322,
+      "message": "Type '(QualityInput | { path: string; role: \"source\" | \"test\" | \"control\" | \"config\" | \"dependency\"; mode: number | undefined; realpath: string; bytes: Buffer<ArrayBuffer>; sha256: string; } | undefined)[]' is not assignable to type 'QualityInput[]'.\n  Type 'QualityInput | { path: string; role: \"source\" | \"test\" | \"control\" | \"config\" | \"dependency\"; mode: number | undefined; realpath: string; bytes: Buffer<ArrayBuffer>; sha256: string; } | undefined' is not assignable to type 'QualityInput'.\n    Type 'undefined' is not assignable to type 'QualityInput'."
+    },
+    {
+      "file": "src/test-run-reservations.ts",
+      "code": 2322,
+      "message": "Type 'null' is not assignable to type 'string | undefined'."
+    },
+    {
+      "file": "src/test-runs.ts",
+      "code": 2769,
+      "message": "No overload matches this call.\n  Overload 1 of 2, '(o: { [s: string]: unknown; } | ArrayLike<unknown>): [string, unknown][]', gave the following error.\n    Argument of type 'unknown' is not assignable to parameter of type '{ [s: string]: unknown; } | ArrayLike<unknown>'.\n  Overload 2 of 2, '(o: {}): [string, any][]', gave the following error.\n    Argument of type 'unknown' is not assignable to parameter of type '{}'."
+    },
+    {
+      "file": "src/test-runs.ts",
+      "code": 2769,
+      "message": "No overload matches this call.\n  Overload 1 of 2, '(o: {}): string[]', gave the following error.\n    Argument of type 'unknown' is not assignable to parameter of type '{}'.\n  Overload 2 of 2, '(o: object): string[]', gave the following error.\n    Argument of type 'unknown' is not assignable to parameter of type 'object'."
+    },
+    {
+      "file": "src/test-runs.ts",
+      "code": 18046,
+      "message": "'validated.phases' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-runs.ts",
+      "code": 18046,
+      "message": "'validated.hints' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-runs.ts",
+      "code": 2339,
+      "message": "Property 'test' does not exist on type '{ kind: \"diagnostic\"; diagnostics: InlineDiagnostic[]; diagnosticSummary?: DiagnosticSummary | undefined; evidence: string[]; } | { kind: \"passed\" | \"setup-failed\" | \"assertion-failed\"; test: TestId; diagnostic?: string | undefined; inlineDiagnostic?: InlineDiagnostic | undefined; }'.\n  Property 'test' does not exist on type '{ kind: \"diagnostic\"; diagnostics: InlineDiagnostic[]; diagnosticSummary?: DiagnosticSummary | undefined; evidence: string[]; }'."
+    },
+    {
+      "file": "test/bug-sync-fixture.ts",
+      "code": 2305,
+      "message": "Module '\"../src/bug-store.ts\"' has no exported member 'BugStoreOptions'."
+    },
+    {
+      "file": "test/bug-sync-fixture.ts",
+      "code": 2554,
+      "message": "Expected 1 arguments, but got 2."
+    }
+  ],
+  "current": [
+    {
+      "file": "src/agent-control.ts",
+      "code": 2345,
+      "message": "Argument of type 'ProcessIdentity | undefined' is not assignable to parameter of type 'ProcessIdentity'.\n  Type 'undefined' is not assignable to type 'ProcessIdentity'."
+    },
+    {
+      "file": "src/agent-control.ts",
+      "code": 2322,
+      "message": "Type 'ProcessIdentity | undefined' is not assignable to type 'ProcessIdentity'.\n  Type 'undefined' is not assignable to type 'ProcessIdentity'."
+    },
+    {
+      "file": "src/agy-session-start.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'.\n  No index signature with a parameter of type 'string' was found on type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'."
+    },
+    {
+      "file": "src/agy-session-start.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'.\n  No index signature with a parameter of type 'string' was found on type '{ startupMs: number; transitionMs: number; overallMs: number; pollMs: number; }'."
+    },
+    {
+      "file": "src/bug-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/bug-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/bug-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/bug-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/catalog-brief-phases.ts",
+      "code": 7034,
+      "message": "Variable 'entries' implicitly has type 'any[]' in some locations where its type cannot be determined."
+    },
+    {
+      "file": "src/catalog-brief-phases.ts",
+      "code": 7005,
+      "message": "Variable 'entries' implicitly has an 'any[]' type."
+    },
+    {
+      "file": "src/cli.ts",
+      "code": 18048,
+      "message": "'result' is possibly 'undefined'."
+    },
+    {
+      "file": "src/cli.ts",
+      "code": 18048,
+      "message": "'result' is possibly 'undefined'."
+    },
+    {
+      "file": "src/cli.ts",
+      "code": 18048,
+      "message": "'result' is possibly 'undefined'."
+    },
+    {
+      "file": "src/cli.ts",
+      "code": 18048,
+      "message": "'result' is possibly 'undefined'."
+    },
+    {
+      "file": "src/codex-sandbox.ts",
+      "code": 2367,
+      "message": "This comparison appears to be unintentional because the types '\"aix\" | \"android\" | \"freebsd\" | \"haiku\" | \"linux\" | \"openbsd\" | \"sunos\" | \"win32\" | \"cygwin\" | \"netbsd\"' and '\"darwin\"' have no overlap."
+    },
+    {
+      "file": "src/database-table.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/hotfix-host.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ HOME: string; RAF_QA_HOME: string; RAF_ORCHESTRATOR_ROOT: string; }'.\n  No index signature with a parameter of type 'string' was found on type '{ HOME: string; RAF_QA_HOME: string; RAF_ORCHESTRATOR_ROOT: string; }'."
+    },
+    {
+      "file": "src/hotfix-host.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ GIT_OPTIONAL_LOCKS: string; }'.\n  No index signature with a parameter of type 'string' was found on type '{ GIT_OPTIONAL_LOCKS: string; }'."
+    },
+    {
+      "file": "src/hotfix-host.ts",
+      "code": 18046,
+      "message": "'error' is of type 'unknown'."
+    },
+    {
+      "file": "src/hotfix-host.ts",
+      "code": 18046,
+      "message": "'error' is of type 'unknown'."
+    },
+    {
+      "file": "src/hotfix-state-transfer.ts",
+      "code": 2322,
+      "message": "Type '(command: string, _args: readonly string[] | undefined, settings: SpawnOptionsWithStdioTuple<StdioPipe, StdioPipe, StdioPipe> | ... 9 more ... | undefined) => ChildProcess' is not assignable to type '{ (command: string, options?: SpawnOptionsWithoutStdio | undefined): ChildProcessWithoutNullStreams; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWit...'.\n  Target signature provides too few arguments. Expected 3 or more, but got 2."
+    },
+    {
+      "file": "src/hotfix-state-transfer.ts",
+      "code": 2322,
+      "message": "Type 'ProcessEnv' is not assignable to type 'Readonly<Record<string, string>>'.\n  'string' index signatures are incompatible.\n    Type 'string | undefined' is not assignable to type 'string'.\n      Type 'undefined' is not assignable to type 'string'."
+    },
+    {
+      "file": "src/hotfix-worktree.ts",
+      "code": 7006,
+      "message": "Parameter 'path' implicitly has an 'any' type."
+    },
+    {
+      "file": "src/main-layout.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ GIT_OPTIONAL_LOCKS: string; }'.\n  No index signature with a parameter of type 'string' was found on type '{ GIT_OPTIONAL_LOCKS: string; }'."
+    },
+    {
+      "file": "src/main-layout.ts",
+      "code": 2339,
+      "message": "Property 'GIT_INDEX_FILE' does not exist on type '{ GIT_OPTIONAL_LOCKS: string; }'."
+    },
+    {
+      "file": "src/main-switch-agent-launcher.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ HOME: string; RAF_ORCHESTRATOR_ROOT: string; }'.\n  No index signature with a parameter of type 'string' was found on type '{ HOME: string; RAF_ORCHESTRATOR_ROOT: string; }'."
+    },
+    {
+      "file": "src/main-symlink-storage.ts",
+      "code": 2322,
+      "message": "Type 'MainSlot | undefined' is not assignable to type 'MainSlot'.\n  Type 'undefined' is not assignable to type 'MainSlot'."
+    },
+    {
+      "file": "src/main-symlink-storage.ts",
+      "code": 2538,
+      "message": "Type 'undefined' cannot be used as an index type."
+    },
+    {
+      "file": "src/main-symlink-storage.ts",
+      "code": 2345,
+      "message": "Argument of type 'MainSlot | undefined' is not assignable to parameter of type 'MainSlot'.\n  Type 'undefined' is not assignable to type 'MainSlot'."
+    },
+    {
+      "file": "src/main-symlink-storage.ts",
+      "code": 18048,
+      "message": "'candidate.snapshot' is possibly 'undefined'."
+    },
+    {
+      "file": "src/main-symlink-storage.ts",
+      "code": 18048,
+      "message": "'candidate.snapshot' is possibly 'undefined'."
+    },
+    {
+      "file": "src/main-symlink-storage.ts",
+      "code": 2538,
+      "message": "Type 'undefined' cannot be used as an index type."
+    },
+    {
+      "file": "src/main-symlink-storage.ts",
+      "code": 2322,
+      "message": "Type 'VerifiedHotfix | undefined' is not assignable to type 'VerifiedHotfix'.\n  Type 'undefined' is not assignable to type 'VerifiedHotfix'."
+    },
+    {
+      "file": "src/message-delivery.ts",
+      "code": 2339,
+      "message": "Property 'release' does not exist on type 'never'."
+    },
+    {
+      "file": "src/resource-wait-protocol.ts",
+      "code": 7023,
+      "message": "'snapshot' implicitly has return type 'any' because it does not have a return type annotation and is referenced directly or indirectly in one of its return expressions."
+    },
+    {
+      "file": "src/resource-wait-protocol.ts",
+      "code": 2339,
+      "message": "Property 'permit' does not exist on type '(ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: \"permit\"; permit: ResourceWaitPermit; }) | (ResourceWaitTicket & { ...; } & { ...; })'.\n  Property 'permit' does not exist on type 'ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: \"waiting\"; admission: AdmissionSnapshot; }'."
+    },
+    {
+      "file": "src/resource-wait-protocol.ts",
+      "code": 2339,
+      "message": "Property 'permit' does not exist on type '(ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: \"permit\"; permit: ResourceWaitPermit; }) | (ResourceWaitTicket & { ...; } & { ...; })'.\n  Property 'permit' does not exist on type 'ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: \"waiting\"; admission: AdmissionSnapshot; }'."
+    },
+    {
+      "file": "src/resource-wait-protocol.ts",
+      "code": 2339,
+      "message": "Property 'permit' does not exist on type '(ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: \"permit\"; permit: ResourceWaitPermit; }) | (ResourceWaitTicket & { ...; } & { ...; })'.\n  Property 'permit' does not exist on type 'ResourceWaitTicket & { offerId: string; deadline: number; } & { kind: \"waiting\"; admission: AdmissionSnapshot; }'."
+    },
+    {
+      "file": "src/sandbox-test-run.ts",
+      "code": 2322,
+      "message": "Type '{ only?: any[] | undefined; project: string; phase?: string; group: string; files?: string[]; qualityRequest?: string; }' is not assignable to type 'TestRunRequest'.\n  Types of property 'phase' are incompatible.\n    Type 'string | undefined' is not assignable to type 'string'.\n      Type 'undefined' is not assignable to type 'string'."
+    },
+    {
+      "file": "src/service-entry.ts",
+      "code": 2352,
+      "message": "Conversion of type '(command: string, args: readonly string[] | undefined, settings: SpawnOptionsWithStdioTuple<StdioPipe, StdioPipe, StdioPipe> | ... 9 more ... | undefined) => never' to type '{ (command: string, options?: SpawnOptionsWithoutStdio | undefined): ChildProcessWithoutNullStreams; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWit...' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.\n  Target signature provides too few arguments. Expected 3 or more, but got 2."
+    },
+    {
+      "file": "src/service-entry.ts",
+      "code": 2769,
+      "message": "No overload matches this call.\n  The last overload gave the following error.\n    Argument of type 'readonly string[] | undefined' is not assignable to parameter of type 'readonly string[]'.\n      Type 'undefined' is not assignable to type 'readonly string[]'."
+    },
+    {
+      "file": "src/state-schema.ts",
+      "code": 18048,
+      "message": "'deadline' is possibly 'undefined'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ busyTimeoutMs: number; timeoutMs: number; retryDelayMs: number; }'.\n  No index signature with a parameter of type 'string' was found on type '{ busyTimeoutMs: number; timeoutMs: number; retryDelayMs: number; }'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 7053,
+      "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ busyTimeoutMs: number; timeoutMs: number; retryDelayMs: number; }'.\n  No index signature with a parameter of type 'string' was found on type '{ busyTimeoutMs: number; timeoutMs: number; retryDelayMs: number; }'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 18048,
+      "message": "'wait' is possibly 'undefined'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 18048,
+      "message": "'wait' is possibly 'undefined'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 18048,
+      "message": "'wait' is possibly 'undefined'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 2339,
+      "message": "Property 'close' does not exist on type 'StatementSync'."
+    },
+    {
+      "file": "src/state-store.ts",
+      "code": 2345,
+      "message": "Argument of type '\"read\"' is not assignable to parameter of type 'boolean | undefined'."
+    },
+    {
+      "file": "src/task-reservations.ts",
+      "code": 2345,
+      "message": "Argument of type 'ReservationProcessIdentity | undefined' is not assignable to parameter of type 'ProcessIdentity'.\n  Type 'undefined' is not assignable to type 'ProcessIdentity'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 7006,
+      "message": "Parameter 'source' implicitly has an 'any' type."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18046,
+      "message": "'evidence' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18047,
+      "message": "'baseline' is possibly 'null'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18047,
+      "message": "'baseline' is possibly 'null'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18047,
+      "message": "'baseline' is possibly 'null'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18047,
+      "message": "'baseline' is possibly 'null'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18047,
+      "message": "'baseline' is possibly 'null'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18048,
+      "message": "'copied' is possibly 'undefined'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18048,
+      "message": "'copied' is possibly 'undefined'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18048,
+      "message": "'copied' is possibly 'undefined'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 18048,
+      "message": "'copied' is possibly 'undefined'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 2345,
+      "message": "Argument of type '(QualityInput | { path: string; role: \"source\" | \"test\" | \"control\" | \"config\" | \"dependency\"; mode: number | undefined; realpath: string; bytes: Buffer<ArrayBuffer>; sha256: string; } | undefined)[]' is not assignable to parameter of type 'QualityInput[]'.\n  Type 'QualityInput | { path: string; role: \"source\" | \"test\" | \"control\" | \"config\" | \"dependency\"; mode: number | undefined; realpath: string; bytes: Buffer<ArrayBuffer>; sha256: string; } | undefined' is not assignable to type 'QualityInput'.\n    Type 'undefined' is not assignable to type 'QualityInput'."
+    },
+    {
+      "file": "src/test-run-quality.ts",
+      "code": 2322,
+      "message": "Type '(QualityInput | { path: string; role: \"source\" | \"test\" | \"control\" | \"config\" | \"dependency\"; mode: number | undefined; realpath: string; bytes: Buffer<ArrayBuffer>; sha256: string; } | undefined)[]' is not assignable to type 'QualityInput[]'.\n  Type 'QualityInput | { path: string; role: \"source\" | \"test\" | \"control\" | \"config\" | \"dependency\"; mode: number | undefined; realpath: string; bytes: Buffer<ArrayBuffer>; sha256: string; } | undefined' is not assignable to type 'QualityInput'.\n    Type 'undefined' is not assignable to type 'QualityInput'."
+    },
+    {
+      "file": "src/test-run-reservations.ts",
+      "code": 2322,
+      "message": "Type 'null' is not assignable to type 'string | undefined'."
+    },
+    {
+      "file": "src/test-runs.ts",
+      "code": 2769,
+      "message": "No overload matches this call.\n  Overload 1 of 2, '(o: { [s: string]: unknown; } | ArrayLike<unknown>): [string, unknown][]', gave the following error.\n    Argument of type 'unknown' is not assignable to parameter of type '{ [s: string]: unknown; } | ArrayLike<unknown>'.\n  Overload 2 of 2, '(o: {}): [string, any][]', gave the following error.\n    Argument of type 'unknown' is not assignable to parameter of type '{}'."
+    },
+    {
+      "file": "src/test-runs.ts",
+      "code": 2769,
+      "message": "No overload matches this call.\n  Overload 1 of 2, '(o: {}): string[]', gave the following error.\n    Argument of type 'unknown' is not assignable to parameter of type '{}'.\n  Overload 2 of 2, '(o: object): string[]', gave the following error.\n    Argument of type 'unknown' is not assignable to parameter of type 'object'."
+    },
+    {
+      "file": "src/test-runs.ts",
+      "code": 18046,
+      "message": "'validated.phases' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-runs.ts",
+      "code": 18046,
+      "message": "'validated.hints' is of type 'unknown'."
+    },
+    {
+      "file": "src/test-runs.ts",
+      "code": 2339,
+      "message": "Property 'test' does not exist on type '{ kind: \"diagnostic\"; diagnostics: InlineDiagnostic[]; diagnosticSummary?: DiagnosticSummary | undefined; evidence: string[]; } | { kind: \"passed\" | \"setup-failed\" | \"assertion-failed\"; test: TestId; diagnostic?: string | undefined; inlineDiagnostic?: InlineDiagnostic | undefined; }'.\n  Property 'test' does not exist on type '{ kind: \"diagnostic\"; diagnostics: InlineDiagnostic[]; diagnosticSummary?: DiagnosticSummary | undefined; evidence: string[]; }'."
+    },
+    {
+      "file": "test/bug-sync-fixture.ts",
+      "code": 2305,
+      "message": "Module '\"../src/bug-store.ts\"' has no exported member 'BugStoreOptions'."
+    },
+    {
+      "file": "test/bug-sync-fixture.ts",
+      "code": 2554,
+      "message": "Expected 1 arguments, but got 2."
+    }
+  ],
+  "added": []
+}

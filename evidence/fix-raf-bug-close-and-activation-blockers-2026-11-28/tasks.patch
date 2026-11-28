@@ -1,0 +1,16 @@
+diff --git a/openspec/changes/fix-raf-bug-close-and-activation-blockers-2026-11-28/tasks.md b/openspec/changes/fix-raf-bug-close-and-activation-blockers-2026-11-28/tasks.md
+index ce9e24f3e5..ba02e467c4 100644
+--- a/openspec/changes/fix-raf-bug-close-and-activation-blockers-2026-11-28/tasks.md
++++ b/openspec/changes/fix-raf-bug-close-and-activation-blockers-2026-11-28/tasks.md
+@@ -1,5 +1,11 @@
+ ## 1. Виправлення
+ 
++### Перевірка 1.1
++
++Стабільна група: `fix-raf-bug-close-and-activation-blockers-2026-11-28/lease`.
++Первинний RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-bug-close-and-activation-blockers-2026-11-28/lease --files test/bug-status-expired-own-lease.test.ts`.
++GREEN і суміжні перевірки: та сама команда з `--phase hotfix` без `--files` (вся налаштована група).
++
+ - [ ] 1.1 [hotfix] raf: `bug status set` для жука, оренду якого тримає власний actor raf (raf:bugs), має отримувати чи оновлювати оренду перед записом. Зараз — lease-required 409 за простроченої оренди 2026-11-26T15:21Z. RED→GREEN на fixture Dash. Після активації main закриває 7 жуків etchly з архівними змінями.
+ - [x] 1.2 [hotfix] (скасовано) raf: активація hotfix при зайнятому неактивному слоті (readers з довготривалим агентом) не має чекати без кінця. Слот читача лишається незмінним, а нова версія активується в окремий слот за чинною схемою слотів. Прийнятний варіант — третій слот, напр. raf-main-c. RED→GREEN з fixture читача, який триває під час активації. Після цього main активує release-raf-develop-merge-to-main-2026-11-28.
+   - Рішення main 2026-11-28: 1.2 скасовано, бо так працює чинний workspace-routing A/B. Main повторить активацію, щойно читач arid-3-18d завершиться.

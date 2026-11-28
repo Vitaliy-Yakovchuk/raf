@@ -33,8 +33,9 @@ export function scheduleWorkerHealthSummary(store: StateStore, root: string, set
   const schedule = async () => {
     await runtimeHealthSummary(store, root).settle();
     const view = await runtimeHealthSummary(store, root).read();
-    if (stopped || !view.summary.dueAt) return;
-    let delay = Date.parse(view.summary.dueAt) - Date.now();
+    if (stopped || view.error) return;
+    if (!view.summary.dueAt && !view.unavailableReason) return;
+    let delay = view.summary.dueAt ? Date.parse(view.summary.dueAt) - Date.now() : 0;
     if (delay <= 0) {
       const configuration = JSON.parse(readFileSync(join(root, 'conf/raf.json'), 'utf8'));
       delay = configuration.health.summaryIntervalMs;

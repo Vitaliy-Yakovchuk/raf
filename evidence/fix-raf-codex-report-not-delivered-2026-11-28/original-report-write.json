@@ -1,0 +1,14 @@
+{
+  "source": "/home/dev/.codex/sessions/2026/11/27/rollout-2026-11-27T11-19-49-01a21cbb-a599-7091-81f3-36edf50c6721.jsonl",
+  "sha256": "9842ae9e4715eafb8208bb97eba0929974b3a7c9eebde62e07fac9b55a5a6643",
+  "records": [
+    {
+      "sourceLine": 571,
+      "timestamp": "2026-11-27T12:00:08.290Z",
+      "writeCommandSuffix": "path=Path('/home/dev/.raf/tmp/0831ea91-946e-4751-8687-ef6a52407f3d/foico27e-2.1.json')\ntmp=path.with_suffix('.json.tmp')\nwith tmp.open('w') as f:\n json.dump(report,f,ensure_ascii=False,indent=2); f.write('\\n'); f.flush(); os.fsync(f.fileno())\nos.replace(tmp,path)\nprint(json.dumps({'reportPath':str(path),'status':report['status'],'commits':len(report['commits']),'items':['2.1']}))\nPY",
+      "exitCode": 0,
+      "output": "{\"reportPath\": \"/home/dev/.raf/tmp/0831ea91-946e-4751-8687-ef6a52407f3d/foico27e-2.1.json\", \"status\": \"succeeded\", \"commits\": 2, \"items\": [\"2.1\"]}\n"
+    }
+  ],
+  "limitation": "Rollout proves successful sandbox-side os.replace. It does not independently establish host visibility or the later deletion mechanism."
+}

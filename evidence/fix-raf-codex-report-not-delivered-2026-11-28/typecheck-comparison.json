@@ -1,0 +1,18 @@
+{
+  "baselineExitCode": 2,
+  "candidateExitCode": 2,
+  "baselineErrors": 120,
+  "candidateErrors": 120,
+  "added": [
+    "src/hotfix-state-transfer.ts: error TS2322: Type '(command: string, _args: readonly string[] | undefined, settings: SpawnOptions | SpawnOptionsWithoutStdio | SpawnOptionsWithStdioTuple<StdioPipe, StdioPipe, StdioPipe> | ... 7 more ... | undefined) => ChildProcess' is not assignable to type '{ (command: string, options?: SpawnOptionsWithoutStdio | undefined): ChildProcessWithoutNullStreams; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWit...'.",
+    "src/service-entry.ts: error TS2352: Conversion of type '(command: string, args: readonly string[] | undefined, settings: SpawnOptions | SpawnOptionsWithoutStdio | SpawnOptionsWithStdioTuple<StdioPipe, StdioPipe, StdioPipe> | ... 7 more ... | undefined) => never' to type '{ (command: string, options?: SpawnOptionsWithoutStdio | undefined): ChildProcessWithoutNullStreams; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWit...' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.",
+    "src/test-runs.ts: error TS2339: Property 'test' does not exist on type '{ kind: \"diagnostic\"; diagnostics: InlineDiagnostic[]; diagnosticSummary?: DiagnosticSummary | undefined; evidence: string[]; } | { kind: \"passed\" | \"assertion-failed\" | \"setup-failed\"; test: TestId; diagnostic?: string | undefined; inlineDiagnostic?: InlineDiagnostic | undefined; }'."
+  ],
+  "removed": [
+    "src/hotfix-state-transfer.ts: error TS2322: Type '(command: string, _args: readonly string[] | undefined, settings: SpawnOptionsWithStdioTuple<StdioPipe, StdioPipe, StdioPipe> | ... 9 more ... | undefined) => ChildProcess' is not assignable to type '{ (command: string, options?: SpawnOptionsWithoutStdio | undefined): ChildProcessWithoutNullStreams; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWit...'.",
+    "src/service-entry.ts: error TS2352: Conversion of type '(command: string, args: readonly string[] | undefined, settings: SpawnOptionsWithStdioTuple<StdioPipe, StdioPipe, StdioPipe> | ... 9 more ... | undefined) => never' to type '{ (command: string, options?: SpawnOptionsWithoutStdio | undefined): ChildProcessWithoutNullStreams; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWithStdioTuple<...>): ChildProcessByStdio<...>; (command: string, options: SpawnOptionsWit...' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.",
+    "src/test-runs.ts: error TS2339: Property 'test' does not exist on type '{ kind: \"diagnostic\"; diagnostics: InlineDiagnostic[]; diagnosticSummary?: DiagnosticSummary | undefined; evidence: string[]; } | { kind: \"passed\" | \"setup-failed\" | \"assertion-failed\"; test: TestId; diagnostic?: string | undefined; inlineDiagnostic?: InlineDiagnostic | undefined; }'."
+  ],
+  "fileAndCodeCountsEqual": true,
+  "textDifferences": "Three messages render equivalent union members in a different order; all file/error-code multiplicities are unchanged."
+}

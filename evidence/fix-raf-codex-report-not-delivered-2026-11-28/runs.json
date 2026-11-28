@@ -1,0 +1,329 @@
+[
+  {
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-codex-report-not-delivered-2026-11-28/report-delivery --files test/codex-report-delivery.test.ts",
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "streams": "Tool merges stdout/stderr; cli-output.log preserves all received bytes. It cannot restore tool-truncated bytes.",
+    "toolOutputTruncated": true,
+    "resultFile": "confirmed-red-TestRunResult.json",
+    "resultSha256": "c33d88e2e28d794a3af8fd532cbecf8f3857edf01d2e93cc2e198f6864532bb0",
+    "runId": "4702e214-77a8-4993-8729-ac856cf1fe26",
+    "outcome": "assertions-failed",
+    "selection": {
+      "files": [
+        "test/codex-report-delivery.test.ts"
+      ],
+      "testIds": []
+    },
+    "group": "fix-raf-codex-report-not-delivered-2026-11-28/report-delivery",
+    "groupState": "idle",
+    "nextAction": "implement",
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "timeoutPolicy": {
+      "source": "conf/flow.json#/unitTests/timeoutMs",
+      "timeoutMs": 1200000
+    },
+    "knownRed": [
+      {
+        "file": "test/codex-report-delivery.test.ts",
+        "name": "ps diagnoses an exited watcher and a new command accepts a later atomic 0600 report"
+      },
+      {
+        "file": "test/codex-report-delivery.test.ts",
+        "name": "close exposes the exited watcher when a live runner has no report"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "passedCount": 1
+  },
+  {
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-codex-report-not-delivered-2026-11-28/report-delivery --files test/codex-report-delivery.test.ts",
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "streams": "Tool merges stdout/stderr; cli-output.log preserves all received bytes. It cannot restore tool-truncated bytes.",
+    "toolOutputTruncated": true,
+    "resultFile": "diagnostic-red-TestRunResult.json",
+    "resultSha256": "05635f39f2f0c8eee389a1a3f6fbf86d65ccfd3bc7eb78a77facfa4b7a0a9a1f",
+    "runId": "80f9a87f-b67d-4de9-b20d-84fa88a04e64",
+    "outcome": "assertions-failed",
+    "selection": {
+      "files": [
+        "test/codex-report-delivery.test.ts"
+      ],
+      "testIds": []
+    },
+    "group": "fix-raf-codex-report-not-delivered-2026-11-28/report-delivery",
+    "groupState": "idle",
+    "nextAction": "implement",
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "timeoutPolicy": {
+      "source": "conf/flow.json#/unitTests/timeoutMs",
+      "timeoutMs": 1200000
+    },
+    "knownRed": [
+      {
+        "file": "test/codex-report-delivery.test.ts",
+        "name": "ps diagnoses an exited watcher and a new command accepts a later atomic 0600 report"
+      },
+      {
+        "file": "test/codex-report-delivery.test.ts",
+        "name": "close exposes the exited watcher when a live runner has no report"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "passedCount": 1
+  },
+  {
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase implement --group fix-raf-codex-report-not-delivered-2026-11-28/report-delivery --files test/codex-report-delivery.test.ts test/agent-control.test.ts",
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "streams": "Tool merges stdout/stderr; cli-output.log preserves all received bytes. It cannot restore tool-truncated bytes.",
+    "toolOutputTruncated": true,
+    "resultFile": "green-TestRunResult.json",
+    "resultSha256": "af7808fc1f4e7fb9ddb7eb9fa5d65e90f368f53f56d07823b61cf249c09c501d",
+    "runId": "cc590496-3efa-4538-9905-495ea12c9e49",
+    "outcome": "assertions-failed",
+    "selection": {
+      "files": [
+        "test/codex-report-delivery.test.ts",
+        "test/agent-control.test.ts"
+      ],
+      "testIds": []
+    },
+    "group": "fix-raf-codex-report-not-delivered-2026-11-28/report-delivery",
+    "groupState": "idle",
+    "nextAction": "fix-implementation",
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "timeoutPolicy": {
+      "source": "conf/flow.json#/unitTests/timeoutMs",
+      "timeoutMs": 1200000
+    },
+    "knownRed": [
+      {
+        "file": "test/codex-report-delivery.test.ts",
+        "name": "ps diagnoses an exited watcher and a new command accepts a later atomic 0600 report"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "passedCount": 42
+  },
+  {
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase implement --group fix-raf-codex-report-not-delivered-2026-11-28/report-delivery --files test/codex-report-delivery.test.ts test/agent-control.test.ts test/agent-report-orphan.test.ts",
+    "cliExitCode": 0,
+    "childExitCode": 0,
+    "streams": "Tool merges stdout/stderr; cli-output.log preserves all received bytes. It cannot restore tool-truncated bytes.",
+    "toolOutputTruncated": true,
+    "resultFile": "orphan-green-TestRunResult.json",
+    "resultSha256": "934be4c24f3b06e6eadef9ad58cfd3f4025435676532a6c94412c94ff56d2687",
+    "runId": "4851424c-2ab5-41d6-b3b6-85d482bd386e",
+    "outcome": "passed",
+    "selection": {
+      "files": [
+        "test/codex-report-delivery.test.ts",
+        "test/agent-control.test.ts",
+        "test/agent-report-orphan.test.ts"
+      ],
+      "testIds": []
+    },
+    "group": "fix-raf-codex-report-not-delivered-2026-11-28/report-delivery",
+    "groupState": "complete",
+    "nextAction": "complete",
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "timeoutPolicy": {
+      "source": "conf/flow.json#/unitTests/timeoutMs",
+      "timeoutMs": 1200000
+    },
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "passedCount": 46
+  },
+  {
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-codex-report-not-delivered-2026-11-28/report-delivery --files test/codex-report-delivery.test.ts test/agent-control.test.ts test/agent-report-orphan.test.ts",
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "streams": "Tool merges stdout/stderr; cli-output.log preserves all received bytes. It cannot restore tool-truncated bytes.",
+    "toolOutputTruncated": true,
+    "resultFile": "orphan-red-TestRunResult.json",
+    "resultSha256": "4724343ba3e3727c875fc014d97d73318ec5e947edc3c2823442a2a8c2f7444d",
+    "runId": "12d38b39-d001-4ac3-aaca-f075a9574e75",
+    "outcome": "assertions-failed",
+    "selection": {
+      "files": [
+        "test/codex-report-delivery.test.ts",
+        "test/agent-control.test.ts",
+        "test/agent-report-orphan.test.ts"
+      ],
+      "testIds": []
+    },
+    "group": "fix-raf-codex-report-not-delivered-2026-11-28/report-delivery",
+    "groupState": "idle",
+    "nextAction": "implement",
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "timeoutPolicy": {
+      "source": "conf/flow.json#/unitTests/timeoutMs",
+      "timeoutMs": 1200000
+    },
+    "knownRed": [
+      {
+        "file": "test/codex-report-delivery.test.ts",
+        "name": "ps diagnoses an exited watcher and a new command accepts a later atomic 0600 report"
+      },
+      {
+        "file": "test/agent-report-orphan.test.ts",
+        "name": "[report-orphan] after the worker is killed, a later valid report is accepted by agent ps, and agent close closes with it"
+      },
+      {
+        "file": "test/agent-report-orphan.test.ts",
+        "name": "[report-orphan] agent close alone accepts a valid report left after the worker died"
+      },
+      {
+        "file": "test/agent-report-orphan.test.ts",
+        "name": "[report-orphan] after the watcher dies, an unverified report keeps the live runner open until forced close records failure"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "passedCount": 42
+  },
+  {
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-codex-report-not-delivered-2026-11-28/report-delivery --files test/codex-report-delivery.test.ts",
+    "cliExitCode": 0,
+    "childExitCode": 0,
+    "streams": "Tool merges stdout/stderr; cli-output.log preserves all received bytes. It cannot restore tool-truncated bytes.",
+    "toolOutputTruncated": true,
+    "resultFile": "red-TestRunResult.json",
+    "resultSha256": "11b24c1c6834a1eb2f7f27d5463f471a48c3357ad43d12893eb3323f495e32f5",
+    "runId": "702ca120-8dc5-40b7-946c-900981a8b23e",
+    "outcome": "passed",
+    "selection": {
+      "files": [
+        "test/codex-report-delivery.test.ts"
+      ],
+      "testIds": []
+    },
+    "group": "fix-raf-codex-report-not-delivered-2026-11-28/report-delivery",
+    "groupState": "complete",
+    "nextAction": "complete",
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "timeoutPolicy": {
+      "source": "conf/flow.json#/unitTests/timeoutMs",
+      "timeoutMs": 1200000
+    },
+    "knownRed": [],
+    "unexecuted": [],
+    "unknown": [],
+    "passedCount": 1
+  },
+  {
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-codex-report-not-delivered-2026-11-28/report-delivery --files test/codex-report-delivery.test.ts",
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "streams": "Tool merges stdout/stderr; cli-output.log preserves all received bytes. It cannot restore tool-truncated bytes.",
+    "toolOutputTruncated": true,
+    "resultFile": "watcher-diagnostic-red-TestRunResult.json",
+    "resultSha256": "d841f53ace568d0e062214a0828507af1b866efe71833264193d71d439da053c",
+    "runId": "306e9dca-0369-446e-bc1c-d2e97d0ab755",
+    "outcome": "assertions-failed",
+    "selection": {
+      "files": [
+        "test/codex-report-delivery.test.ts"
+      ],
+      "testIds": []
+    },
+    "group": "fix-raf-codex-report-not-delivered-2026-11-28/report-delivery",
+    "groupState": "idle",
+    "nextAction": "implement",
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "timeoutPolicy": {
+      "source": "conf/flow.json#/unitTests/timeoutMs",
+      "timeoutMs": 1200000
+    },
+    "knownRed": [
+      {
+        "file": "test/codex-report-delivery.test.ts",
+        "name": "ps diagnoses an exited watcher and a new command accepts a later atomic 0600 report"
+      },
+      {
+        "file": "test/codex-report-delivery.test.ts",
+        "name": "close exposes the exited watcher when a live runner has no report"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "passedCount": 1
+  },
+  {
+    "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-codex-report-not-delivered-2026-11-28/report-delivery --files test/codex-report-delivery.test.ts",
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "streams": "Tool merges stdout/stderr; cli-output.log preserves all received bytes. It cannot restore tool-truncated bytes.",
+    "toolOutputTruncated": true,
+    "resultFile": "watcher-red-TestRunResult.json",
+    "resultSha256": "416d8302825636b3288476906f01a7f646b938d908caae4e841a7a9c2c6bb384",
+    "runId": "f080445a-70aa-4a30-9e0a-7f6a12317bf1",
+    "outcome": "assertions-failed",
+    "selection": {
+      "files": [
+        "test/codex-report-delivery.test.ts"
+      ],
+      "testIds": []
+    },
+    "group": "fix-raf-codex-report-not-delivered-2026-11-28/report-delivery",
+    "groupState": "idle",
+    "nextAction": "implement",
+    "cleanup": {
+      "complete": true,
+      "remainingPids": []
+    },
+    "timedOut": false,
+    "timeoutPolicy": {
+      "source": "conf/flow.json#/unitTests/timeoutMs",
+      "timeoutMs": 1200000
+    },
+    "knownRed": [
+      {
+        "file": "test/codex-report-delivery.test.ts",
+        "name": "ps diagnoses an exited watcher and a new command accepts a later atomic 0600 report"
+      },
+      {
+        "file": "test/codex-report-delivery.test.ts",
+        "name": "close exposes the exited watcher when a live runner has no report"
+      }
+    ],
+    "unexecuted": [],
+    "unknown": [],
+    "passedCount": 1
+  }
+]

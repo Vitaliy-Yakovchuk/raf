@@ -220,10 +220,11 @@ export async function agentRunFixture(t: any, mode: string, timeouts: { startupM
   const models = JSON.parse(await fs.readFile(join(sourceRoot, '../conf/models.json'), 'utf8'));
   const rafConfiguration = JSON.parse(await fs.readFile(join(sourceRoot, '../conf/raf.json'), 'utf8'));
   const claudeProtocol = rafConfiguration.runnerProtocols.find((x: any) => x.runner === 'claude');
-  models.models = models.models.filter((x: any) => runner === 'claude' ? x.id === 'claude-opus' : x.id === 'gpt-6.1-sol');
+  models.models = models.models.filter((x: any) => runner === 'claude' ? x.id === 'claude-opus' : x.id === 'gpt-6.1-sol').map((model: any) => ({ ...model, enabled: true }));
   models.runners = models.runners.filter((x: any) => x.id === runner).map((x: any) => ({ ...x, initialEnabled: true }));
+  models.routing.runnerTransitions = [];
   const constants = JSON.parse(await fs.readFile(join(sourceRoot, '../conf/raf-constants.json'), 'utf8'));
-  constants.commands = constants.commands.filter((x: any) => ['agent run', 'agent close', 'agent message', 'agent ps', 'test run', 'help', ...(options.commands ?? [])].includes(x.path.join(' ')));
+  constants.commands = constants.commands.filter((x: any) => ['agent run', 'agent close', 'agent message', 'agent ps', 'test run', 'bug show', 'bug comment add', 'bug status set', 'help', ...(options.commands ?? [])].includes(x.path.join(' ')));
   const artifact = join(directory, 'catalog.json');
   const changeDir = join(root, 'openspec', 'changes', change);
   const marker = join(directory, 'fixture.json');

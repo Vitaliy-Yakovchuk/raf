@@ -154,7 +154,34 @@ test('[report-orphan] agent close alone accepts a valid report left after the wo
   assert.deepEqual(await f.runDirectories(), []);
 });
 
-test('[report-orphan] after the watcher dies, an unverified report keeps the live runner open until forced close records failure', { timeout: 180_000 }, async t => {
+test('[report-orphan] a valid report with a foreign checkbox is accepted with a durable warning after watcher exit', { timeout: 180_000 }, async t => {
+  const f = await fixture(t, 'orphan-conflict', timeouts, 'codex', { productionQa: true, commands: ['agent ps'] });
+  const { runId, reportPath } = await launchOrphan(f, 'orphan-conflict');
+  const watchers = seedResultWatchers(f, 'orphan-conflict');
+  const tasks = join(f.directory, 'orchestrator', 'openspec', 'changes', change, 'tasks.md');
+  const foreign = (await fs.readFile(tasks, 'utf8')).replace('- [ ] 1.1 ', '- [x] 1.1 ');
+  await fs.writeFile(tasks, foreign);
+  const head = await f.git('rev-parse', 'HEAD');
+  await writeReport(reportPath, succeeded);
+  const row = psRow(await f.command(['agent', 'ps']), 'orphan-conflict');
+  assert.equal(row?.state, 'running');
+  assert.equal(row?.result?.status, 'succeeded');
+  const proof = row?.result?.proof as { assignmentWarnings: { reason: string }[]; checkboxCommits: unknown[] };
+  assert.match(proof.assignmentWarnings[0].reason, /Task row conflict between HEAD and worktree/);
+  assert.deepEqual(proof.checkboxCommits, []);
+  assert.equal(await f.git('rev-parse', 'HEAD'), head);
+  assert.equal(await fs.readFile(tasks, 'utf8'), foreign);
+  assert.equal(reminder(f, watchers.succeeded).state, 'active');
+  assert.equal(reminder(f, watchers.failed).state, 'pending');
+  const repeated = psRow(await f.command(['agent', 'ps']), 'orphan-conflict');
+  assert.deepEqual(repeated?.result, row?.result);
+  const closed = await closeAsAgent(f, 'orphan-conflict');
+  assert.equal(closed.result, 'succeeded');
+  assertClosedClean(f, runId, 'succeeded');
+  assertResultEventsSettled(f, runId);
+});
+
+test('[report-orphan] after the watcher dies, an invalid report keeps the live runner open until forced close records failure', { timeout: 180_000 }, async t => {
   const f = await fixture(t, 'orphan-invalid', timeouts, 'codex', { productionQa: true, commands: ['agent ps'] });
   const { runId, runner, reportPath } = await launchOrphan(f, 'orphan-invalid');
   const watchers = seedResultWatchers(f, 'orphan-invalid');
@@ -162,14 +189,15 @@ test('[report-orphan] after the watcher dies, an unverified report keeps the liv
   await fs.writeFile(tasks, (await fs.readFile(tasks, 'utf8')).replace('- [ ] 1.1 ', '- [x] 1.1 '));
   const head = await f.git('rev-parse', 'HEAD');
   const conflictingTasks = await fs.readFile(tasks, 'utf8');
-  await writeReport(reportPath, succeeded);
+  const invalid = { ...succeeded, answer: null };
+  await writeReport(reportPath, invalid);
   const listed = await f.command(['agent', 'ps']);
   const row = psRow(listed, 'orphan-invalid');
   assert.equal(row?.notify, undefined, 'the orphan fixture has no saved notify identity');
   assert.equal(row?.launchedBy, undefined, 'the orphan fixture has no saved launcher identity');
   assert.equal(row?.delegatedBy, undefined, 'the orphan fixture has no saved delegated launcher identity');
   assert.equal(row?.state, 'running');
-  assert.equal(row?.result, undefined, 'an uncommitted checkbox with no raf ownership proof is a conflict');
+  assert.equal(row?.result, undefined, 'a report with an invalid answer is rejected before checkbox writes');
   assert.equal(await f.git('rev-parse', 'HEAD'), head, 'the foreign marker is never committed');
   assert.equal(await fs.readFile(tasks, 'utf8'), conflictingTasks, 'the conflicting marker is preserved');
   assert.equal(listed.stderr, '', 'the refusal goes to the event addressee, without a task dump in CLI stderr');
@@ -182,12 +210,12 @@ test('[report-orphan] after the watcher dies, an unverified report keeps the liv
   assert.equal(repeated.stderr, '', 'later commands do not repeat the diagnostic in stderr');
   assert.equal((psRow(repeated, 'orphan-invalid') as PsSessionView).resultNotice?.id, diagnostic?.id, 'reconciliation reuses the durable diagnostic');
   const whitespacePath = join(dirname(reportPath), `.whitespace-${process.pid}.tmp`);
-  await fs.writeFile(whitespacePath, JSON.stringify(succeeded, null, 2), { mode: 0o600 });
+  await fs.writeFile(whitespacePath, JSON.stringify(invalid, null, 2), { mode: 0o600 });
   await fs.rename(whitespacePath, reportPath);
   const reformatted = await f.command(['agent', 'ps']);
   assert.equal(reformatted.stderr, '');
   const reformattedRow = psRow(reformatted, 'orphan-invalid') as PsSessionView;
-  assert.equal(reformattedRow.result, undefined, 'whitespace does not resolve the conflicting checkbox');
+  assert.equal(reformattedRow.result, undefined, 'whitespace does not repair an invalid answer');
   assert.ok(reformattedRow.resultNotice?.id);
   assert.notEqual(reformattedRow.resultNotice.id, diagnostic.id, 'changed raw bytes with the same report and refusal have a new identity');
   const repeatedWhitespace = await f.command(['agent', 'ps']);

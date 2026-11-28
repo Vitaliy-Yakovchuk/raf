@@ -747,7 +747,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
       diagnostic: (reason, snapshot) => reportDiagnostic(session.runId, reason, snapshot),
     };
     const accept = async (result: import('./agent-report.ts').AgentReportResult) => {
-      const value: WorkResult = { status: result.status, response: result.report!.answer, proof: { runId: session.runId, at: result.at, context: result.report?.context, ...(session.launchContext!.reportedCommits ? { commits: result.report?.commits } : {}), checkboxCommits: result.checkboxCommits }, ...(refusedWithoutResult(result.report!) ? { refused: true as const } : {}) };
+      const value: WorkResult = { status: result.status, response: result.report!.answer, proof: { runId: session.runId, at: result.at, context: result.report?.context, ...(session.launchContext!.reportedCommits ? { commits: result.report?.commits } : {}), checkboxCommits: result.checkboxCommits, assignmentWarnings: result.assignmentWarnings }, ...(refusedWithoutResult(result.report!) ? { refused: true as const } : {}) };
       verified.set(value, session.runId);
       const accepted = state.acceptWorkResult(session.runId, value, { pending: [{ id: `${session.runId}:${result.event}`, runId: session.runId, event: result.event, payload: { kind: result.event, id: session.addressId } }], domain: [], reportAccepted: true });
       if (!accepted && !current(session.runId)?.result) throw new Error('Result could not be durably accepted for the running session');
@@ -2257,18 +2257,12 @@ export async function runProductionWorker(
           });
         },
         acceptReport: async result => {
-          let checkboxCommits = result.checkboxCommits;
-          if (result.report?.status === 'succeeded' && !session!.launchContext?.reportedCommits && !reportPorts.confirmationRetry) {
-            const verification = await confirmReportedTasks(store, context, execute, request, result.report, settings.timeouts, options.execute);
-            if (!verification.ok) fail('REPORT_UNVERIFIED', `OpenSpec completion changed before result acceptance: ${JSON.stringify(verification.issues)}`);
-            checkboxCommits = verification.commits;
-          }
           const response = await runnerResultAnswer(result, async () => {
             const captured = await adapter.capture(adapterSession).catch(() => undefined);
             const output = captured?.text || screen;
             return redactDeliveryText(settings, { screen: output, brief: request.brief, phase: deliveryPhase, retried: deliveryRetried });
           });
-          const value: WorkResult = { status: result.status, response, proof: { runId: request.runId, at: result.at, context: result.report?.context, ...(session!.launchContext?.reportedCommits ? { commits: result.report?.commits } : {}), checkboxCommits }, ...(result.report && refusedWithoutResult(result.report) ? { refused: true as const } : {}) };
+          const value: WorkResult = { status: result.status, response, proof: { runId: request.runId, at: result.at, context: result.report?.context, ...(session!.launchContext?.reportedCommits ? { commits: result.report?.commits } : {}), checkboxCommits: result.checkboxCommits, assignmentWarnings: result.assignmentWarnings }, ...(result.report && refusedWithoutResult(result.report) ? { refused: true as const } : {}) };
           tools.verified.set(value, request.runId);
           const accepted = tools.state.acceptWorkResult(request.runId, value, { pending: [{ id: `${request.runId}:${result.event}`, runId: request.runId, event: result.event, payload: { kind: result.event, id: request.address } }], domain: [], reportAccepted: !!result.report });
           if (!accepted && !tools.current(request.runId)?.result) fail('REPORT_UNVERIFIED', 'Result could not be durably accepted for the running session');

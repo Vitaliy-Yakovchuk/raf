@@ -143,16 +143,20 @@ export function validateProfileInventories(configuration: RawConfiguration, _flo
     }
     const profiles: Record<string, any> = {}, groups: Record<string, any> = {};
     const membership = new Map<string, string>();
-    for (const [id, profile] of Object.entries(project.profiles)) {
+    const preset = selection?.project === projectId
+      ? project.groups[selection.group] ?? project.groups[selection.group.slice(selection.group.indexOf('/') + 1)]
+      : undefined;
+    const profileEntries = Object.entries(project.profiles);
+    if (preset && profileTestKind(project.profiles[preset.profileId] ?? {}) === 'unit') {
+      profileEntries.sort(([left], [right]) => Number(right === preset.profileId) - Number(left === preset.profileId));
+    }
+    for (const [id, profile] of profileEntries) {
       const pointer = `${base}/profiles/${pointerToken(id)}`;
       const problem = profileConfigurationProblem(profile, pointer);
       if (problem) { warn(problem, 'invalid profile'); continue; }
       const files = profileFiles(profile as any);
       const conflict = findInventoryConflict(files, membership);
       if (conflict) {
-        const preset = selection?.project === projectId
-          ? project.groups[selection.group] ?? project.groups[selection.group.slice(selection.group.indexOf('/') + 1)]
-          : undefined;
         const selectedFiles = selection?.files ?? selection?.only?.map(test => test.file) ?? [];
         const selectedProfile = selection?.project === projectId &&
           (preset ? preset.profileId === id : selectedFiles.some(file => files.includes(file)));

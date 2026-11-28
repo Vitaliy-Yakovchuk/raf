@@ -357,9 +357,9 @@ export function planTestRun(request: TestRunRequest, config: TestRunConfig, cont
   const unregistered = files.filter(file => request.files?.includes(file) && !configuredInventory.includes(file));
   for (const file of files) if (!unregistered.includes(file) && (!configuredInventory.includes(file) || env.files[file]?.unit === false)) failure('UNSAFE_SELECTION', `Non-unit file ${file}: excluded by unit include/classification; reconcile conf/test-runs.json#/projects/${request.project}/profiles`);
   let profiles = Object.entries(project.profiles).filter(([, profile]) => profile.testKind !== 'integration' && files.every(file => unregistered.includes(file) ? inside(resolve(context.workspace, file), resolve(context.workspace, profile.cwd)) : (profile.unitFiles ?? []).includes(file)));
+  if (preset) profiles = profiles.filter(([id]) => id === preset.profileId);
   if (unregistered.length && profiles.length > 1) {
-    const preferred = profiles.filter(([id]) => id === preset?.profileId);
-    profiles = preferred.length ? preferred : [profiles.reduce((best, next) => resolve(context.workspace, next[1].cwd).length > resolve(context.workspace, best[1].cwd).length ? next : best)];
+    profiles = [profiles.reduce((best, next) => resolve(context.workspace, next[1].cwd).length > resolve(context.workspace, best[1].cwd).length ? next : best)];
   }
   if (profiles.length !== 1) failure('PROFILE_AMBIGUOUS', 'Selection must belong to one configured profile');
   const [profileId, profile] = profiles[0];

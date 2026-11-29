@@ -1130,7 +1130,8 @@ export function createBugWriter(dependencies: BugWriterDependencies): BugWriter 
       let taken: string | null = null;
       const claimable = !['awaiting_verification', 'fixed', 'deployed', 'verified', 'rejected'].includes(fresh.detail.bug.status)
         && (fresh.detail.bug.status !== 'in_progress' || fresh.detail.bug.claimedBy !== null);
-      if (terminal && !claimToken && claimable) {
+      const needsClaim = terminal || fresh.detail.bug.claimedBy === config.actor;
+      if (needsClaim && !claimToken && claimable) {
         const claimOperationId = newOperationId();
         const claimed = await mutate(section, 'set_problem_status', {
           problem_id: bug.problemId, operation_id: claimOperationId, expected_revision: expectedRevision, status: 'in_progress',

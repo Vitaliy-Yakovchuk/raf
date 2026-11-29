@@ -1,0 +1,8 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-bug-close-and-activation-blockers-2026-11-28/lease",
+  "cliExitCode": 0,
+  "childExitCode": 0,
+  "toolOutputTruncated": true,
+  "observedOutputIsMerged": true,
+  "fullTestRunResult": "green-result.json"
+}

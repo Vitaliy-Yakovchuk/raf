@@ -1,0 +1,9 @@
+{
+  "mergeFailureCount": 70,
+  "baselineFailureCount": 70,
+  "newFailures": [],
+  "parentRunIds": [
+    "b1e8d214-a47c-41ff-aedf-750c0dd11add",
+    "bed5612e-0271-453e-8eb5-b5473dd72fde"
+  ]
+}

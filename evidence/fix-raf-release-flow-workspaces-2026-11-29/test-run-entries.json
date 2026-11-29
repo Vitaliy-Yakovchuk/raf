@@ -1,0 +1,20 @@
+{
+  "groups": {
+    "fix-raf-release-flow-workspaces-2026-11-29/workspace-routing": {
+      "profileId": "node",
+      "files": [
+        "test/task-context.test.ts",
+        "test/sandbox-test-run.test.ts",
+        "test/workspace-routing.test.ts",
+        "test/workspace-routing-contracts.test.ts",
+        "test/workspace-routing-z12.test.ts"
+      ]
+    },
+    "fix-raf-release-flow-workspaces-2026-11-29/workspace-routing-integration": {
+      "profileId": "node-integration",
+      "files": [
+        "test/workspace-routing-integration.test.ts"
+      ]
+    }
+  }
+}

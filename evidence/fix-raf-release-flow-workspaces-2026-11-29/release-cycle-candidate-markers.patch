@@ -1,0 +1,18 @@
+--- a/openspec/changes/release-cycle-2026-11-29/tasks.md
++++ b/openspec/changes/release-cycle-2026-11-29/tasks.md
+@@ -2,10 +2,10 @@
+
+ Кожен пункт: (а) злити develop → main у дереві `<проєкт>-main` (shared-libs кожної гілки лишаються своїми); (б) злити main → `<проєкт>-pre-release`; (в) повний набір feature-test-runs профілю на pre-release, а також адресні перевірки змін кола; (г) падіння: нове критичне — виправити в pre-release і повернути в main і develop; наявне чи некритичне — назвати й оформити окремим hotfix-пунктом; (д) звіт main: SHA кандидата, runId набору, список змін кола. Prod і release не чіпати — це крок main (2.x).
+
+-- [ ] 1.1 [implement] stitchly: коло за абзацом вище.
+-- [ ] 1.2 [implement] invite: коло за абзацом вище.
+-- [ ] 1.3 [implement] company: коло за абзацом вище.
+-- [ ] 1.4 [implement] crm: коло за абзацом вище. До кандидата входить міграція search-проєкції reduce-crm-contact-delete-continuations-2026-11-28:1.5. Порядок prod за implementation.md цієї зміни: SQL 0013 → bootstrap b96daceb2 → legacy_rows_remaining=0 і rebuild_pending=0 → gate dad372d. Підготувати два послідовні кандидати.
+-- [ ] 1.5 [implement] etchly: коло за абзацом вище. Розходження велике: спершу звести pre-release до main злиттям; конфлікти розв'язувати на користь main, з поверненням виправлень pre-release, яких немає в main.
++- [ ] 1.1 [implement] [candidate] stitchly: коло за абзацом вище.
++- [ ] 1.2 [implement] [candidate] invite: коло за абзацом вище.
++- [ ] 1.3 [implement] [candidate] company: коло за абзацом вище.
++- [ ] 1.4 [implement] [candidate] crm: коло за абзацом вище. До кандидата входить міграція search-проєкції reduce-crm-contact-delete-continuations-2026-11-28:1.5. Порядок prod за implementation.md цієї зміни: SQL 0013 → bootstrap b96daceb2 → legacy_rows_remaining=0 і rebuild_pending=0 → gate dad372d. Підготувати два послідовні кандидати.
++- [ ] 1.5 [implement] [candidate] etchly: коло за абзацом вище. Розходження велике: спершу звести pre-release до main злиттям; конфлікти розв'язувати на користь main, з поверненням виправлень pre-release, яких немає в main.
+
+ - Рішення main 2026-11-29: 1.1–1.5 чекають fix-raf-release-flow-workspaces-2026-11-29:1.1 (raf не запускав агентів у pre-release). Main уже злив кандидатів: stitchly e0e2aad73, invite 46156b16d, company 32f3d9459 (залежності встановлено), etchly main 62a5a6772. В etchly злиття main → pre-release має конфлікт у worker/manifests/prod.json. Після активації raf — перезапуск 1.1–1.5.

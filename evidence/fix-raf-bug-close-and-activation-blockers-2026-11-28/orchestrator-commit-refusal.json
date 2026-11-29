@@ -1,0 +1,7 @@
+{
+  "command": "git -C /srv/dev/work/orchestrator commit --only -m <own regression group message> -- openspec/changes/fix-raf-bug-close-and-activation-blockers-2026-11-28/tasks.md",
+  "exitCode": 128,
+  "stderr": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system",
+  "patch": "tasks.patch",
+  "nextAction": "Main commits the in-place task verification section. No checkbox changed by this agent."
+}

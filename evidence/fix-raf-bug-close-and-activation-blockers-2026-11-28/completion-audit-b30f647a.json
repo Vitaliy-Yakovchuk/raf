@@ -1,0 +1,64 @@
+{
+  "decision": "Рішення main: openspec/changes/fix-raf-bug-close-and-activation-blockers-2026-11-28/tasks.md#1.1",
+  "session": "frbcab-1.1",
+  "runDirectory": "b30f647a-4501-4977-aea4-80e635b19023",
+  "auditedHead": "7cc4977b12aae1f424512337fc21f6e540de61f7",
+  "existingImplementationCommit": "00a6dcdfad44d5ee39f5eb0610affb1c07999342",
+  "ownership": "Existing implementation and test evidence predate this invocation; they are not claimed as new commits or new test executions.",
+  "result": "Implementation already present. No production or test edits needed; existing RED and GREEN retained without rerun because all affected production/fixture/test files are unchanged and clean.",
+  "scope": [
+    "src/bug-sync.ts:createBugWriter.setStatus",
+    "test/bug-sync-fixture.ts:FakeBugServer.mcpCall",
+    "test/bug-status-expired-own-lease.test.ts",
+    "test/bug-status-lease-z480.test.ts",
+    "test/bug-write.test.ts"
+  ],
+  "audit": "Fresh server state determines needsClaim = terminal || claimedBy === config.actor. ownLease returns only a nonexpired own token. A missing token uses the existing claim step, then the resulting revision/token are used for the requested status. Existing server refusal, release on known refusal, and token privacy are preserved. No local status restrictions, retries, limits or new UI added.",
+  "readability": {
+    "base": "0badf1e971bcaadfeb61e63881e30b8bc73920c9",
+    "implementation": "00a6dcdfad44d5ee39f5eb0610affb1c07999342",
+    "reviewed": "7cc4977b12aae1f424512337fc21f6e540de61f7",
+    "ownWorkingChanges": "Only this audit evidence and delivery receipt.",
+    "finding": "Read -> determine valid own lease -> claim when required -> write requested status -> store receipt. Condition needsClaim has a domain name; revision/token are explicit variables. Rejection releases only a lease acquired by this operation. Existing regression tests inspect calls, revisions, local/server status, privacy and foreign lease refusal."
+  },
+  "testEvidence": {
+    "summary": "evidence/fix-raf-bug-close-and-activation-blockers-2026-11-28/summary.json",
+    "red": "evidence/fix-raf-bug-close-and-activation-blockers-2026-11-28/red-result.json",
+    "green": "evidence/fix-raf-bug-close-and-activation-blockers-2026-11-28/green-result.json",
+    "redCommand": "evidence/fix-raf-bug-close-and-activation-blockers-2026-11-28/red-command-chunks.json",
+    "greenCommand": "evidence/fix-raf-bug-close-and-activation-blockers-2026-11-28/green-command-chunks.json",
+    "cliExitCodes": [
+      1,
+      0
+    ],
+    "childExitCodes": [
+      1,
+      0
+    ],
+    "redRunId": "1ac88884-dbbb-427b-94c3-2c5aecc729d4",
+    "greenRunId": "36212b76-cac2-4f9c-be92-c5f3ff605432",
+    "group": "fix-raf-bug-close-and-activation-blockers-2026-11-28/lease",
+    "redOutcome": "assertions-failed",
+    "redFailure": "expired own lease is reacquired before status awaiting_verification: lease-required",
+    "greenOutcome": "passed",
+    "passedCount": 55,
+    "greenKnownRed": [],
+    "greenUnexecuted": [],
+    "greenUnknown": [],
+    "cleanupComplete": true,
+    "timedOut": false,
+    "groupState": "complete",
+    "nextAction": "complete",
+    "outputCaveat": "Original command chunks are tool-truncated merged output; observed stderr is preserved separately and complete unchanged TestRunResult files exist. Discarded tool output is not reconstructed."
+  },
+  "limitations": [
+    "Existing typecheck proof reports 91 baseline/current errors and zero added errors; typecheck is not clean.",
+    "Activation and live closure of seven Etchly bugs belong to main and were not performed by this invocation.",
+    "Task checkbox awaits raf; archive must follow confirmed checkbox commit."
+  ],
+  "sharedConfiguration": "No new conf or tasks edits. Existing lease group matches tasks.md.",
+  "context": {
+    "unnecessary": [],
+    "missing": []
+  }
+}

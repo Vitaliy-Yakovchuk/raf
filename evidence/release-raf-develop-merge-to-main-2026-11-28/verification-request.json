@@ -1,0 +1,30 @@
+{
+  "workspace": {
+    "runId": "ca2a676d-21ac-437b-b7ed-cbd948f793c7",
+    "orchestratorRoot": "/srv/dev/work/orchestrator",
+    "project": "raf",
+    "targetBranch": "main",
+    "cwd": "/srv/dev/work/orchestrator/raf-hotfix",
+    "baseCommit": "8494f7d5ded8367b527bb1dc88081fac89cb4886",
+    "repositoryIdentity": "/srv/dev/work/orchestrator/.git/modules/raf",
+    "gitDirectory": "/srv/dev/work/orchestrator/.git/modules/raf/worktrees/raf-hotfix",
+    "commonDirectory": "/srv/dev/work/orchestrator/.git/modules/raf",
+    "ownershipPath": "/srv/dev/work/orchestrator/.raf-hotfix/runs/ca2a676d-21ac-437b-b7ed-cbd948f793c7/ownership.json"
+  },
+  "regression": {
+    "executable": "node",
+    "args": [
+      "/srv/dev/work/orchestrator/raf-main/bin/raf.ts",
+      "test",
+      "run",
+      "--project",
+      "raf",
+      "--phase",
+      "hotfix",
+      "--group",
+      "fix-raf-register-test-runs-duplicate-inventory-2026-11-28/registration"
+    ]
+  },
+  "mainAddress": "main",
+  "message": "release-raf-develop-merge-to-main-2026-11-28:1.1 isolated candidate smoke"
+}

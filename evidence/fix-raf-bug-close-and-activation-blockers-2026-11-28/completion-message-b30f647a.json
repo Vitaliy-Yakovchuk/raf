@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'Аудит frbcab-1.1: у поточному HEAD вже є виправлення 00a6dcdfad44d5ee39f5eb0610affb1c07999342 та повні докази evidence/fix-raf-bug-close-and-activation-blockers-2026-11-28/{red-result,green-result,summary}.json. RED 1ac88884-dbbb-427b-94c3-2c5aecc729d4 assertions-failed lease-required; GREEN 36212b76-cac2-4f9c-be92-c5f3ff605432 passed усієї групи lease. Код setStatus уже має needsClaim для власного actor. Звіряю готовий результат і оформляю звіт цього запуску без повторної реалізації. Галочку 1.1 не змінюю; активація і закриття семи жуків залишаються main.'",
+  "chunks": [
+    {
+      "chunk_id": "d7835e",
+      "wall_time_seconds": 0.199839929,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"f72416a2-eebc-43d8-b8e9-100090622dd6\"}\n"
+    }
+  ],
+  "exit_code": 0
+}

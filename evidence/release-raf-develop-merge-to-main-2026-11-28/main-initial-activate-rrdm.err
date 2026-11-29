@@ -1,0 +1,1 @@
+{"error":"Inactive main slot busy: {\"active\":\"b\",\"destination\":\"a\",\"activationComplete\":true,\"handoverComplete\":false,\"readers\":[{\"lease\":\"e799e8bf-2f5a-4ab9-b71d-b91b9aa75a4b.json\",\"root\":\"/srv/dev/work/orchestrator/raf-main-a\",\"pid\":2612343,\"start\":\"311080215\"}]}; wait for the listed readers to finish before retrying; retain their slot"}

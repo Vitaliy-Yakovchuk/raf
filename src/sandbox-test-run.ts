@@ -135,7 +135,9 @@ export async function runSandboxTestCommand(
       .sort((left, right) => right.workspace.length - left.workspace.length)[0];
     const target = direct ?? routes.find(row => row.branch === assignment.branch)
       ?? routes.find(row => row.branch === control.developmentBranches?.[args.project]);
-    const key = { project: args.project, workspace: target?.workspace ?? request.cwd, group: args.group };
+    const releaseAssignment = assignment.project === args.project && (assignment.branch === 'pre-release' || assignment.branch === 'release');
+    const workspace = releaseAssignment ? assignment.workspace : target?.workspace ?? request.cwd;
+    const key = { project: args.project, workspace, group: args.group };
     selectingUnit = true;
     const selectedUnit = await ports.unitContext(key, assignment);
     selectingUnit = false;

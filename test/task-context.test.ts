@@ -21,6 +21,7 @@ import {
   TASK_CONTEXT_FILE_NAME, type TaskContextConfiguration, type TaskContextEnvelope,
 } from '../src/task-context.ts';
 import { agentChannelReadOnlyPaths } from '../src/main-switch-agent-launcher.ts';
+import { configuredWorkspaceRoute } from '../src/workspace-routing.ts';
 import { writeGitWorktreeLayout } from './git-worktree-fixture.ts';
 
 const realConf = new URL('../../conf/', import.meta.url);
@@ -144,6 +145,7 @@ type Workspace = Awaited<ReturnType<typeof workspace>>;
 
 function fakeOpenSpec(args: readonly string[]) {
   const json = (value: unknown) => ({ exitCode: 0, stdout: JSON.stringify(value), stderr: '' });
+  if (args[0] === '--version') return { exitCode: 0, stdout: '1.14.3\n', stderr: '' };
   if (args[0] === 'list' && args.includes('--archived')) return json({ changes: [] });
   if (args[0] === 'list') return json({ changes: Object.entries(changes).map(([name, change]) => ({ name, completedTasks: 0, totalTasks: change.items.length })) });
   if (args[0] === 'instructions' && args[1] === 'apply') {
@@ -299,6 +301,29 @@ test('[task-context] 3. гілка: implement і qa → develop, raf hotfix → 
   assert.equal((await derive({ type: 'hotfix', project: 'orchestrator' })).branch, 'main');
 });
 
+for (const { project, type, description, branch } of [
+  { project: 'stitchly', type: 'implement', description: '[implement] [candidate] stitchly: коло кандидата.', branch: 'pre-release' },
+  { project: 'stitchly', type: 'hotfix', description: '[implement] stitchly: виправити prod.', branch: 'release' },
+  { project: 'stitchly', type: 'implement', description: '[implement] stitchly: звичайне виправлення.', branch: 'develop' },
+  { project: 'dash', type: 'hotfix', description: '[implement] dash: виправити prod.', branch: 'main' },
+  { project: 'raf', type: 'hotfix', description: '[implement] raf: виправити runtime.', branch: 'hotfix' },
+] as const) {
+  test(`[task-context] ${project} ${type} routes to ${branch}`, async t => {
+    const w = await workspace(t);
+    const configuration = { ...w.configuration, projects: realProjects };
+    const parameters = { ...baseParams, project, type, phase: type };
+    const assignment = {
+      ...snapshotFor(w.root, parameters.tasks),
+      changes: [{ id: 'change-a', items: [{ id: '1.1', description }] }],
+    };
+    const task = await deriveTaskContext({ root: w.root, parameters, assignment, configuration });
+    const route = configuredWorkspaceRoute({ root: w.root, project, branch: task.branch }, configuration.projects);
+    assert.ok(route.ok);
+    assert.equal(route.cwd, join(w.root, `${project}-${branch}`));
+    assert.equal(bindWorkspaceBoundaries(task, route.cwd)[0], route.cwd);
+  });
+}
+
 test('[task-context] 4. outcome зберігає зміна:пункт і дослівні описи для однакових номерів у порядку --tasks', async t => {
   const w = await workspace(t);
   const tasks = ['change-a:1.1', 'change-b:1.1', 'change-a:1.2'];
@@ -402,7 +427,9 @@ test('[task-context] 5a. координувальні типи отримуют�
   for (const type of ['coordinator', 'main']) assert.equal(rafSubcommandsFor(type), null, type);
   for (const type of ['implement', 'hotfix', 'spec', 'design', 'test-scaffold', 'qa']) {
     assert.equal(rafCommandFor(), `node ${entry}`, type);
-    assert.deepEqual(rafSubcommandsFor(type), ['agent message', 'agent ps', 'test run'], type);
+    assert.deepEqual(rafSubcommandsFor(type), [
+      'agent message', 'agent ps', 'test run', 'bug show', 'bug comment add', 'bug status set',
+    ], type);
   }
   const tasks = ['change-a:1.1'];
   const coordinator = await deriveTaskContext({ root: w.root, parameters: { ...baseParams, type: 'coordinator', phase: 'coordinator', tasks }, assignment: snapshotFor(w.root, tasks), configuration: w.configuration });

@@ -17,6 +17,7 @@ const conf = new URL('../../conf/', import.meta.url);
 const json = (name: string) => JSON.parse(readFileSync(new URL(name, conf), 'utf8'));
 const constants = json('raf-constants.json');
 const models = json('models.json');
+const catalog = compileCatalog(constants, models, constants.commands.map((row: { path: string[] }) => row.path.join(' ')), json('projects.json'));
 const timeout = json('flow.json').integrationTests.timeoutMs;
 assert.ok(Number.isSafeInteger(timeout) && timeout > 0);
 const evidenceRoot = fileURLToPath(new URL('../evidence/cfc94-workspace-routing/integration-runs/', import.meta.url));
@@ -78,10 +79,10 @@ async function fixture() {
     await persist();
     const statePath = join(base, 'home', '.raf', 'state.sqlite');
     const store = openStateStore(statePath);
-    store.setRunnerEnabled('codex', true);
     try {
+      store.initializeRunners([{ id: 'codex', initialEnabled: true }]);
       const context: RuntimeContext = { orchestratorRoot: root, confRoot, artifactPath: join(base, 'catalog.json'), statePath, tmpRoot, mode: 'test', commandStartedAtMs: 0, resolveCaller: async () => undefined };
-      const configuration: RuntimeConfiguration = { catalog: compileCatalog(constants, models, constants.commands.map((row: { path: string[] }) => row.path.join(' ')), projects), models, commandTiming: json('raf.json').commandTiming };
+      const configuration: RuntimeConfiguration = { catalog, models, commandTiming: json('raf.json').commandTiming };
       const services = await createProductionServices(store, configuration, context);
       const database = store.startupContextDatabase;
       const state = () => database.prepare("SELECT name, sql FROM sqlite_schema WHERE type = 'table' ORDER BY name").all().map(row => ({ ...row, rows: database.prepare(`SELECT * FROM "${String(row.name).replaceAll('"', '""')}"`).all().map(value => JSON.stringify(value)).sort() }));

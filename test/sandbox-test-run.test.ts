@@ -295,6 +295,34 @@ for (const phase of ['implement', 'qa', 'hotfix']) {
   }
 }
 
+for (const branch of ['pre-release', 'release']) {
+  test(`test run uses the Stitchly ${branch} assignment workspace from another cwd`, async () => {
+    const project = 'stitchly';
+    const assignedWorkspace = `/fixture/orchestrator/${project}-${branch}`;
+    const developmentWorkspace = `/fixture/orchestrator/${project}-develop`;
+    const phase = branch === 'release' ? 'hotfix' : 'implement';
+    const f = fixture(phase);
+    const actor = { ...assignment(phase), project, branch, workspace: assignedWorkspace };
+    const control = {
+      ...f.snapshot,
+      sessions: [{ ...f.snapshot.sessions[0], assignment: actor }],
+      workspaces: [
+        { project, branch, workspace: assignedWorkspace },
+        { project, branch: 'develop', workspace: developmentWorkspace },
+      ],
+    };
+    const reply = await runSandboxTestCommand({
+      command: f.command().replace('--project raf', `--project ${project}`), cwd: developmentWorkspace,
+    }, {
+      ...f.ports,
+      control: async () => control,
+      wrapper: async () => ({ code: 0, stdout: '{}', stderr: '' }),
+    });
+    assert.equal(reply.code, 0);
+    assert.deepEqual(f.keys, [{ project, workspace: assignedWorkspace, group }]);
+  });
+}
+
 for (const mode of ['unknown', 'finished', 'reused-pid', 'unobservable']) {
   test(`T02 ${mode} caller cannot open test state or spawn`, async () => {
     const f = fixture();

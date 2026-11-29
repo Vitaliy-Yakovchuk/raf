@@ -1,7 +1,11 @@
 import { resolve, join, isAbsolute } from 'node:path';
 
 export interface WorkspaceProjectsConfig {
-  profiles?: Record<string, { development?: string | null }>;
+  profiles?: Record<string, {
+    development?: string | null;
+    candidate?: string | null;
+    production?: string | null;
+  }>;
   projects: Record<string, {
     path: string;
     profile: string;

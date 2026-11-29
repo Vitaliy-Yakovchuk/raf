@@ -1,0 +1,5 @@
+{
+  "command": "git -C /srv/dev/work/orchestrator commit --only -m 'docs: зафіксувати перевірку релізних маршрутів (Рішення main: fix-raf-release-flow-workspaces-2026-11-29:1.1)' -- openspec/changes/fix-raf-release-flow-workspaces-2026-11-29/tasks.md",
+  "exit_code": 128,
+  "stderr": "fatal: Unable to create '/srv/dev/work/orchestrator/.git/index.lock': Read-only file system\n"
+}

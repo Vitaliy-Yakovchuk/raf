@@ -176,18 +176,19 @@ export async function loadTaskContextConfiguration(confRoot: string, catalog: Co
   return { projects: projects as unknown as WorkspaceProjectsConfig, reportStatuses: constants.reportStatuses as { id: string }[], resources: record(flow) ? flow.resources : undefined, resourceEstimates: record(flow) ? flow.resourceEstimates : undefined };
 }
 
-function branchFor(parameters: RuntimeRunParameters, projects: WorkspaceProjectsConfig): string {
-  let branch: string;
-  if (parameters.type === 'hotfix') {
-    branch = parameters.project === 'raf' ? 'hotfix' : 'main';
-  } else {
-    const development = resolveDevelopmentBranch(parameters.project, projects);
-    if (!development.ok) return contextFailure(development.error.code, development.error.message, parameters.project);
-    branch = development.branch;
+function branchFor(parameters: RuntimeRunParameters, projects: WorkspaceProjectsConfig, selected: ReturnType<typeof selectedItems>): string {
+  const { project, type } = parameters;
+  if (project === 'raf' && type === 'hotfix') return 'hotfix';
+
+  const profile = projects.profiles?.[projects.projects[project]?.profile];
+  if (profile?.candidate && selected.some(({ item }) => /^\[[^\]]+\]\s+\[candidate\](?:\s|$)/u.test(item.description))) {
+    return profile.candidate;
   }
-  const route = configuredWorkspaceRoute({ root: '.', project: parameters.project, branch }, projects);
-  if (!route.ok) return contextFailure(route.error.code, route.error.message, parameters.project);
-  return branch;
+  if (type === 'hotfix') return profile?.production ?? 'main';
+
+  const development = resolveDevelopmentBranch(project, projects);
+  if (!development.ok) return contextFailure(development.error.code, development.error.message, project);
+  return development.branch;
 }
 
 function selectedItems(parameters: RuntimeRunParameters, assignment: AssignmentSnapshot) {
@@ -387,16 +388,16 @@ function assignedConfWriteBoundaries(root: string, selected: readonly { item: { 
 
 export async function deriveTaskContext(request: TaskContextRequest, dependencies: Partial<TaskContextDependencies> = {}): Promise<DerivedTaskContext> {
   const { root, parameters, assignment, configuration } = request;
-  const branch = branchFor(parameters, configuration.projects);
   const selected = selectedItems(parameters, assignment);
+  const branch = branchFor(parameters, configuration.projects, selected);
+  const route = configuredWorkspaceRoute({ root, project: parameters.project, branch }, configuration.projects);
+  if (!route.ok) return contextFailure(route.error.code, route.error.message, parameters.project);
   const changes = [...new Set(selected.map(row => row.change))];
   const documentBoundaries = parameters.type === 'spec'
     ? [join(root, 'openspec'), join(root, 'conf', 'briefs')]
     : parameters.type === 'coordinator'
       ? [join(root, 'openspec', 'changes') + sep]
       : await (dependencies.archiveWriteBoundaries ?? archiveWriteBoundaries)(root, selected);
-  const route = configuredWorkspaceRoute({ root, project: parameters.project, branch }, configuration.projects);
-  if (!route.ok) return contextFailure(route.error.code, route.error.message, parameters.project);
   const questionsDirectory = join(root, 'questions', 'projects', parameters.project);
   await mkdir(questionsDirectory, { recursive: true });
   return {

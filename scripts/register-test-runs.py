@@ -26,7 +26,9 @@ def main():
     args = parser.parse_args()
     with open(args.entries) as entries:
         additions = json.load(entries)
-    with open(args.config + ".lock", "a") as lock:
+    # Agents may write only the config itself, so an existing lock is opened read-only; flock works on it.
+    lock_path = args.config + ".lock"
+    with open(lock_path, "r" if os.path.exists(lock_path) else "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         with open(args.config, "r+") as configuration:
             current = json.load(configuration)

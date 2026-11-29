@@ -4,7 +4,7 @@ index 877be89ab4..3f231f57b5 100644
 +++ b/openspec/changes/fix-raf-release-flow-workspaces-2026-11-29/tasks.md
 @@ -1,3 +1,9 @@
  ## 1. Виправлення
- 
+
  - [ ] 1.1 [implement] raf (hotfix, raf-hotfix): RED — task-context/workspace-routing для пункту кандидата Stitchly дає cwd stitchly-develop замість stitchly-pre-release; hotfix продукту з профілем release дає main замість release. GREEN — маршрути за proposal.md, write_boundaries і `raf test run` у тому самому дереві; Dash/raf без змін; наявні тести маршрутизації зелені. Нових валідацій, таймаутів і обмежень не додавати. Після GREEN — штатна активація hotfix main.
 +
 +Перевірка 1.1 за [політикою unit-прогонів](../../specs/core/process/unit-test-runs/spec.md#requirement-група-та-результат-у-tasksmd). Таймаут задає `conf/flow.json#/unitTests/timeoutMs`.

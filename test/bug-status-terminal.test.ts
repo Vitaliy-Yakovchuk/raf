@@ -84,19 +84,29 @@ test('the current server status makes a stale local status request a no-op', asy
   assert.equal(result.revision, server.revision);
 });
 
-test('awaiting_verification with an expired claim goes directly to fixed', async (t) => {
+test('awaiting_verification with an expired claim reports the Dash lease refusal', async (t) => {
   const h = createBugHarness(t);
   h.server.seedBug(ETCHLY, {
     rawId: 'terminal', status: 'awaiting_verification', claimedBy: ACTOR,
     claimToken: 'expired-token', claimExpiresAt: START,
   });
   await h.syncer.pullSection(ETCHLY.sectionId);
+  const serverRevision = h.server.state(SERVER_KEY).revision;
+  const localRevision = h.repo.findBug(KEY).revision;
 
-  const result = await h.writer.setStatus({ bugKey: KEY, status: 'fixed' });
+  await assert.rejects(h.writer.setStatus({ bugKey: KEY, status: 'fixed' }), {
+    code: 'BUG_WRITE_REJECTED',
+    serverCode: 'lease-required',
+  });
 
   assert.deepEqual(h.server.mcpCalls.map(call => call.tool), ['read_bug', 'set_problem_status']);
-  assert.equal(h.server.mcpCallsOf('set_problem_status')[0]!.args.status, 'fixed');
-  assert.equal(h.server.mcpCallsOf('set_problem_status')[0]!.args.claimToken, undefined);
-  assert.equal(h.server.mutations, 1);
-  assert.equal(result.status, 'fixed');
+  const [write] = h.server.mcpCallsOf('set_problem_status');
+  assert.equal(write!.args.status, 'fixed');
+  assert.equal(write!.args.expected_revision, serverRevision);
+  assert.equal(write!.args.claimToken, undefined);
+  assert.equal(h.server.mutations, 0);
+  assert.equal(h.server.state(SERVER_KEY).status, 'awaiting_verification');
+  assert.equal(h.server.state(SERVER_KEY).revision, serverRevision);
+  assert.equal(h.repo.findBug(KEY).status, 'awaiting_verification');
+  assert.equal(h.repo.findBug(KEY).revision, localRevision);
 });

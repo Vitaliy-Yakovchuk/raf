@@ -13,8 +13,94 @@ import {
   createArchivedBugCloser,
   observeArchivedChangeBugCloses,
   type ArchiveBugCloseMemory,
+  type ArchiveBugCloseState,
   type CloseArchivedBugsPorts,
 } from '../src/close-archived-change-bugs.ts';
+import { canonical, createBugHarness, ETCHLY, invalidInput, serverKey } from './bug-sync-fixture.ts';
+
+test('archived close keeps a Dash rejection pending without repeating the same write or missing-bug lookup', async t => {
+  const root = rootDir();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const remembered = memory();
+  remembered.write({ active: [], archives: [] });
+  const missingKey = canonical(ETCHLY, 'archive-missing');
+  const retryKey = canonical(ETCHLY, 'archive-retry');
+  const openKey = canonical(ETCHLY, 'archive-open');
+  writeChange(root, '2026-11-30-archive-retry', [missingKey, retryKey, openKey].join('\n'), '- [x] Complete\n', true);
+  const h = createBugHarness(t);
+  const retryServerKey = serverKey(ETCHLY, 'archive-retry');
+  h.server.seedBug(ETCHLY, { rawId: 'archive-retry', status: 'awaiting_verification' });
+  h.server.seedBug(ETCHLY, { rawId: 'archive-open', status: 'new' });
+  await h.syncer.pullSection(ETCHLY.sectionId);
+  h.server.failNextMcp('set_problem_status', invalidInput());
+  const warnings: string[] = [];
+  t.mock.method(process, 'emitWarning', (warning: unknown) => { warnings.push(String(warning)); });
+  const writer: CloseArchivedBugsPorts = {
+    ...ports(),
+    async setFixed(bugKey, reason, archiveRejections) {
+      await h.writer.setStatus({ bugKey, reason, status: 'fixed', archiveRejections });
+    },
+  };
+  const cycle = () => observeArchivedChangeBugCloses(root, remembered, createArchivedBugCloser(root, writer));
+  const retryWrites = () => h.server.mcpCallsOf('set_problem_status')
+    .filter(call => call.args.problem_id === h.server.state(retryServerKey).problemId).length;
+
+  await cycle();
+  assert.equal(retryWrites(), 1);
+  await cycle();
+  assert.equal(retryWrites(), 1, 'an unchanged invalid write must not reach Dash again');
+  assert.equal(h.server.state(serverKey(ETCHLY, 'archive-open')).status, 'fixed', 'a refusal must not block a sibling close');
+  assert.deepEqual(remembered.snapshot()?.archives, []);
+  assert.equal(warnings.filter(line => line.includes(missingKey)).length, 1);
+  assert.equal(warnings.filter(line => line.includes(retryKey) && line.includes('invalid-input')).length, 1);
+
+  h.server.setStatus(retryServerKey, 'awaiting_verification');
+  await cycle();
+  assert.equal(retryWrites(), 2);
+  assert.equal(h.server.state(retryServerKey).status, 'fixed');
+  assert.deepEqual(remembered.snapshot()?.archives, ['2026-11-30-archive-retry']);
+});
+
+test('archived close preserves the existing terminal Dash disposition', async t => {
+  const root = rootDir();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const h = createBugHarness(t);
+  const terminalStatuses = ['rejected', 'verified', 'deployed', 'fixed'];
+  const keys = terminalStatuses.map(status => canonical(ETCHLY, status));
+  writeChange(root, '2026-11-30-archive-terminal', keys.join('\n'), '- [x] Complete\n', true);
+  for (const status of terminalStatuses) h.server.seedBug(ETCHLY, { rawId: status, status });
+  await h.syncer.pullSection(ETCHLY.sectionId);
+  const result = await closeBugsNamedByArchivedChange(root, 'archive-terminal', {
+    ...ports(),
+    async setFixed(bugKey, reason, archiveRejections) {
+      await h.writer.setStatus({ bugKey, reason, status: 'fixed', archiveRejections });
+    },
+  });
+  assert.deepEqual(result.closed, keys);
+  assert.equal(h.server.mcpCallsOf('set_problem_status').length, 0);
+  for (const status of terminalStatuses) assert.equal(h.repo.findBug(canonical(ETCHLY, status))?.status, status);
+});
+
+test('releasing a claim after an invalid close does not trigger another write', async t => {
+  const h = createBugHarness(t);
+  const bugKey = canonical(ETCHLY, 'archive-release');
+  const key = serverKey(ETCHLY, 'archive-release');
+  h.server.seedBug(ETCHLY, { rawId: 'archive-release', status: 'new' });
+  await h.syncer.pullSection(ETCHLY.sectionId);
+  h.server.failNextMcp('set_problem_status', invalidInput(), 1);
+  const warning = t.mock.method(process, 'emitWarning', () => {});
+  const input = { bugKey, status: 'fixed', archiveRejections: new Map<string, string>() };
+
+  await assert.rejects(h.writer.setStatus(input));
+  assert.equal(h.server.state(key).status, 'new');
+  assert.equal(h.server.mcpCallsOf('release_problem').length, 1);
+  await assert.rejects(h.writer.setStatus(input));
+  assert.equal(h.server.mcpCallsOf('set_problem_status').length, 2);
+  assert.equal(warning.mock.callCount(), 1);
+
+  h.server.setStatus(key, 'new');
+  assert.equal((await h.writer.setStatus(input)).status, 'fixed');
+});
 
 test('archive settlement shares one active-change snapshot at live OpenSpec cardinalities', async t => {
   const root = rootDir();
@@ -96,12 +182,12 @@ function ports(): CloseArchivedBugsPorts & {
   };
 }
 
-function memory(): ArchiveBugCloseMemory & { snapshot(): { active: string[]; archives: string[] } | null } {
-  let state: { active: string[]; archives: string[] } | null = null;
+function memory(): ArchiveBugCloseMemory & { snapshot(): ArchiveBugCloseState | null } {
+  let state: ArchiveBugCloseState | null = null;
   return {
-    read: () => state ? { active: [...state.active], archives: [...state.archives] } : null,
-    write: next => { state = { active: [...next.active], archives: [...next.archives] }; },
-    snapshot: () => state ? { active: [...state.active], archives: [...state.archives] } : null,
+    read: () => structuredClone(state),
+    write: next => { state = structuredClone(next); },
+    snapshot: () => structuredClone(state),
   };
 }
 

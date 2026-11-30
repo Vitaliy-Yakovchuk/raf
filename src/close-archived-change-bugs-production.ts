@@ -21,7 +21,13 @@ function fileMemory(path: string): ArchiveBugCloseMemory {
         const parsed = JSON.parse(readFileSync(path, 'utf8')) as Partial<ArchiveBugCloseState>;
         if (!parsed || !Array.isArray(parsed.active) || !Array.isArray(parsed.archives)) return null;
         if (!parsed.active.every(item => typeof item === 'string') || !parsed.archives.every(item => typeof item === 'string')) return null;
-        return { active: parsed.active, archives: parsed.archives };
+        const invalidWrites = Array.isArray(parsed.invalidWrites)
+          ? parsed.invalidWrites.filter(entry => Array.isArray(entry) && entry.length === 2 && entry.every(item => typeof item === 'string'))
+          : undefined;
+        const missingBugs = Array.isArray(parsed.missingBugs)
+          ? parsed.missingBugs.filter(item => typeof item === 'string')
+          : undefined;
+        return { active: parsed.active, archives: parsed.archives, invalidWrites, missingBugs };
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
         throw error;
@@ -38,8 +44,8 @@ function fileMemory(path: string): ArchiveBugCloseMemory {
 
 function archivedBugPorts(writer: () => Promise<BugWriter>): CloseArchivedBugsPorts {
   return {
-    async setFixed(bugKey, reason) {
-      try { await (await writer()).setStatus({ bugKey, status: 'fixed', reason }); }
+    async setFixed(bugKey, reason, archiveRejections) {
+      try { await (await writer()).setStatus({ bugKey, status: 'fixed', reason, archiveRejections }); }
       catch (error) {
         if (error instanceof BugWriteError && error.serverCode === 'lease-required') throw new ArchivedBugLeaseError(error.retryAfterMs);
         throw error;
@@ -86,7 +92,8 @@ export async function closeArchivedBugsForHome(root: string, homeDirectory: stri
   if (!homeDirectory || homeDirectory === process.env.RAF_QA_HOME) return;
   const session = openProduction(root, homeDirectory);
   try {
-    await observeArchivedChangeBugCloses(root, fileMemory(join(homeDirectory, '.raf', 'archived-bug-close.json')), createArchivedBugCloser(root, session.ports));
+    const close = createArchivedBugCloser(root, session.ports);
+    await observeArchivedChangeBugCloses(root, fileMemory(join(homeDirectory, '.raf', 'archived-bug-close.json')), close);
   } finally {
     session.finish();
   }

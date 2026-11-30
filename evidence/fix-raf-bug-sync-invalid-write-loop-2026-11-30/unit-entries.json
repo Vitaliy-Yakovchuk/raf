@@ -1,0 +1,23 @@
+{
+  "profiles": {
+    "node": {
+      "unitFiles": [
+        "test/close-archived-change-bugs.test.ts",
+        "test/bug-status-terminal.test.ts",
+        "test/bug-status-lease-z480.test.ts",
+        "test/bug-status-expired-own-lease.test.ts"
+      ]
+    }
+  },
+  "groups": {
+    "fix-raf-bug-sync-invalid-write-loop-2026-11-30/bug-sync": {
+      "profileId": "node",
+      "files": [
+        "test/close-archived-change-bugs.test.ts",
+        "test/bug-status-terminal.test.ts",
+        "test/bug-status-lease-z480.test.ts",
+        "test/bug-status-expired-own-lease.test.ts"
+      ]
+    }
+  }
+}

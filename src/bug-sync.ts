@@ -912,6 +912,15 @@ export interface StatusWriteInput {
   readonly bugKey: string;
   readonly status: string;
   readonly reason?: string;
+  readonly archiveRejections?: Map<string, string>;
+}
+
+export class ArchivedBugInvalidWrite extends Error {}
+
+const CLOSED_BUG_STATUSES = new Set(['fixed', 'deployed', 'verified', 'rejected']);
+
+function archiveWriteFingerprint(problemId: string, revision: number, ownLease: boolean): string {
+  return JSON.stringify([problemId, revision, ownLease]);
 }
 
 export interface CommentWriteResult {
@@ -1040,7 +1049,7 @@ export function createBugWriter(dependencies: BugWriterDependencies): BugWriter 
     return receipt;
   }
 
-  async function releaseLease(section: BugSectionView, bug: BugView, expectedRevision: number, claimToken: string, reason: string): Promise<void> {
+  async function releaseLease(section: BugSectionView, bug: BugView, expectedRevision: number, claimToken: string, reason: string): Promise<number> {
     const operationId = newOperationId();
     const access = await auth(section, 'write');
     let receipt: unknown;
@@ -1055,6 +1064,7 @@ export function createBugWriter(dependencies: BugWriterDependencies): BugWriter 
     if (receipt.problem_id !== bug.problemId) receiptInvalid('problem_id does not match the bug');
     if (receipt.operation_id !== operationId) receiptInvalid('operation_id does not match the request');
     if (typeof receipt.revision !== 'number' || !Number.isSafeInteger(receipt.revision) || receipt.revision < 0) receiptInvalid('revision is not a non-negative integer');
+    return receipt.revision;
   }
 
   function receiptHeader(receipt: Record<string, unknown>, bug: BugView, section: BugSectionView, operationId: string): WrittenBugHeader {
@@ -1121,46 +1131,68 @@ export function createBugWriter(dependencies: BugWriterDependencies): BugWriter 
       const terminal = status === 'fixed' || status === 'rejected';
       const { bug, section } = target(input.bugKey);
       const fresh = await readFresh(section, bug, false);
-      if (fresh.detail.bug.status === status) {
+      const archiveRejections = input.archiveRejections;
+      const archiveWrite = archiveRejections ? JSON.stringify([bug.key, status, reason]) : '';
+      const currentStatus = fresh.detail.bug.status;
+      const archiveAlreadyClosed = archiveRejections && CLOSED_BUG_STATUSES.has(currentStatus);
+      if (currentStatus === status || archiveAlreadyClosed) {
         const view = store(bug, fresh.detail.bug, null);
+        archiveRejections?.delete(archiveWrite);
         return { bugKey: view.key, operationId: newOperationId(), revision: view.revision, status: view.status, bug: view };
       }
       let claimToken = ownLease(fresh);
       let expectedRevision = fresh.detail.bug.revision;
-      let taken: string | null = null;
-      const claimable = !['awaiting_verification', 'fixed', 'deployed', 'verified', 'rejected'].includes(fresh.detail.bug.status)
-        && (fresh.detail.bug.status !== 'in_progress' || fresh.detail.bug.claimedBy !== null);
-      const needsClaim = terminal || fresh.detail.bug.claimedBy === config.actor;
-      if (needsClaim && !claimToken && claimable) {
-        const claimOperationId = newOperationId();
-        const claimed = await mutate(section, 'set_problem_status', {
-          problem_id: bug.problemId, operation_id: claimOperationId, expected_revision: expectedRevision, status: 'in_progress',
-        });
-        const claimHeader = receiptHeader(claimed, bug, section, claimOperationId);
-        if (!plainObject(claimed.bug) || typeof claimed.bug.claim_token !== 'string' || !claimed.bug.claim_token) receiptInvalid('claim_token is missing');
-        claimToken = claimed.bug.claim_token;
-        taken = claimToken;
-        expectedRevision = claimHeader.revision;
+      if (archiveRejections && archiveRejections.get(archiveWrite) === archiveWriteFingerprint(bug.problemId, expectedRevision, claimToken !== null)) {
+        throw new ArchivedBugInvalidWrite();
       }
-      const operationId = newOperationId();
+      let taken: string | null = null;
+      const claimable = currentStatus !== 'awaiting_verification' && !CLOSED_BUG_STATUSES.has(currentStatus)
+        && (currentStatus !== 'in_progress' || fresh.detail.bug.claimedBy !== null);
+      const needsClaim = terminal || fresh.detail.bug.claimedBy === config.actor;
+      let attemptedStatus = status;
+      let operationId: string;
       let receipt: Record<string, unknown>;
       try {
+        if (needsClaim && !claimToken && claimable) {
+          attemptedStatus = 'in_progress';
+          const claimOperationId = newOperationId();
+          const claimed = await mutate(section, 'set_problem_status', {
+            problem_id: bug.problemId, operation_id: claimOperationId, expected_revision: expectedRevision, status: attemptedStatus,
+          });
+          const claimHeader = receiptHeader(claimed, bug, section, claimOperationId);
+          if (!plainObject(claimed.bug) || typeof claimed.bug.claim_token !== 'string' || !claimed.bug.claim_token) receiptInvalid('claim_token is missing');
+          claimToken = claimed.bug.claim_token;
+          taken = claimToken;
+          expectedRevision = claimHeader.revision;
+        }
+        attemptedStatus = status;
+        operationId = newOperationId();
         receipt = await mutate(section, 'set_problem_status', {
           problem_id: bug.problemId, operation_id: operationId, expected_revision: expectedRevision, status,
           ...(claimToken ? { claimToken } : {}),
           ...(reason !== undefined ? { reason } : {}),
         });
       } catch (error) {
+        const rejectedRevision = expectedRevision;
         if (taken && error instanceof BugWriteError && error.code === 'BUG_WRITE_REJECTED') {
-          try { await releaseLease(section, bug, expectedRevision, taken, reason ?? 'refused'); }
+          try {
+            expectedRevision = await releaseLease(section, bug, expectedRevision, taken, reason ?? 'refused');
+            claimToken = null;
+          }
           catch (releaseError) {
             if (!(releaseError instanceof BugWriteError) || releaseError.code === 'BUG_WRITE_UNKNOWN' || releaseError.code === 'BUG_WRITE_INVALID_RESPONSE') throw releaseError;
           }
+        }
+        if (archiveRejections && error instanceof BugWriteError && error.code === 'BUG_WRITE_REJECTED' && error.serverCode === 'invalid-input') {
+          archiveRejections.set(archiveWrite, archiveWriteFingerprint(bug.problemId, expectedRevision, claimToken !== null));
+          process.emitWarning(`archived bug close rejected ${bug.key}: set_problem_status ${attemptedStatus} at revision ${rejectedRevision}: invalid-input`);
+          throw new ArchivedBugInvalidWrite();
         }
         throw error;
       }
       const header = receiptHeader(receipt, bug, section, operationId);
       const view = store(bug, header, null);
+      archiveRejections?.delete(archiveWrite);
       return { bugKey: view.key, operationId, revision: header.revision, status: header.status, bug: view };
     },
   };

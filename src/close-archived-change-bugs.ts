@@ -1,7 +1,7 @@
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { BugStoreError, formatCanonicalBugKey, parseCanonicalBugKey } from './bug-store.ts';
-import { BugWriteError } from './bug-sync.ts';
+import { ArchivedBugInvalidWrite, BugWriteError } from './bug-sync.ts';
 
 export type CloseArchivedBugsResult = {
   closed: string[];
@@ -21,13 +21,20 @@ export class ArchivedBugLeaseError extends Error {
 }
 
 export interface CloseArchivedBugsPorts {
-  setFixed(bugKey: string, reason: string): Promise<void>;
+  setFixed(bugKey: string, reason: string, archiveRejections: Map<string, string>): Promise<void>;
   wait(ms: number): Promise<void>;
 }
 
 export interface ArchiveBugCloseState {
   active: string[];
   archives: string[];
+  invalidWrites?: [string, string][];
+  missingBugs?: string[];
+}
+
+interface ArchiveBugCloseAttempts {
+  invalidWrites: Map<string, string>;
+  missingBugs: Set<string>;
 }
 
 export interface ArchiveBugCloseMemory {
@@ -99,13 +106,16 @@ function missingBug(error: unknown): boolean {
   return error instanceof BugWriteError && error.code === 'BUG_WRITE_REJECTED' && error.serverCode === 'not-found';
 }
 
-async function writeFixed(ports: CloseArchivedBugsPorts, bugKey: string, reason: string, retry: CloseArchivedBugsResult['retry']): Promise<boolean> {
-  const attempt = async (): Promise<ArchivedBugLeaseError | 'done' | 'missing'> => {
+type CloseAttempt = 'done' | 'missing' | 'invalid' | 'lease-required';
+
+async function writeFixed(ports: CloseArchivedBugsPorts, bugKey: string, reason: string, invalidWrites: Map<string, string>, retry: CloseArchivedBugsResult['retry']): Promise<CloseAttempt> {
+  const attempt = async (): Promise<ArchivedBugLeaseError | Exclude<CloseAttempt, 'lease-required'>> => {
     try {
-      await ports.setFixed(bugKey, reason);
+      await ports.setFixed(bugKey, reason, invalidWrites);
       return 'done';
     } catch (error) {
       if (error instanceof ArchivedBugLeaseError) return error;
+      if (error instanceof ArchivedBugInvalidWrite) return 'invalid';
       if (missingBug(error)) {
         process.emitWarning(`archived bug close skipped ${bugKey}: ${error instanceof Error ? error.message : String(error)}`);
         return 'missing';
@@ -114,18 +124,16 @@ async function writeFixed(ports: CloseArchivedBugsPorts, bugKey: string, reason:
     }
   };
   const first = await attempt();
-  if (first === 'done') return true;
-  if (first === 'missing') return false;
+  if (!(first instanceof ArchivedBugLeaseError)) return first;
   await ports.wait(first.retryAfterMs ?? 0);
   const second = await attempt();
-  if (second === 'done') return true;
-  if (second === 'missing') return false;
+  if (!(second instanceof ArchivedBugLeaseError)) return second;
   retry.push({ bugKey, retryAfterMs: second.retryAfterMs });
-  return false;
+  return 'lease-required';
 }
 
 export async function closeBugsNamedByArchivedChange(root: string, changeId: string, ports: CloseArchivedBugsPorts): Promise<CloseArchivedBugsResult> {
-  return closeArchivedChange(root, changeId, ports, () => readActiveBugReferences(root));
+  return createArchivedBugCloser(root, ports)(changeId);
 }
 
 async function readActiveBugReferences(root: string): Promise<Map<string, string[]> | null> {
@@ -154,7 +162,7 @@ async function readActiveBugReferences(root: string): Promise<Map<string, string
   return activeByKey;
 }
 
-async function closeArchivedChange(root: string, changeId: string, ports: CloseArchivedBugsPorts, readActive: () => Promise<Map<string, string[]> | null>): Promise<CloseArchivedBugsResult> {
+async function closeArchivedChange(root: string, changeId: string, ports: CloseArchivedBugsPorts, readActive: () => Promise<Map<string, string[]> | null>, attempts: ArchiveBugCloseAttempts): Promise<CloseArchivedBugsResult> {
   const empty: CloseArchivedBugsResult = { closed: [], skipped: [], retry: [], incomplete: false };
   if (!CHANGE_ID.test(changeId)) return empty;
   const archiveDir = join(root, 'openspec', 'changes', 'archive');
@@ -188,20 +196,26 @@ async function closeArchivedChange(root: string, changeId: string, ports: CloseA
       result.skipped.push({ bugKey: key, active });
       continue;
     }
-    if (await writeFixed(ports, key, `зміна ${changeId} заархівована`, result.retry)) result.closed.push(key);
+    const archiveBug = `${changeId}:${key}`;
+    if (attempts.missingBugs.has(archiveBug)) continue;
+    const outcome = await writeFixed(ports, key, `зміна ${changeId} заархівована`, attempts.invalidWrites, result.retry);
+    if (outcome === 'done') result.closed.push(key);
+    if (outcome === 'missing') attempts.missingBugs.add(archiveBug);
+    if (outcome === 'invalid') result.incomplete = true;
   }
   return result;
 }
 
-export function createArchivedBugCloser(root: string, ports: CloseArchivedBugsPorts): (changeId: string) => Promise<CloseArchivedBugsResult> {
+export function createArchivedBugCloser(root: string, ports: CloseArchivedBugsPorts) {
   let active: Promise<Map<string, string[]> | null> | undefined;
-  return changeId => closeArchivedChange(root, changeId, ports, () => active ??= readActiveBugReferences(root));
+  return (changeId: string, attempts: ArchiveBugCloseAttempts = { invalidWrites: new Map(), missingBugs: new Set() }) =>
+    closeArchivedChange(root, changeId, ports, () => active ??= readActiveBugReferences(root), attempts);
 }
 
 export async function observeArchivedChangeBugCloses(
   root: string,
   memory: ArchiveBugCloseMemory,
-  close: (changeId: string) => Promise<CloseArchivedBugsResult | void>,
+  close: (changeId: string, attempts: ArchiveBugCloseAttempts) => Promise<CloseArchivedBugsResult | void>,
 ): Promise<void> {
   const listed = await listTree(root);
   if (listed.absent) return;
@@ -211,6 +225,10 @@ export async function observeArchivedChangeBugCloses(
     return;
   }
   const seen = new Set(prior.archives);
+  const attempts = {
+    invalidWrites: new Map(prior.invalidWrites),
+    missingBugs: new Set(prior.missingBugs),
+  };
   let changed = false;
   for (const name of listed.archives) {
     if (seen.has(name)) continue;
@@ -228,17 +246,28 @@ export async function observeArchivedChangeBugCloses(
     }
     if (!successful) continue;
     let result: CloseArchivedBugsResult | void;
-    try { result = await close(changeId); }
+    try { result = await close(changeId, attempts); }
     catch (error) {
       process.emitWarning(error instanceof Error ? error.message : String(error));
       continue;
     }
-    if (result?.incomplete) continue;
     if (result?.retry?.length) process.emitWarning(`archived bug close still lease-required for ${result.retry.map(item => item.bugKey).join(', ')}`);
+    if (result?.incomplete) continue;
     seen.add(name);
     changed = true;
   }
-  if (changed) memory.write({ active: listed.active, archives: [...seen].sort() });
+  const invalidWrites = [...attempts.invalidWrites];
+  const missingBugs = [...attempts.missingBugs];
+  const attemptsChanged = JSON.stringify(invalidWrites) !== JSON.stringify(prior.invalidWrites ?? [])
+    || missingBugs.length !== (prior.missingBugs?.length ?? 0);
+  if (changed || attemptsChanged) {
+    memory.write({
+      active: listed.active,
+      archives: [...seen].sort(),
+      ...(invalidWrites.length ? { invalidWrites } : {}),
+      ...(missingBugs.length ? { missingBugs } : {}),
+    });
+  }
 }
 
 export async function noteHandledChangeArchives(root: string, memory: ArchiveBugCloseMemory, changeId: string): Promise<void> {
@@ -258,5 +287,5 @@ export async function noteHandledChangeArchives(root: string, memory: ArchiveBug
     seen.add(name);
     changed = true;
   }
-  if (changed) memory.write({ active: prior.active, archives: [...seen].sort() });
+  if (changed) memory.write({ ...prior, archives: [...seen].sort() });
 }

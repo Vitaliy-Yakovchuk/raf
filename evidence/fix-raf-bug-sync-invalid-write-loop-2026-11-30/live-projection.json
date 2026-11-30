@@ -1,0 +1,151 @@
+{
+  "sourceLog": "/home/dev/.raf/service.log",
+  "invalidInputLinesWithoutKey": 81946,
+  "missing": [
+    {
+      "bugKey": "projects/etchly/bug#b3da643afe959737e0db20fa5497a80a8d6763c324cc0d1fb873975e9421a230",
+      "code": "dash-not-found",
+      "count": 25075
+    },
+    {
+      "bugKey": "projects/etchly/bug#34765d00",
+      "code": "local-not-found",
+      "count": 14938
+    },
+    {
+      "bugKey": "projects/etchly/bug#27b28d7f",
+      "code": "local-not-found",
+      "count": 14938
+    },
+    {
+      "bugKey": "projects/etchly/bug#2f922ef3",
+      "code": "local-not-found",
+      "count": 1
+    }
+  ],
+  "pendingArchives": [
+    {
+      "archive": "2026-11-08-fix-etchly-prod-bug-report-stuck",
+      "localStatusCounts": {
+        "rejected": 1,
+        "fixed": 1
+      },
+      "rejected": [
+        {
+          "rawId": "5574106c-d591-4657-bc0e-ff0d9b926595",
+          "env": "prod",
+          "status": "rejected",
+          "revision": 3
+        }
+      ]
+    },
+    {
+      "archive": "2026-11-15-complete-etchly-statistics",
+      "localStatusCounts": {
+        "rejected": 1
+      },
+      "rejected": [
+        {
+          "rawId": "35800c21632e53022a0e8e55f44350c4917190e1b2d9f2f938d8812ee09ff679",
+          "env": "dev1",
+          "status": "rejected",
+          "revision": 4
+        }
+      ]
+    },
+    {
+      "archive": "2026-11-16-fix-etchly-course-not-created",
+      "localStatusCounts": {
+        "new": 1,
+        "fixed": 1,
+        "rejected": 1
+      },
+      "rejected": [
+        {
+          "rawId": "d56ae3e4-b951-4fd4-b348-815488ffe7b3",
+          "env": "dev1",
+          "status": "rejected",
+          "revision": 2
+        }
+      ]
+    },
+    {
+      "archive": "2026-11-16-fix-etchly-dev1-chats-and-slow-reload",
+      "localStatusCounts": {
+        "fixed": 21,
+        "rejected": 1
+      },
+      "rejected": [
+        {
+          "rawId": "3dfbb4196b4b5b5fac8b6172bb5ca503f03060da28b55cdc7e12ef5fcf63ed0e",
+          "env": "dev1",
+          "status": "rejected",
+          "revision": 3
+        }
+      ]
+    },
+    {
+      "archive": "2026-11-22-fix-etchly-bugs-2026-11-22",
+      "localStatusCounts": {
+        "rejected": 9,
+        "fixed": 31
+      },
+      "rejected": [
+        {
+          "rawId": "0699b2f2ca0d8ab4b9794d23199d52947563150eb115505370f5152910d299e4",
+          "env": "dev1",
+          "status": "rejected",
+          "revision": 4
+        },
+        {
+          "rawId": "14339094e792b3c6ed1f8ecf3afb395e9f69ed7b35b7161945c5a4f546cae667",
+          "env": "prod",
+          "status": "rejected",
+          "revision": 3
+        },
+        {
+          "rawId": "48c5c83109ea3da4c7d67fe1706ccd65ef67dcb6412c901c7f1ce6f88142f2d9",
+          "env": "prod",
+          "status": "rejected",
+          "revision": 3
+        },
+        {
+          "rawId": "4f4313d44693cfc56b891f70432d4d763ff503ec686b38be410dd6e1ecc0a7cf",
+          "env": "prod",
+          "status": "rejected",
+          "revision": 3
+        },
+        {
+          "rawId": "51f0267e11d5dff7a0ec1f3be0f17cbb5294d92e25a14303f6f8a84bad70df20",
+          "env": "dev1",
+          "status": "rejected",
+          "revision": 4
+        },
+        {
+          "rawId": "b95ed235d750e857ebc91164841141b7d06c3175cc4f22b81ae72807c3302687",
+          "env": "prod",
+          "status": "rejected",
+          "revision": 3
+        },
+        {
+          "rawId": "cb9d8533-394d-4a2b-9255-893502f1a200",
+          "env": "dev1",
+          "status": "rejected",
+          "revision": 8
+        },
+        {
+          "rawId": "mermaid-dlia-dokumentatsii-flowchart-sequence-i-class-diahramy/1/0",
+          "env": "dev1",
+          "status": "rejected",
+          "revision": 6
+        },
+        {
+          "rawId": "mermaid-flowchart-i-sequence-diahramy/1/0",
+          "env": "dev1",
+          "status": "rejected",
+          "revision": 5
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+diff --git a/openspec/changes/fix-raf-bug-sync-invalid-write-loop-2026-11-30/tasks.md b/openspec/changes/fix-raf-bug-sync-invalid-write-loop-2026-11-30/tasks.md
+index 3eb48755be..942886a476 100644
+--- a/openspec/changes/fix-raf-bug-sync-invalid-write-loop-2026-11-30/tasks.md
++++ b/openspec/changes/fix-raf-bug-sync-invalid-write-loop-2026-11-30/tasks.md
+@@ -1,3 +1,8 @@
+ ## 1. Виправлення
+ 
+ - [ ] 1.1 [implement] raf (hotfix, raf-hotfix): за service.log і bug-sync.ts встановити, який жук або поле Dash відхиляє як invalid-input. RED — native/unit на bug-sync: відхилений Dash запис повторюється в кожному циклі. GREEN — причину invalid-input виправлено (дані доходять до Dash); запис, відхилений як недійсний, повторюється лише після зміни даних і видно в одній відмові з ідентифікатором; archived close для відсутніх жуків не повторюється. Після GREEN — штатна активація main.
++
++## Перевірка пункту 1.1
++
++- RED: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-bug-sync-invalid-write-loop-2026-11-30/bug-sync --files test/close-archived-change-bugs.test.ts`.
++- GREEN: `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-bug-sync-invalid-write-loop-2026-11-30/bug-sync --files test/close-archived-change-bugs.test.ts test/bug-status-lease-z480.test.ts test/bug-status-expired-own-lease.test.ts`. Таймаут — `conf/flow.json#/unitTests/timeoutMs`.

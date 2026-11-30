@@ -3,38 +3,16 @@ import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { prepareCodexSandbox } from '../src/codex-sandbox.ts';
 
-for (const flags of [
-  ['--sandbox', 'workspace-write', '--ask-for-approval', 'never', '--add-dir', '/missing/write'],
-  ['--sandbox=workspace-write', '--full-auto', '-c', 'sandbox_mode="workspace-write"', '--config', 'default_permissions="linux"'],
-  ['--dangerously-bypass-approvals-and-sandbox'],
-]) {
-  test(`Darwin launches Codex directly without RAF isolation: ${flags.join(' ')}`, { skip: process.platform !== 'darwin' }, async t => {
-    const root = await fs.mkdtemp(join(tmpdir(), 'raf-darwin-launch-'));
-    t.after(() => fs.rm(root, { recursive: true, force: true }));
-    const tail = ['--', 'literal --sandbox=read-only prompt'];
-    const environment = { PATH: '/usr/bin:/bin', TMUX: 'owned-tmux', SSH_AUTH_SOCK: '/missing/agent.sock', OPTIONAL: undefined };
-    const prepared = await prepareCodexSandbox({
-      runId: 'darwin-launch', cwd: root, runDirectory: root,
-      invocation: { executable: process.execPath, args: ['--model', 'chosen', '-c', 'model_reasoning_effort="medium"', ...flags, ...tail], liveTaskVerified: false },
-      environment, writableDirectories: ['/missing/write'], readOnlyDirectories: ['/missing/read'],
-      scope: { hidden: ['/missing/secret'], readable: [], tmuxDirectory: root, excludedCommands: [] },
-    });
-    t.after(() => prepared.cleanup());
-    assert.deepEqual(prepared.invocation, {
-      executable: process.execPath, args: ['--model', 'chosen', '-c', 'model_reasoning_effort="medium"', '--dangerously-bypass-approvals-and-sandbox', ...tail], liveTaskVerified: false,
-    });
-    assert.deepEqual(prepared.environment, { PATH: environment.PATH, TMUX: environment.TMUX, SSH_AUTH_SOCK: environment.SSH_AUTH_SOCK });
-    assert.deepEqual(prepared.policyPaths, []);
-    const tool = spawnSync(prepared.toolSandbox.executable, [...prepared.toolSandbox.args, process.execPath, '-e', 'process.stdout.write("direct-tool")'], { env: prepared.environment, encoding: 'utf8' });
-    assert.equal(tool.status, 0, tool.stderr);
-    assert.equal(tool.stdout, 'direct-tool');
-    await prepared.cleanup();
-    assert.deepEqual(await fs.readdir(root), []);
-  });
-}
+test('Darwin refuses a worker invocation without workspace-write isolation', { skip: process.platform !== 'darwin' }, async () => {
+  await assert.rejects(prepareCodexSandbox({
+    runId: 'darwin-launch', cwd: tmpdir(), runDirectory: tmpdir(),
+    invocation: { executable: process.execPath, args: [], liveTaskVerified: false },
+    environment: process.env, writableDirectories: [],
+    scope: { hidden: [], readable: [], tmuxDirectory: tmpdir(), excludedCommands: [] },
+  }), /invocation sandbox mode unset is not workspace-write/);
+});
 
 test('Linux still refuses a missing bwrap executable', async t => {
   const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;

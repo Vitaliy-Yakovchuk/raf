@@ -73,13 +73,20 @@ for (const oversized of [false, true]) {
     };
     t.after(async () => { run(['kill-server']); await rm(root, { recursive: true, force: true }); });
     let inspected = false;
-    const inspect = () => {
-      const pane = run(['display-message', '-p', '-t', '=owned:0.0', '#{pane_pid}|#{pane_dead}']);
-      assert.equal(pane.exitCode, 0, pane.stderr);
-      const [pid, dead] = pane.stdout.trim().split('|');
-      if (process.platform !== 'linux') {
+    const inspect = async () => {
+      const deadline = Date.now() + 5000;
+      for (;;) {
+        const pane = run(['display-message', '-p', '-t', '=owned:0.0', '#{pane_pid}|#{pane_dead}']);
+        assert.equal(pane.exitCode, 0, pane.stderr);
+        const [pid, dead] = pane.stdout.trim().split('|');
+        if (process.platform === 'linux') break;
+        if (dead !== '1' && Date.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 10));
+          continue;
+        }
         assert.equal(dead, '1', 'bootstrap must leave a dead pane without a live placeholder');
         if (pid) assert.throws(() => process.kill(Number(pid), 0), { code: 'ESRCH' });
+        break;
       }
       inspected = true;
     };
@@ -91,10 +98,10 @@ for (const oversized of [false, true]) {
         if (split >= 0) {
           const bootstrap = run(command.args.slice(0, split - 1));
           assert.equal(bootstrap.exitCode, 0, bootstrap.stderr);
-          inspect();
+          await inspect();
           return run(command.args.slice(split));
         }
-        if (command.args[0] === 'source-file') inspect();
+        if (command.args[0] === 'source-file') await inspect();
         return run(command.args, command.stdin);
       },
       protocols: { codex: { invocation: () => ({ executable: process.execPath, args: ['--input-type=commonjs', '-e', 'require("node:fs").writeFileSync(process.argv[1], JSON.stringify(process.argv.slice(2)))', output, ...payloads] }), observe: () => ({ status: 'starting' }) } } as Record<AgentRunner, RunnerProtocol>,

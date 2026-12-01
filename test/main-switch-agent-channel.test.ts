@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { dirname, join } from "node:path";
+import { createInterface } from "node:readline";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { agentChannelReadOnlyPaths, runPublishedAgentChannel } from "../src/main-switch-agent-launcher.ts";
 import { codexBwrapWrapper, protectCodexReadOnlyPaths } from "../src/codex-sandbox.ts";
@@ -831,7 +832,9 @@ test("native policy protects canonical Git aliases as well as the spelling grant
   assert.ok(policy.readOnlyPaths.includes(canonical));
 });
 
-async function publishedLauncherFixture() {
+const publishedFixtureEntrypoint = `import{readdirSync}from'node:fs';process.stdout.write(JSON.stringify({argv:process.argv.slice(2),cwd:process.cwd(),entrypoint:process.argv[1],pinned:readdirSync(process.env.CHANNEL_CONTROL+'/readers').length>0})+'\\n');process.stderr.write('literal $() stderr\\n');process.exitCode=17;`;
+
+async function publishedLauncherFixture(entrypoint = publishedFixtureEntrypoint) {
   const root = await fs.mkdtemp(join(tmpdir(), "raf-launcher-"));
   const source = fileURLToPath(new URL("../", import.meta.url)).replace(/\/$/, "");
   const A = join(root, "raf-main-a");
@@ -842,7 +845,7 @@ async function publishedLauncherFixture() {
   const git = (...args: string[]) => execFileSync("git", ["-C", A, ...args], { env: environment, encoding: "utf8" }).trim();
   try {
     for (const directory of [join(root, "conf"), join(A, "bin"), home, work]) await fs.mkdir(directory, { recursive: true });
-    await fs.writeFile(join(A, "bin/raf.ts"), `import{readdirSync}from'node:fs';process.stdout.write(JSON.stringify({argv:process.argv.slice(2),cwd:process.cwd(),entrypoint:process.argv[1],pinned:readdirSync(process.env.CHANNEL_CONTROL+'/readers').length>0})+'\\n');process.stderr.write('literal $() stderr\\n');process.exitCode=17;`);
+    await fs.writeFile(join(A, "bin/raf.ts"), entrypoint);
     git("init", "-b", "main");
     git("add", "bin");
     git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-m", "published fixture");
@@ -915,7 +918,7 @@ test("QA source registration preserves pre-existing fixture contents", async t =
     await fs.mkdir(join(temporary, "conf"));
     await fs.mkdir(join(temporary, "home"));
     await fs.writeFile(join(codeRoot, "bin/fixture-marker"), "retain fixture contents\n");
-    await fs.writeFile(join(temporary, "conf/projects.json"), JSON.stringify({ projects: { raf: { path: "raf-main", branchPaths: { main: "raf-main", develop: "raf-develop" } } } }));
+    await fs.writeFile(join(temporary, "conf/projects.json"), JSON.stringify({ projects: { raf: { path: "raf-main", branchPaths: { main: "raf-main", develop: "raf-develop", hotfix: "raf-hotfix" } } } }));
     await fs.copyFile(new URL("../../conf/raf.json", import.meta.url), join(temporary, "conf/raf.json"));
     let failure: unknown;
     try { await prepareProductionQaFixture(t, { root: temporary, home: join(temporary, "home") }); }
@@ -973,17 +976,15 @@ test("production launcher rejects unissued origins and shell expansion before op
   }
 });
 
-test("production launcher verifies registered caller and pins published code through exact output and exit", async () => {
-  const f = await publishedLauncherFixture();
-  try {
-    const launcher = new URL("file://" + join(f.source, "src/main-switch-agent-launcher.ts")).href;
-    const origin = join(f.source, "src/main-switch-agent-launcher.ts");
-    const state = new URL("file://" + join(f.source, "src/state-store.ts")).href;
-    const guard = new URL("file://" + join(f.source, "src/state-migration-guard.ts")).href;
-    const runtime = new URL("file://" + join(f.source, "src/os-runtime.ts")).href;
-    const issued = `node ${join(f.source, "bin/raf.ts")} agent ps`;
-    const input = { orchestratorRoot: f.root, homeDirectory: f.home, cwd: f.work, runId: "fixture-run", agentId: "fixture-agent", issuedCommands: [issued], command: issued };
-    const script = `
+function registeredLauncherScript(f: Awaited<ReturnType<typeof publishedLauncherFixture>>) {
+  const launcher = new URL("file://" + join(f.source, "src/main-switch-agent-launcher.ts")).href;
+  const origin = join(f.source, "src/main-switch-agent-launcher.ts");
+  const state = new URL("file://" + join(f.source, "src/state-store.ts")).href;
+  const guard = new URL("file://" + join(f.source, "src/state-migration-guard.ts")).href;
+  const runtime = new URL("file://" + join(f.source, "src/os-runtime.ts")).href;
+  const issued = `node ${join(f.source, "bin/raf.ts")} agent ps`;
+  const input = { orchestratorRoot: f.root, homeDirectory: f.home, cwd: f.work, runId: "fixture-run", agentId: "fixture-agent", issuedCommands: [issued], command: issued };
+  return `
 const {runPublishedAgentChannel}=await import(${JSON.stringify(launcher)});
 const {openStateStore}=await import(${JSON.stringify(state)});
 const {productionStateContext}=await import(${JSON.stringify(guard)});
@@ -999,7 +1000,12 @@ store.close();
 await (async()=>{try{await runPublishedAgentChannel({...input,agentId:'forged'});throw new Error('forged caller was accepted')}catch(error){if(error.code!=='CHANNEL_COMMAND_DENIED')throw error}})();
 process.exitCode=await runPublishedAgentChannel(input);
 `;
-    const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], { cwd: f.work, env: { ...f.environment, CHANNEL_CONTROL: join(f.common, "raf-hotfix") }, encoding: "utf8", timeout: 30000 });
+}
+
+test("production launcher verifies registered caller and pins published code through exact output and exit", async () => {
+  const f = await publishedLauncherFixture();
+  try {
+    const result = spawnSync(process.execPath, ["--input-type=module", "-e", registeredLauncherScript(f)], { cwd: f.work, env: { ...f.environment, CHANNEL_CONTROL: join(f.common, "raf-hotfix") }, encoding: "utf8", timeout: 30000 });
     assert.equal(result.status, 17, result.stderr);
     assert.equal(result.signal, null);
     assert.equal(result.stderr, "literal $() stderr\n");
@@ -1012,6 +1018,61 @@ process.exitCode=await runPublishedAgentChannel(input);
     assert.deepEqual(await fs.readdir(join(f.common, "raf-hotfix/readers")), []);
   } finally { await fs.rm(f.root, { recursive: true, force: true }); }
 });
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  test(`production launcher forwards ${signal} and waits for CLI cleanup`, async t => {
+    const f = await publishedLauncherFixture(`
+      const keepAlive = setInterval(() => {}, 1000);
+      for (const signal of ['SIGINT', 'SIGTERM']) {
+        process.on(signal, () => {
+          clearInterval(keepAlive);
+          process.stdout.write(signal + '\\n');
+          process.exitCode = 17;
+        });
+      }
+      process.stdout.write(process.pid + '\\n');
+    `);
+    const wrapper = spawn(process.execPath, ["--input-type=module", "-e", registeredLauncherScript(f)], {
+      cwd: f.work, env: f.environment, stdio: ["ignore", "pipe", "inherit"],
+    });
+    const output = createInterface({ input: wrapper.stdout });
+    const closed = new Promise<void>(resolve => wrapper.once("close", resolve));
+    const received: string[] = [];
+    output.on("line", line => received.push(line));
+    let cliPid: number | undefined;
+    let cliExited = false;
+    try {
+      const ready = once(output, "line", { signal: t.signal });
+      const exited = once(wrapper, "exit", { signal: t.signal });
+      const [pid] = await Promise.race([ready, exited.then(([code, signal]) => {
+        throw new Error(`launcher exited before CLI was ready (${code ?? signal})`);
+      })]);
+      cliPid = Number(pid);
+      assert.ok(Number.isInteger(cliPid) && cliPid > 1);
+      assert.equal(wrapper.kill(signal), true);
+      const [code, wrapperSignal] = await exited;
+      if (wrapperSignal) {
+        process.kill(cliPid, 0);
+        assert.fail(`launcher exited on ${wrapperSignal} while CLI ${cliPid} was still alive`);
+      }
+      await closed;
+      cliExited = true;
+      assert.equal(code, 17);
+      assert.deepEqual(received, [pid, signal]);
+      assert.deepEqual(await fs.readdir(join(f.common, "raf-hotfix/readers")), []);
+    } finally {
+      if (wrapper.exitCode === null && wrapper.signalCode === null) wrapper.kill("SIGKILL");
+      if (cliPid && !cliExited) {
+        try { process.kill(cliPid, "SIGKILL"); }
+        catch (error) { if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error; }
+      }
+      output.close();
+      await closed;
+       await fs.rm(f.root, { recursive: true, force: true });
+      await fs.rm(f.root, { recursive: true, force: true });
+    }
+  });
+}
 
 test("logical main parent becomes read-only while existing Orchestrator Git and assigned directories remain writable", async () => {
   const f = await publishedLauncherFixture();

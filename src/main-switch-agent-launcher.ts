@@ -77,12 +77,20 @@ export async function runPublishedAgentChannel(input: PublishedAgentChannelReque
   try {
     const environment = { ...process.env, HOME: input.homeDirectory, RAF_ORCHESTRATOR_ROOT: input.orchestratorRoot };
     for (const key of Object.keys(environment)) if (key.startsWith('GIT_') || ['NODE_OPTIONS', 'NODE_PATH'].includes(key)) delete environment[key];
-    return await new Promise<number>((resolveExit, reject) => {
-      const child = spawn(process.execPath, [join(lease.generationRoot, 'bin/raf.ts'), ...words.slice(2)],
-        { cwd: input.cwd, env: environment, shell: false, stdio: ['ignore', 'inherit', 'inherit'] });
-      child.once('error', reject);
-      child.once('close', (code, signal) => resolveExit(code ?? (signal ? 128 + (constants.signals[signal] ?? 0) : 1)));
-    });
+    const child = spawn(process.execPath, [join(lease.generationRoot, 'bin/raf.ts'), ...words.slice(2)],
+      { cwd: input.cwd, env: environment, shell: false, stdio: ['ignore', 'inherit', 'inherit'] });
+    const forwardSignal = (signal: NodeJS.Signals) => { child.kill(signal); };
+    process.on('SIGINT', forwardSignal);
+    process.on('SIGTERM', forwardSignal);
+    try {
+      return await new Promise<number>((resolveExit, reject) => {
+        child.once('error', reject);
+        child.once('close', (code, signal) => resolveExit(code ?? (signal ? 128 + (constants.signals[signal] ?? 0) : 1)));
+      });
+    } finally {
+      process.off('SIGINT', forwardSignal);
+      process.off('SIGTERM', forwardSignal);
+    }
   } finally { await lease.release(); }
 }
 

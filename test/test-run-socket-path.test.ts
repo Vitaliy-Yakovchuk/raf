@@ -1,3 +1,4 @@
+import { readMachineBootIdentity } from '../src/os-runtime.ts';
 import assert from 'node:assert/strict';
 import { execFileSync, fork, type ChildProcess } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
@@ -103,8 +104,10 @@ before(() => {
     workspaceConfFingerprints: Object.fromEntries(['flow.json', 'test-runs.json', 'projects.json', 'raf.json', 'raf-constants.json'].map(name => [name, createHash('sha256').update(readFileSync(join(sourceConf, name))).digest('hex')])),
     wrapperSha: { available: false, reason: 'coordinator must attest the selected authorized command generation' },
   });
-  assert.equal(process.platform, 'linux', 'this local pathname regression requires the Linux sockaddr_un declaration');
-  const header = ['/usr/include/x86_64-linux-gnu/sys/un.h', '/usr/include/aarch64-linux-gnu/sys/un.h', '/usr/include/sys/un.h'].find(existsSync);
+  const headers = process.platform === 'darwin'
+    ? [join(execFileSync('xcrun', ['--show-sdk-path'], { encoding: 'utf8' }).trim(), 'usr/include/sys/un.h')]
+    : ['/usr/include/x86_64-linux-gnu/sys/un.h', '/usr/include/aarch64-linux-gnu/sys/un.h', '/usr/include/sys/un.h'];
+  const header = headers.find(existsSync);
   assert.ok(header, 'setup: install local libc headers; do not classify this as assertion-red');
   const match = readFileSync(header, 'utf8').match(/sun_path\s*\[\s*(\d+)\s*\]/u);
   assert.ok(match, 'setup: cannot establish local sun_path capacity');
@@ -222,11 +225,11 @@ function fixture(t: TestContext) {
   const evidence = mkdtempSync(join(evidenceDirectory, 'scenario-'));
   t.diagnostic(`Z409 durable evidence: ${evidence}`);
   save(join(evidence, 'scenario.json'), { name: t.name, outerPid: process.pid, outerEnvironment: outerObservation() });
-  const stand = mkdtempSync('/tmp/z409-');
+  const stand = realpathSync(mkdtempSync('/tmp/z409-'));
   const root = join(stand, 'orchestrator');
   const workspace = join(stand, 'workspace');
   const controlHome = join(stand, 'control-home');
-  const unitHome = join('/tmp', `raf-unit-${process.getuid?.() ?? 'user'}`, createHash('sha256').update(JSON.stringify([root, 'raf', workspace])).digest('hex'));
+  const unitHome = join(realpathSync('/tmp'), `raf-unit-${process.getuid?.() ?? 'user'}`, createHash('sha256').update(JSON.stringify([root, 'raf', workspace])).digest('hex'));
   const roots = new Set<string>();
   const invocations: Invocation[] = [];
   let ledger = async (label: string): Promise<void> => {
@@ -259,18 +262,18 @@ function fixture(t: TestContext) {
   });
   const cfgPath = join(root, 'conf/test-runs.json');
   const environment = {
-    PATH: process.env.PATH, LANG: 'C.UTF-8', TZ: 'Etc/UTC',
+    PATH: process.env.PATH, LANG: 'C.UTF-8', TZ: process.env.TZ,
     HOME: controlHome, RAF_QA_HOME: controlHome, RAF_ORCHESTRATOR_ROOT: root,
     TMUX: '', TMUX_PANE: '',
   };
   for (const directory of [join(root, 'conf'), join(root, 'openspec/changes', change), workspace, controlHome]) mkdirSync(directory, { recursive: true });
   mkdirSync(unitHome, { recursive: true, mode: 0o700 });
   t.diagnostic(`fixture unitHome mode: 0${(lstatSync(unitHome).mode & 0o7777).toString(8)}`);
-  for (const name of ['projects.json', 'raf.json', 'raf-constants.json', 'flow.json', 'test-runs.json']) cpSync(join(sourceConf, name), join(root, 'conf', name));
+  for (const name of ['projects.json', 'raf.json', 'raf-constants.json', 'flow.json', 'test-runs.json', 'models.json']) cpSync(join(sourceConf, name), join(root, 'conf', name));
   const projects = json(join(root, 'conf/projects.json'));
   const raf = projects.projects.raf;
   const production = projects.profiles[raf.profile].production;
-  const productionCode = resolve(sourceConf, '..', raf.path);
+  const productionCode = join(root, 'raf-main');
   projects.projects = { raf: { ...raf, path: productionCode, branchPaths: { [production]: productionCode, develop: code, [branch]: workspace } } };
   save(join(root, 'conf/projects.json'), projects);
   execFileSync('git', ['init', '-q', '-b', branch, workspace]);
@@ -323,7 +326,7 @@ process.once('message', ({ argv, evidencePrefix }) => {
     roots.add(path);
     return path;
   };
-  config.temporaryArtifacts.root = makeRoot();
+  config.temporaryArtifacts.root = process.platform === 'darwin' ? realpathSync('/tmp') : makeRoot();
   save(cfgPath, config);
   for (const index of [0, 1]) writeFileSync(join(workspace, files[index]), probeSource(index, evidence));
   writeFileSync(join(workspace, files[2]), "throw new Error('unselected inventory sentinel executed');\n");
@@ -380,11 +383,12 @@ try {
       const processRow = execFileSync('ps', ['-ww', '-p', String(driver.pid), '-o', 'lstart=,command='], { encoding: 'utf8' }).trim().match(/^(\w{3}\s+\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2}\s+\d{4})\s+(.+)$/u);
       assert.ok(processRow, 'fixture requires the actual caller process identity');
       const callerRunId = randomUUID();
+      const boot = await readMachineBootIdentity();
       const store = openStateStore(join(controlHome, '.raf', json(join(root, 'conf/raf.json')).state.fileName));
       try {
         store.sessionRepository.transaction(tx => tx.putSession({
           runId: callerRunId, addressId: `z409-${callerRunId}`, revision: 0, state: 'running',
-          process: { pid: driver.pid!, startedAt: new Date(processRow[1]).toISOString(), runner: 'qa', runnerSessionId: callerRunId, tmuxSession: '', evidence: { command: processRow[2], machineId: readFileSync('/etc/machine-id', 'utf8').trim(), bootId: readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim() } },
+          process: { pid: driver.pid!, startedAt: new Date(processRow[1]).toISOString(), runner: 'qa', runnerSessionId: callerRunId, tmuxSession: '', evidence: { command: processRow[2], ...boot } },
           launchContext: {
             assignment: { root, changes: [{ id: change, items: [{ id: 'Z.409.1', description: 'Isolated production socket channel regression' }] }], baselineArchives: [] },
             selection: { runner: 'qa', model: 'fixture', effort: 'fixture', reason: 'Controlled caller ancestry' },

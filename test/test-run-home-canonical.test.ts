@@ -30,7 +30,7 @@ async function probe(t: test.TestContext, owner?: string, temporaryRoot?: string
   const doubles: Record<string, string> = {
     './production-runtime.ts': `export const sandboxTestControlSnapshot = async () => ({ ancestors: [{ pid: ${process.pid} }], activeChanges: [] });`,
     './state-store.ts': 'export const openStateStore = () => ({ close() {} });',
-    './test-run-unit-state.ts': `export async function prepareUnitTestState(state) { throw Object.assign(new Error('Observed isolated state'), { code: 'HOME_OBSERVED', observed: { home: state.homeDirectory, state: state.statePath, tmp: state.tmpRoot } }); }`,
+    './test-run-unit-state.ts': `export async function cleanupUnitTestArtifacts() { throw new Error('Unexpected fixture cleanup'); } export async function prepareUnitTestState(state) { throw Object.assign(new Error('Observed isolated state'), { code: 'HOME_OBSERVED', observed: { home: state.homeDirectory, state: state.statePath, tmp: state.tmpRoot } }); }`,
     './sandbox-test-run.ts': sandbox,
   };
   if (temporaryRoot) doubles['node:fs'] = `export * from 'node:fs'; import { realpathSync as actualRealpath } from 'node:fs'; export const realpathSync = path => path === '/tmp' ? ${JSON.stringify(temporaryRoot)} : actualRealpath(path);`;

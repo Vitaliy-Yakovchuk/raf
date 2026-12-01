@@ -68,7 +68,7 @@ test('integration QA: same-branch shared library symlink', async () => {
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
-test('integration QA: live OpenSpec assignment and completion reject changed descriptions', async () => {
+test('integration QA: live OpenSpec rejects changed descriptions before launch and verifies completion by ID', async () => {
   const root = await mkdtemp(join(tmpdir(), 'raf-openspec-qa-'));
   try {
     const initialized = await run('openspec', ['init', '--tools', 'none', '--no-animation', '--no-copilot-cloud', root]);
@@ -85,9 +85,11 @@ test('integration QA: live OpenSpec assignment and completion reject changed des
     assert.equal(validation.ok, true, JSON.stringify(validation));
     if (!validation.ok) return;
     assert.equal((await verifyAssignmentCompletion(validation.snapshot, ports)).ok, false);
+    await writeFile(tasksPath, '## 1. QA\n- [ ] 1.1 Different work\n');
+    const stale = await validateAssignment({ root, selections: [{ change: 'qa-fixture', items: [{ id: '1.1', expectedDescription: 'Exercise fixture' }] }] }, ports);
+    assert.equal(stale.ok, false);
+    if (!stale.ok) assert.match(JSON.stringify(stale.issues), /змінив опис/u);
     await writeFile(tasksPath, '## 1. QA\n- [x] 1.1 Different work\n');
-    assert.equal((await verifyAssignmentCompletion(validation.snapshot, ports)).ok, false);
-    await writeFile(tasksPath, '## 1. QA\n- [x] 1.1 Exercise fixture\n');
     assert.equal((await verifyAssignmentCompletion(validation.snapshot, ports)).ok, true);
     const archived = await run('openspec', ['archive', 'qa-fixture', '--yes', '--skip-specs', '--json'], root);
     assert.equal(archived.exitCode, 0, archived.stderr + archived.stdout);

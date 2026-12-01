@@ -163,10 +163,13 @@ export function openStateStore(path: string, options?: import('./state-migration
     }
     return version;
   };
-  const checkSchema = (database: DatabaseSync) => checkVersion({
-    version: Number(database.prepare('PRAGMA user_version').get()?.user_version),
-    objects: database.prepare("SELECT 1 FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' LIMIT 1").get(),
-  });
+  const checkSchema = (database: DatabaseSync) => {
+    const schema = database.prepare(`
+      SELECT user_version, EXISTS(SELECT 1 FROM sqlite_master WHERE name NOT LIKE 'sqlite_%') AS objects
+      FROM pragma_user_version
+    `).get();
+    return checkVersion({ version: Number(schema?.user_version), objects: schema?.objects });
+  };
   if (path !== ':memory:' && existsSync(path)) {
     checkContext();
     checkVersion(inspectStateSchema(path));

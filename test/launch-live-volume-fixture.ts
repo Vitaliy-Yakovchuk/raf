@@ -21,7 +21,7 @@ async function seedLivePlanningVolume(f: ProductionFixture, activeAgents: number
     catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
   }
   const selected = join(f.changeRoot, 'tasks.md');
-  const tasks = await readFile(new URL('limit-db-rows-read-per-query/tasks.md', source), 'utf8');
+  const tasks = await readFile(new URL('archive/2026-11-16-limit-db-rows-read-per-query/tasks.md', source), 'utf8');
   let index = 0;
   const numbered = tasks.replace(/^(\s*-\s+\[[ xX]\]\s+)\S+/gm, (match, prefix) => prefix + '9.' + ++index);
   await writeFile(selected, (await readFile(selected, 'utf8')) + '\n' + numbered);

@@ -14,6 +14,7 @@ import type { AssignmentSnapshot } from './assignment.ts';
 import type { WorkspaceProjectsConfig } from './workspace-routing.ts';
 import { configuredWorkspaceRoute, resolveDevelopmentBranch } from './workspace-routing.ts';
 import { descriptionSourceReferences } from './task-source-references.ts';
+import { numberedTaskPattern } from './task-id.ts';
 
 export interface TaskContextConfiguration {
   readonly projects: WorkspaceProjectsConfig;
@@ -299,7 +300,7 @@ async function archiveWriteBoundaries(root: string, selected: readonly { change:
       if (!match) return [];
       return [{ done: (match[1] ?? '').toLowerCase() === 'x', description: match[2].trim() }];
     }).map((row, index) => {
-      const numbered = /^([0-9]+(?:\.[0-9]+)*[a-zа-яєіїґ]?|[A-Z](?:\.[0-9]+)+)\s+(.+)$/su.exec(row.description);
+      const numbered = numberedTaskPattern.exec(row.description);
       return { done: row.done, id: numbered?.[1] ?? String(index + 1), description: numbered?.[2] ?? row.description };
     });
     const items = selected.filter(row => row.change === change).map(row => row.item);

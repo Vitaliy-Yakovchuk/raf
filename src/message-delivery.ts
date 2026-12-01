@@ -139,12 +139,16 @@ async function deliverInComposer(
   }
   if (!await ports.verify()) return refuse('Recipient identity changed before insertion');
   await ports.paste(message);
-  const deadline = ports.now() + settings.timeouts.transitionMs;
+  const pastedAt = ports.now();
+  const warningAt = pastedAt + settings.timeouts.transitionMs;
+  const deadline = pastedAt + settings.timeouts.overallMs;
   let warned = false;
   let retried = false;
+  let sawPending = false;
   let previousFrame: string | undefined;
   for (;;) {
-    if (!warned && ports.now() >= deadline) { warned = true; process.stderr.write(`Warning: agent acceptance still pending after ${settings.timeouts.transitionMs} ms; waiting\n`); }
+    if (ports.now() >= deadline) return refuse('Recipient did not confirm agent acceptance within the delivery budget');
+    if (!warned && ports.now() >= warningAt) { warned = true; process.stderr.write(`Warning: agent acceptance still pending after ${settings.timeouts.transitionMs} ms; waiting\n`); }
     if (!await ports.verify()) return refuse('Recipient identity changed during delivery');
     const screen = await ports.capture();
     const keys = runnerLimitDismissKeys(settings, screen);
@@ -158,8 +162,9 @@ async function deliverInComposer(
     const inQueue = queued(composer.input);
     const pending = inQueue || matchPendingBrief(settings, composer.input, message) === 'pending' || pendingWrappedMessage(settings, before, screen, message);
     const observation = observeRunnerScreen(settings, { text: screen, version: settings.version, requestedCommand: null });
-    const pendingHint = observation.state === 'unknown_screen' && pending && settings.native.modeHints?.some(hint => screen.split('\n').some(line => line.trim() === hint));
-    if (!recognized(screen) && !pendingHint) return refuse('Recipient screen cannot confirm agent acceptance');
+    const hintOnly = observation.state === 'unknown_screen' && !isNativeWorking(settings, screen) && !isNativeFinished(settings, screen)
+      && settings.native.modeHints?.some(hint => screen.split('\n').some(line => line.trim() === hint));
+    if (!recognized(screen) || (hintOnly && empty(composer.input) && !sawPending)) return refuse('Recipient screen cannot confirm agent acceptance');
     if ((empty(composer.input) || inQueue) && screen !== before) return await ports.verify() ? { accepted: true } : refuse('Recipient identity changed before receipt');
     if (!empty(composer.input) && !pending && previousFrame === screen) return refuse('Recipient composer contains unrelated input');
     if (pending && !inQueue && !retried && previousFrame === screen) {
@@ -168,6 +173,7 @@ async function deliverInComposer(
       await ports.enter();
       retried = true;
     }
+    if (pending) sawPending = true;
     previousFrame = screen;
     await ports.delay(settings.timeouts.pollMs);
   }

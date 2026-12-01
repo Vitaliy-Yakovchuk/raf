@@ -14,7 +14,7 @@ import type { HotfixHost } from '../src/hotfix-worktree.ts';
 const settings = {
   runner: 'claude', version: 'fixture', navigation: [], markers: { ready: ['agent ready'], permission_required: ['Permission required'] },
   native: { composer: '^(?:\\$|❯)(?:\\s|$)', pendingPaste: { pattern: '^\\[Pasted text #\\d+ \\+(\\d+) lines\\]$', unit: 'newlines' }, working: '^Working', identity: { source: 'session_start' } },
-  timeouts: { transitionMs: 20, pollMs: 5 },
+  timeouts: { transitionMs: 20, overallMs: 100, pollMs: 5 },
 } as unknown as ProtocolSettings;
 
 function harness(frames: string[], waitForComposer = true) {

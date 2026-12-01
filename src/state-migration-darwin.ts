@@ -52,7 +52,7 @@ function targets(statePath: string) {
 }
 
 function provedNonRaf(command: string | undefined): boolean {
-  const name = command ? basename(command).trim() : '';
+  const name = command ? basename(command).trim().replace(/^\((.+)\)$/, '$1') : '';
   if (!name) return false;
   return !/^(?:node|nodejs|raf|bun|deno)(?:$|[-_.\s\d])/i.test(name);
 }
@@ -62,8 +62,9 @@ function descriptors(stdout: string, eligible: Set<number>, uid: number, identit
   const covered = new Set<number>();
   let owner: number | undefined;
   let processUid: number | undefined;
-  let file: { kind?: string; device?: string; inode?: string } | undefined;
+  let file: { fd: string; kind?: string; device?: string; inode?: string; name?: string } | undefined;
   let held = false;
+  let staleDescriptor = false;
   const finishFile = () => {
     if (!file) return;
     const untyped = !file.kind || /unknown|unkn|\?/i.test(file.kind);
@@ -71,7 +72,9 @@ function descriptors(stdout: string, eligible: Set<number>, uid: number, identit
     const devInode = file.device && file.inode ? `${BigInt(file.device)}:${BigInt(file.inode)}` : undefined;
     if (untyped) {
       if (devInode) { if (identities.has(devInode)) held = true; }
-      else if (!provedNonRaf(owner === undefined ? undefined : commands.get(owner))) throw new Error('Unproved descriptor type');
+      else if (!file.kind && !file.device && !file.inode && /^\d+$/.test(file.fd) && file.name === 'vnode: FD unavailable') {
+        staleDescriptor = true;
+      } else if (!provedNonRaf(owner === undefined ? undefined : commands.get(owner))) throw new Error('Unproved descriptor type');
     } else if (regular && devInode && identities.has(devInode)) held = true;
     file = undefined;
   };
@@ -101,7 +104,11 @@ function descriptors(stdout: string, eligible: Set<number>, uid: number, identit
         finishFile();
         if (owner === undefined || processUid !== uid || !value || /[\r\n]/.test(value)) throw new Error('Unproved descriptor');
         if (value === 'NOFD') break;
-        file = {};
+        file = { fd: value };
+        break;
+      case 'n':
+        if (!file || file.name !== undefined) throw new Error('Malformed descriptor name');
+        file.name = value;
         break;
       case 't':
         if (!file || file.kind || !/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('Malformed descriptor type');
@@ -119,10 +126,10 @@ function descriptors(stdout: string, eligible: Set<number>, uid: number, identit
     }
   }
   finishProcess();
-  return { covered, held };
+  return { covered, held, staleDescriptor };
 }
 
-export async function inspectDarwinMigrationClients(statePath: string, run: typeof capture = capture): Promise<Inspection> {
+async function inspectSnapshot(statePath: string, run: typeof capture): Promise<Inspection | 'retry'> {
   try {
     const uid = process.getuid?.();
     if (uid === undefined || !Number.isSafeInteger(uid)) return 'unknown';
@@ -131,7 +138,7 @@ export async function inspectDarwinMigrationClients(statePath: string, run: type
     const eligible = new Set([...before].filter(([, row]) => row.uid === uid).map(([pid]) => pid));
     let covered = new Set<number>();
     if (eligible.size) {
-      const result = await run('/usr/sbin/lsof', ['-nP', '-a', '-u', String(uid), '-p', [...eligible].join(','), '-F0pufDit']);
+      const result = await run('/usr/sbin/lsof', ['-nP', '-a', '-u', String(uid), '-p', [...eligible].join(','), '-F0pufDitn']);
       if (result.stderr.trim() || (result.code !== 0 && result.code !== 1)) return 'unknown';
       const commands = new Map<number, string>();
       for (const [pid, row] of before) {
@@ -140,22 +147,35 @@ export async function inspectDarwinMigrationClients(statePath: string, run: type
       }
       const inspection = descriptors(result.stdout, eligible, uid, initialTargets.identities, commands);
       if (inspection.held) return 'incompatible';
+      if (inspection.staleDescriptor) return 'retry';
       covered = inspection.covered;
     }
     const after = await processes(uid, run);
     if (initialTargets.stamp !== targets(statePath).stamp) return 'unknown';
+    let newClient = false;
     for (const [pid, row] of after) {
       if (row.uid !== uid) continue;
       const previous = before.get(pid);
       if (previous?.identity === row.identity && covered.has(pid)) continue;
       const command = row.identity?.split('\0')[1];
-      if (!provedNonRaf(command)) return 'unknown';
+      if (!provedNonRaf(command)) {
+        if (previous && previous.identity !== row.identity) return 'unknown';
+        newClient = true;
+      }
       if (previous && previous.identity !== row.identity && !provedNonRaf(previous.identity?.split('\0')[1])) return 'unknown';
     }
     for (const pid of eligible) {
       const row = after.get(pid);
       if (row && row.uid !== uid) return 'unknown';
     }
-    return 'quiescent';
+    return newClient ? 'retry' : 'quiescent';
   } catch { return 'unknown'; }
+}
+
+export async function inspectDarwinMigrationClients(statePath: string, run: typeof capture = capture): Promise<Inspection> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const result = await inspectSnapshot(statePath, run);
+    if (result !== 'retry') return result;
+  }
+  return 'unknown';
 }

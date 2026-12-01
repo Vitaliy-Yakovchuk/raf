@@ -115,14 +115,32 @@ test('an untyped descriptor whose dev:ino is the state file is incompatible', as
   } finally { state.remove(); }
 });
 
-test('an untyped descriptor of node, raf, bun or deno stays unknown', async () => {
+test('an untyped runtime descriptor requires a complete Darwin inventory before migration', async () => {
   const state = stateFile();
   try {
-    for (const command of ['node', 'nodejs', 'raf', 'bun', 'deno', 'node-20']) {
+    for (const command of ['node', 'nodejs', 'raf', 'bun', 'deno', 'node-20', '(node)']) {
       const result = await inspectDarwinMigrationClients(state.path, run(ps([{ pid: 4102, command }]), {
         code: 0, stdout: untyped(4102),
       }));
       assert.equal(result, 'unknown', command);
+    }
+    const pid = 4102;
+    const snapshot = ps([{ pid, command: 'node' }]);
+    const stale = `${header(pid)}f20\0nvnode: FD unavailable\0\n`;
+    for (const [next, expected] of [
+      [regular(pid, 'REG', state.device + 1n, state.inode), 'quiescent'],
+      [regular(pid, 'REG', state.device, state.inode), 'incompatible'],
+      [stale, 'unknown'],
+    ] as const) {
+      let inventories = 0;
+      const result = await inspectDarwinMigrationClients(state.path, async (executable, args) => {
+        if (executable === '/bin/ps') return { code: 0, stdout: snapshot, stderr: '', helperPid: 7 };
+        assert.equal(executable, '/usr/sbin/lsof');
+        assert.ok(args.includes('-F0pufDitn'));
+        return { code: 0, stdout: inventories++ === 0 ? stale : next, stderr: '', helperPid: 8 };
+      });
+      assert.equal(result, expected);
+      assert.equal(inventories, expected === 'unknown' ? 3 : 2);
     }
   } finally { state.remove(); }
 });

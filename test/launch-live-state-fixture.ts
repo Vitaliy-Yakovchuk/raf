@@ -79,8 +79,6 @@ export async function verifyLiveStateBudget(t: TestContext, prepare: ((fixture: 
   const planningVolume = await prepare?.(f);
   const projects = JSON.parse(await readFile(join(f.confRoot, 'projects.json'), 'utf8'));
   await writeFile(join(f.confRoot, 'briefs/tasks/hotfix.md'), 'FIXTURE_HOTFIX_STAGE');
-  const hotfix = join(f.root, projects.projects.raf.branchPaths.hotfix);
-  execFileSync('git', ['-C', f.cwd, 'worktree', 'add', '-b', 'hotfix', hotfix, 'HEAD'], { stdio: 'pipe' });
   const codexHome = await configureRunners(f);
   seedHistory(f);
   const main = join(f.root, projects.projects.raf.branchPaths.main);

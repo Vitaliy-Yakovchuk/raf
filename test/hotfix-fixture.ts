@@ -375,7 +375,13 @@ if(entry.startsWith(root+'/')&&entry.endsWith('/bin/service.ts')){
     childProcesses.add(child);
     return child;
   }
-  if (mainSlots) await ensureMainLayoutForStart({ root, projects: projects.projects });
+  if (mainSlots) {
+    await ensureMainLayoutForStart({ root, projects: projects.projects });
+    writeFileSync(join(root, '.gitignore'), '/raf-main\n');
+    git(root, environment, 'update-index', '--force-remove', '--', 'raf-main');
+    git(root, environment, 'add', '.gitignore', '.gitmodules', 'raf-main-a');
+    git(root, environment, 'commit', '-m', 'Keep the active main slot machine-local');
+  }
   return { root, home, workingHome, main, hotfix, host, environment, baseCommit, runnerLog, inbox, budget, poll, socket, startMain, mainCommand, liveIdentity, cli, candidate, verified, verifyWorkspace, forkModule, osHomePreload };
 }
 

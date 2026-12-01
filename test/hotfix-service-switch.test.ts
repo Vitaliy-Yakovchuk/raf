@@ -48,9 +48,16 @@ if (operation === 'verify') console.log('/tmp/verified.json');
 `;
     await fs.writeFile(join(root, 'node'), fakeNode, { mode: 0o755 });
     await fs.writeFile(join(root, 'npm'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
-    const env = { ...process.env, PATH: root + ':' + process.env.PATH, HOME: join(root, 'live-home'), CALL_LOG: log, FAIL_OPERATION: failure };
+    await fs.mkdir(join(root, 'raf-hotfix'));
+    const original = await fs.readFile(new URL('../evidence/hotfix-1.1.24/activate.sh', import.meta.url), 'utf8');
+    const script = join(root, 'activate.sh');
+    assert.match(original, /^raf_root=\/srv\/dev\/work\/orchestrator$/m);
+    await fs.writeFile(script, original
+      .replace(/^raf_root=\/srv\/dev\/work\/orchestrator$/m, 'raf_root="$FIXTURE_ROOT"')
+      .replace('mktemp -d /tmp/', 'mktemp -d "$FIXTURE_ROOT"/'));
+    const env = { ...process.env, PATH: root + ':' + process.env.PATH, HOME: join(root, 'live-home'), CALL_LOG: log, FAIL_OPERATION: failure, FIXTURE_ROOT: root };
     delete env.RAF_QA_HOME;
-    const result = await execute('bash', ['evidence/hotfix-1.1.24/activate.sh'], { env }).then(
+    const result = await execute('bash', [script], { env }).then(
       value => ({ ...value, code: 0 }), error => ({ ...error, code: error.code }),
     );
     const calls = (await fs.readFile(log, 'utf8')).trim().split('\n').map(line => JSON.parse(line));

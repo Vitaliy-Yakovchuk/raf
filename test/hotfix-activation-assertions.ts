@@ -57,9 +57,10 @@ function assertMain(f: Awaited<ReturnType<typeof fixture>>, commit: string, mark
   const mainPath = relative(f.root, realpathSync(f.main));
   const logicalEntry = git(f.root, f.environment, "ls-files", "--stage", "raf-main");
   if (lstatSync(f.main).isSymbolicLink()) {
-    assert.match(logicalEntry, /^120000 [a-f0-9]+ 0\traf-main$/u);
-    assert.equal(git(f.root, f.environment, "show", ":raf-main"), readlinkSync(f.main));
+    assert.equal(logicalEntry, "", "the active symlink remains machine-local");
+    assert.equal(readlinkSync(f.main), mainPath);
     assert.equal(git(f.root, f.environment, "config", "-f", ".gitmodules", "--get", "submodule.raf-main.path"), mainPath);
+    assert.equal(git(f.root, f.environment, "config", "--blob", ":.gitmodules", "--get", "submodule.raf-main.path"), mainPath);
   } else assert.match(logicalEntry, /^160000 /u);
   assert.equal(git(f.root, f.environment, "ls-files", "--stage", mainPath), `160000 ${commit} 0\t${mainPath}`);
   assert.ok(statSync(join(f.main, ".git")).isFile(), "main remains a registered submodule");

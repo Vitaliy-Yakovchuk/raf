@@ -11,10 +11,6 @@ test('machine-local main stays untracked through activation and recovery without
   await f.startMain();
   const storage = createProductionMainSymlinkStorage(f.host);
   const g = (...args: string[]) => git(f.root, f.environment, ...args);
-  await fs.writeFile(join(f.root, '.gitignore'), '/raf-main\n');
-  g('rm', '--cached', '--force', '--', 'raf-main');
-  g('add', '.gitignore');
-  g('commit', '-m', 'Keep the active main slot local');
   await fs.writeFile(join(f.root, 'foreign.txt'), 'staged foreign bytes\n');
   g('add', 'foreign.txt');
   await fs.writeFile(join(f.root, 'foreign.txt'), 'unstaged foreign bytes\n');

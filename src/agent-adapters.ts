@@ -66,6 +66,7 @@ export interface AdapterLaunchTransportOptions {
   inspectOwnership(session: AdapterSession): Promise<LaunchOwnership>;
   pollIntervalMs: number;
   waitForExit?(session: AdapterSession): Promise<{ code: number | null; signal: string | null }>;
+  stopOwnedSession?(session: AdapterSession): Promise<void>;
   now?: () => number;
   delay?: (milliseconds: number) => Promise<void>;
 }
@@ -153,7 +154,8 @@ export class TmuxAgentAdapter {
         if (!sameProcessOwnership(actual, identity)) throw new Error('Runner ownership identity mismatch');
         if (actual.tmuxSession !== current().tmuxSession || actual.runner !== current().selection.runner) throw new Error('Runner identity belongs to another launch');
         if (exit) return;
-        await this.stop(current());
+        if (options.stopOwnedSession) await options.stopOwnedSession(current());
+        else await this.stop(current());
         stopped = true;
       },
       lastScreen: async () => {

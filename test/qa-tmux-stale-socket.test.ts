@@ -65,7 +65,7 @@ test('[Z.352] delivery failure after quota cleanup releases reservations and all
     const previousRunners = await f.runners();
     const outcome = await f.run(id);
     assert.equal(outcome.exitCode, 1, JSON.stringify(outcome));
-    assert.match(outcome.result.stderr, /Unknown native input or screen during initial brief submission/u);
+    assert.match(outcome.result.stderr, /Native initial brief acceptance cannot be verified on unknown_screen/u);
     assert.doesNotMatch(outcome.result.stderr, /STATE_CONTEXT_REFUSED|foreign HOME|foreign RAF_QA_HOME/u);
     const runners = await f.runners();
     assert.equal(runners.length, previousRunners.length + 1, 'each attempt really started a native task runner');

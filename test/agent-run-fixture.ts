@@ -225,6 +225,8 @@ export async function agentRunFixture(t: any, mode: string, timeouts: { startupM
   models.routing.runnerTransitions = [];
   const constants = JSON.parse(await fs.readFile(join(sourceRoot, '../conf/raf-constants.json'), 'utf8'));
   constants.commands = constants.commands.filter((x: any) => ['agent run', 'agent close', 'agent message', 'agent ps', 'test run', 'bug show', 'bug comment add', 'bug status set', 'help', ...(options.commands ?? [])].includes(x.path.join(' ')));
+  const runnerLimits = constants.commands.find((x: any) => x.path.join(' ') === 'runner limits');
+  if (runnerLimits) runnerLimits.examples = [`raf runner limits --runners ${runner}`];
   const artifact = join(directory, 'catalog.json');
   const changeDir = join(root, 'openspec', 'changes', change);
   const marker = join(directory, 'fixture.json');
@@ -352,7 +354,7 @@ export async function agentRunFixture(t: any, mode: string, timeouts: { startupM
     try { store.reminderRepository.transaction(tx => tx.save(reminder)); } finally { store.close(); }
   };
   const runners = async () => (await fs.readdir(control)).filter(name => /^runner-\d+\.pid$/.test(name)).map(name => Number(name.slice(7, -4)));
-  const runDirectories = async () => (await fs.readdir(tmpRoot)).filter(name => name !== 'tmux' && name !== '.last-screens');
+  const runDirectories = async () => (await fs.readdir(tmpRoot)).filter(name => !['tmux', '.last-screens', '.delivery-evidence'].includes(name));
   return { directory, control, tmpRoot, git, run, runArgs, command, as, input, inspect, seedReminder, owned, tmuxSessions, runners, runDirectories };
 }
 

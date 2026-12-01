@@ -1941,7 +1941,13 @@ export async function runProductionWorker(
       await publishOwnedProcess(actual);
       return { state: 'owned', identity: actual, processKind: 'agent' };
     }, execute);
-    const transport = adapter.createLaunchTransport({ reportWrapper: { wrap: command => command }, inspectOwnership: ownership, pollIntervalMs: settings.timeouts.pollMs, waitForExit: session => adapter.waitForExit(session) });
+    const transport = adapter.createLaunchTransport({
+      reportWrapper: { wrap: command => command }, inspectOwnership: ownership,
+      pollIntervalMs: settings.timeouts.pollMs, waitForExit: session => adapter.waitForExit(session),
+      stopOwnedSession: async session => {
+        if (!await discardOwnedTmuxSession(execute, session.tmuxSession, settings.timeouts)) fail('LAUNCH_RECOVERABLE', 'Own tmux session processes did not finish after failed launch');
+      },
+    });
     let requestedStatus = false;
     let submittedStatus = false;
     let statusSubmissionPending = false;
@@ -2244,6 +2250,7 @@ export async function runProductionWorker(
       if (!await discardOwnedTmuxSession(execute, request.tmuxSession, settings.timeouts)) { process.stderr.write(`${request.runId}: own tmux session termination is not confirmed\n`); return; }
       const current = tools.current(request.runId);
       if (current?.state !== 'running' || !current.process) return;
+      if (!await processExited(execute, current.process, settings.timeouts)) fail('LAUNCH_RECOVERABLE', 'Failed launch runner exit is not confirmed; task reservations stay until reconciliation');
       tools.state.commitObservation(request.runId, current.revision, { state: 'exited', observedAt: now(), exitCode: null, evidence: 'Failed launch discarded its own tmux session' }, effects);
       const exited = tools.current(request.runId)!;
       await tools.finalize(exited, exited.activity ? [{ kind: 'ended', session: exited, project: exited.activity.project }] : []);

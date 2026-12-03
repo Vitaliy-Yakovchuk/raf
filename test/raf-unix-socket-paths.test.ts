@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { createConnection, createServer } from 'node:net';
 import { isAbsolute, join, resolve } from 'node:path';
 import test, { type TestContext } from 'node:test';
@@ -30,10 +30,10 @@ function longPath(root: string, label: string, multibyte = false): string {
 
 async function fixture(t: TestContext, variant: Variant, endpoint: CaseInput['endpoint'], action: CaseInput['action']) {
   let evidenceDirectory: string | undefined;
-  const root = await mkdtemp('/tmp/z390-');
+  const root = await realpath(await mkdtemp('/tmp/z390-'));
   t.after(async () => {
     try {
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 3 });
       if (evidenceDirectory) await writeFile(join(evidenceDirectory, 'fixture-cleanup.json'), JSON.stringify({ complete: true }), { mode: 0o600 });
     } catch (error) {
       if (evidenceDirectory) await writeFile(join(evidenceDirectory, 'fixture-cleanup.json'), JSON.stringify({ complete: false, reason: (error as Error).message, stack: (error as Error).stack }), { mode: 0o600 });

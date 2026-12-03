@@ -77,7 +77,7 @@ async function hostConnect(probe: Probe): Promise<void> {
 }
 
 async function fixture(t: TestContext) {
-  const root = await mkdtemp('/tmp/ry2-');
+  const root = await realpath(await mkdtemp('/tmp/ry2-'));
   const disposers: Disposer[] = [() => rm(root, { recursive: true, force: true })];
   t.after(async () => {
     const errors: unknown[] = [];

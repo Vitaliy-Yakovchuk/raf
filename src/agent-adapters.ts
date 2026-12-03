@@ -195,7 +195,6 @@ export class TmuxAgentAdapter {
     }
     const environment = startupContextRunnerEnvironment(request.selection.runner, {});
     if (environment.CLAUDE_CODE_FORCE_SESSION_PERSISTENCE) invocation = ['env', 'CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1', ...invocation];
-    invocation = ['env', '-u', 'CLAUDE_CODE_MESSAGING_TOKEN', ...invocation];
     const session: AdapterSession = { tmuxSession: request.tmuxSession, selection: { ...request.selection } };
     const browserCache = hostBrowserCache(process.env);
     const tmuxArgument = (value: string): string => value.endsWith(';') ? `${value.slice(0, -1)}\\;` : value;

@@ -75,7 +75,7 @@ import { loadTaskContextConfiguration, deriveTaskContext, assignmentFingerprint,
 import { probeRunnerAvailability, resolveRunnerExecutable } from './runner-availability.ts';
 import { resolveRunnerRoutingSnapshot } from './runner-routing-snapshot.ts';
 import type { ReminderSessionEffect } from './reminder-repository.ts';
-import { collectRunnerQuotas, readQuotaViews, type CollectionError, type CollectionLock, type CollectionResult, type CurrentQuota, type ProbeTransport, type QuotaCurrentStore } from './quota-collection.ts';
+import { applyModelReset, collectRunnerQuotas, readQuotaViews, type CollectionError, type CollectionLock, type CollectionResult, type CurrentQuota, type ProbeTransport, type QuotaCurrentStore } from './quota-collection.ts';
 import { parseRunnerLimitScreen, runnerLimitDismissKeys, validateQuotaProtocol, quotaProbeInvocation, routingQuotaEntries, type QuotaProtocol, type ScreenQuotaView } from './quota-screens.ts';
 import type { RunnerId } from './runner-protocols.ts';
 import { NO_REPORT_REASON, NOTIFY_TARGET_INVALID, runnerResultAnswer } from './launcher-notice.ts';
@@ -1355,6 +1355,31 @@ export async function createProductionServices(
         try { return await probeRunnerAvailability(protocolFor(configured, runner), { env: process.env, execute }); }
         catch (error) { return { runner, available: false, reason: error instanceof Error ? error.message : String(error) }; }
       }, selection);
+    },
+    resetModel: async id => {
+      const model = configuration.models.models.find(row => row.id === id);
+      if (!model) throw new Error(`Unknown model ${id}`);
+      const { rows, invalid } = await quotaProtocols(context.confRoot, options.protocolSettings);
+      const settings = rows.find(row => row.runner === model.runner);
+      if (!settings) throw new Error(invalid[model.runner] ?? `No reset protocol for ${model.runner}`);
+      const lease = await quotaLock(store, rows).acquire(`quota:${model.runner}`);
+      if (!lease) throw new Error(`A quota operation is active for ${model.runner}`);
+      try {
+        const result = await applyModelReset(settings, id, { transport: quotaTransport(context, execute), now,
+          wait: milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)) });
+        const prior = await quotaStore(store).read(settings.runner);
+        if (prior?.snapshot && 'version' in prior.snapshot) {
+          const snapshot = prior.snapshot;
+          snapshot.modelResets = { ...snapshot.modelResets, [id]: result.resets };
+          for (const pool of snapshot.pools) {
+            if (pool.id === settings.modelPools[id] || pool.id === 'all_models') {
+              for (const window of pool.windows) Object.assign(window, { state: 'unknown', used: null, remaining: null, resetAt: null, resetUncertaintyMs: null });
+            }
+          }
+          await quotaStore(store).replaceCurrent(prior);
+        }
+        return result;
+      } finally { await lease.release(); }
     },
     collectQuotas: async requested => {
       const { rows, invalid } = await quotaProtocols(context.confRoot, options.protocolSettings);

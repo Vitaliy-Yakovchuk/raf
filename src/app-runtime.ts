@@ -53,6 +53,7 @@ export interface RuntimeRunParameters {
   features: string[];
   phase: string;
   complexity: string;
+  model?: string;
   tasks: string[];
   notify?: string;
 }
@@ -121,6 +122,7 @@ export interface RuntimeServices {
     interrupt(id: string, caller: unknown): Promise<void>;
     attachMain(): Promise<MainAttachment>;
   };
+  resetModel?(model: string): Promise<unknown>;
   collectQuotas?(runners: string[]): Promise<CollectionResult>;
 }
 
@@ -272,11 +274,12 @@ export function createAppRuntime(context: RuntimeContext, dependencies: AppRunti
       preparedStage('write-boundaries-end');
       const writeBoundaries = [...workspaceBoundaries, ...gitBoundaries.filter(path => !workspaceBoundaries.includes(path))];
       const policy = handoff ? handoffPolicy(loaded.models, handoff) : loaded.models;
-      const modelRequest = { complexity: params.complexity, role: params.type, ...(handoff ? { previousModel: handoff.causeModel } : {}) };
+      const modelRequest = { complexity: params.complexity, role: params.type, model: params.model, ...(handoff ? { previousModel: handoff.causeModel } : {}) };
       const selection = api.selectModel(policy, await snapshot({ catalog: policy, request: modelRequest }), modelRequest);
       preparedStage('selection-end');
       if (handoff && selection.status === 'selected' && (selection.runner !== handoff.selection.runner || selection.model !== handoff.selection.model || selection.effort !== handoff.selection.effort)) throw fail('RUNNER_UNAVAILABLE', 'selection', 'Routing changed before handoff launch');
-      if (selection.status === 'waiting') throw fail(selection.code, 'selection', selection.reason);
+      if (selection.status === 'waiting') throw fail(selection.code, 'selection', selection.reason, selection.availableModels
+        ? { received: params.model, expected: selection.availableModels } : {});
       const launch: RuntimeLaunch = { ...identity, addressId: params.id,
         ...(notify ? { notify } : {}),
         activity: { type: params.type, project: params.project, features: [...(params.features ?? [])], phase: params.phase, cwd: route.cwd },
@@ -420,6 +423,12 @@ export function createAppRuntime(context: RuntimeContext, dependencies: AppRunti
       return { interrupted: true, id: params.id };
     },
     'main attach': async () => (await service()).control.attachMain(),
+    'runner reset': async params => {
+      const api = await service();
+      if (!api.resetModel) throw fail('COMMAND_UNAVAILABLE', 'runner reset', 'Reset service is unavailable');
+      try { return await api.resetModel(params.model as string); }
+      catch (error) { throw fail('RUNNER_UNAVAILABLE', 'runner reset', describe(error), { received: params.model, retrySafe: false }); }
+    },
     'runner list': async () => (await service()).listModels((await config()).models, await snapshot()),
     'command stats': async () => {
       const loaded = await config();

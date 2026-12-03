@@ -12,31 +12,64 @@ const now = '2030-01-01T00:00:00.000Z';
 
 test('claude 2.1.310 quota probe continues against the verified 2.1.308 protocol with a warning', async () => {
   const conf = JSON.parse(readFileSync(new URL('../../conf/raf.json', import.meta.url), 'utf8'));
-  const settings = validateQuotaProtocol(conf.runnerProtocols.find((row: { runner: string }) => row.runner === 'claude'));
-  assert.equal(settings.version, '2.1.308');
-  const warning = 'версія 2.1.310 не збігається з перевіреною 2.1.308, протокол не перевірено';
-  for (const version of ['2.1.308', '2.1.310', '2.1.310 (Claude Code)']) {
+  const current = validateQuotaProtocol(conf.runnerProtocols.find((row: { runner: string }) => row.runner === 'claude'));
+  for (const [baseline, version] of [['2.1.308', '2.1.308'], ['2.1.308', '2.1.310'], [current.version, current.version], [current.version, '2.1.332 (Claude Code)']]) {
+    const settings = { ...current, version: baseline };
+    const reported = version.split(' ')[0];
+    const warning = `версія ${reported} не збігається з перевіреною ${baseline}, протокол не перевірено`;
     const h = harness();
     h.dependencies.now = () => '2026-10-22T12:44:13.000Z';
     let screen = frames.claudeReady.replace('2.1.308', version.split(' ')[0]);
     h.dependencies.transport.captureOwned = async () => ({ text: screen, version, observedAt: h.dependencies.now(), truncated: false, exited: false });
     const sendText = h.dependencies.transport.sendTextOwned;
-    h.dependencies.transport.sendTextOwned = async (handle, text) => { await sendText(handle, text); screen = frames.claudeUsageTyped; };
+    h.dependencies.transport.sendTextOwned = async (handle, text) => {
+      await sendText(handle, text);
+      screen = text === '/usage' ? frames.claudeUsageTyped : '$ ' + text;
+    };
     const sendKeys = h.dependencies.transport.sendKeysOwned;
-    h.dependencies.transport.sendKeysOwned = async (handle, keys) => { await sendKeys(handle, keys); if (keys.join(' ') === 'Enter') screen = frames.claudeUsagePanel; };
+    h.dependencies.transport.sendKeysOwned = async (handle, keys) => {
+      await sendKeys(handle, keys);
+      if (keys.includes('Escape')) screen = frames.claudeUsageDismissed;
+      else if (screen.endsWith('/limit-reset fable')) screen = "A 5-hour limit reset isn't available right now.";
+      else screen = frames.claudeUsagePanel;
+    };
     const result = await collectRunnerQuotas({ requested: ['claude'], settings: [settings], enabled: { ...enabled, claude: true } }, h.dependencies);
     assert.equal(result.exitCode, 0, JSON.stringify(result));
     const snapshot = result.results[0].view.snapshot!;
     assert.equal(result.results[0].view.current, true);
     assert.equal(snapshot.reliable, true);
     assert.equal(snapshot.completeness, 'complete');
-    assert.equal(snapshot.issues.includes(warning), version !== '2.1.308');
-    assert.deepEqual(h.calls.filter(call => call.operation === 'text').map(call => call.text), ['/usage']);
-    assert.deepEqual(h.calls.filter(call => call.operation === 'keys').map(call => call.keys), [['Enter'], ['Escape']]);
+    assert.equal(snapshot.issues.includes(warning), reported !== baseline);
+    assert.deepEqual(h.calls.filter(call => call.operation === 'text').map(call => call.text), ['/usage', '/limit-reset fable']);
+    assert.deepEqual(h.calls.filter(call => call.operation === 'keys').map(call => call.keys), [['Enter'], ['Escape'], ['Enter']]);
     assert.equal(h.owned.size, 0);
     assert.equal(h.held.size, 0);
     assert.equal(h.calls.filter(call => call.operation === 'cleanup').length, 1);
   }
+});
+
+test('runner limits records the Fable offer without confirming it', async () => {
+  const conf = JSON.parse(readFileSync(new URL('../../conf/raf.json', import.meta.url), 'utf8'));
+  const settings = validateQuotaProtocol(conf.runnerProtocols.find((row: { runner: string }) => row.runner === 'claude'));
+  const h = harness();
+  h.dependencies.now = () => '2026-10-22T12:44:13.000Z';
+  let screen = frames.claudeReady;
+  const keysSent: string[] = [];
+  h.dependencies.transport.captureOwned = async () => ({ text: screen, version: settings.version, observedAt: h.dependencies.now(), exited: false, truncated: false });
+  h.dependencies.transport.sendTextOwned = async (_handle, text) => { screen = '$ ' + text; };
+  h.dependencies.transport.sendKeysOwned = async (_handle, keys) => {
+    keysSent.push(...keys);
+    if (keys.includes('Escape')) screen = frames.claudeUsageDismissed;
+    else if (screen === '$ /usage') screen = frames.claudeUsagePanel;
+    else if (screen === '$ /limit-reset fable') screen = 'Use a Fable reset?\n2 Fable resets left · use by Dec 5\n❯ Yes, use my Fable reset';
+  };
+  const collected = await collectRunnerQuotas({ requested: ['claude'], settings: [settings], enabled: { ...enabled, claude: true } }, h.dependencies);
+  assert.equal(collected.exitCode, 0);
+  const stored = h.rows.get('claude')?.snapshot;
+  assert.ok(stored && 'version' in stored);
+  assert.deepEqual(stored.modelResets?.['claude-fable'], { available: 2, replenishesAt: 'unknown', source: { runner: 'claude', command: '/limit-reset fable' } });
+  assert.deepEqual(keysSent, ['Enter', 'Escape', 'Enter']);
+  assert.equal(h.owned.size, 0);
 });
 
 test('mismatched claude version still refuses unknown and permission screens before any input', async () => {

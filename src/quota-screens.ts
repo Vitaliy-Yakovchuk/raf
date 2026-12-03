@@ -27,7 +27,14 @@ export type ScreenQuotaWindow = {
   explanation: string | null;
 };
 export type ScreenQuotaPool = { id: string; label: string; windows: ScreenQuotaWindow[] };
+export type ModelResets = {
+  available: number | 'unknown';
+  replenishesAt: string;
+  source: { runner: RunnerId; command: string } | 'unknown';
+};
+
 export type ScreenQuotaSnapshot = {
+  modelResets?: Record<string, ModelResets>;
   runner: RunnerId;
   observedAt: string;
   version: string;
@@ -48,7 +55,7 @@ export type QuotaProbeAction =
   | { kind: 'stop'; reason: 'auth_required' | 'workspace_trust_required' | 'permission_required' | 'unknown_screen' | 'command_mismatch' | 'exited' };
 export type ScreenQuotaView = Omit<QuotaView, 'snapshot'> & { snapshot: ScreenQuotaSnapshot | null };
 export type PoolQuotaStatus = 'available' | 'exhausted' | 'unknown';
-export type RoutingQuotaEntry = { runner: string; pool: string; status: PoolQuotaStatus };
+export type RoutingQuotaEntry = { runner: string; pool: string; status: PoolQuotaStatus; resets?: ModelResets };
 
 const runners: readonly RunnerId[] = ['codex', 'grok', 'agy', 'claude'];
 const parsers: readonly (QuotaScreenParser | 'unknown')[] = ['codex_status', 'claude_usage', 'grok_usage', 'agy_usage', 'unknown'];
@@ -238,6 +245,16 @@ export function parseQuotaReset(parser: QuotaScreenParser, text: string, observe
   return { resetAt: new Date(reset).toISOString(), resetUncertaintyMs: time?.uncertainty ?? 86400000 };
 }
 
+export function fableResetInventory(text: string, command: string, observedAt: string, zone?: string): ModelResets {
+  const count = text.match(/\b(no|\d+) Fable resets? (?:left|available)\b/i);
+  let available: ModelResets['available'] = 'unknown';
+  if (count) available = count[1].toLowerCase() === 'no' ? 0 : Number(count[1]);
+  else if (/\bNo Fable resets? to use\b/i.test(text)) available = 0;
+  const replenishment = text.match(/\bnext Fable reset (?:available|at)\s*:?\s*([^\n·]+)/i);
+  const replenishesAt = replenishment && parseQuotaReset('claude_usage', replenishment[1], observedAt, zone)?.resetAt;
+  return { available, replenishesAt: replenishesAt || 'unknown', source: { runner: 'claude', command } };
+}
+
 function emptyWindow(name: QuotaWindowName, label: string): ScreenQuotaWindow {
   return { name, label, state: 'unknown', used: null, remaining: null, resetAt: null, resetUncertaintyMs: null, explanation: null };
 }
@@ -299,6 +316,13 @@ export function parseRunnerLimitScreen(settings: ProtocolSettings, text: string,
 export function parseQuotaScreen(settings: QuotaProtocol, input: { text: string; observedAt: string; version: string; truncated: boolean }): ScreenQuotaSnapshot {
   const snapshot: ScreenQuotaSnapshot = { runner: settings.runner, observedAt: input.observedAt, version: input.version, pools: [], credits: null, reliable: settings.quotaReliable, completeness: 'unknown', issues: [] };
   const block = latestQuotaBlock(settings, input.text) ?? '';
+  if (settings.quotaCommand) {
+    snapshot.modelResets = Object.fromEntries(Object.entries(settings.modelPools).map(([id, pool]) => [
+      id, settings.runner === 'claude' && pool === 'fable'
+        ? fableResetInventory(block, settings.quotaCommand!, input.observedAt, settings.quota.env.TZ)
+        : { available: 'unknown', replenishesAt: 'unknown', source: { runner: settings.runner, command: settings.quotaCommand! } },
+    ]));
+  }
   const verifiedVersion = input.version === settings.version || input.version.trim().split(/\s+/).includes(settings.version);
   if (settings.runner === 'agy') snapshot.credits = parseQuotaCredits(settings.quota.credits ?? null, { ...input, text: block, reliable: settings.quotaReliable && verifiedVersion });
   if (!verifiedVersion) {
@@ -455,7 +479,9 @@ export function routingQuotaEntries(protocols: readonly QuotaProtocol[], views: 
     const poolId = protocol && Object.hasOwn(protocol.modelPools, model.id) ? protocol.modelPools[model.id] : undefined;
     const view = views.find(row => row.runner === model.runner);
     if (!poolId || !view?.snapshot) continue;
-    entries.push({ runner: model.runner, pool: model.id, status: poolQuotaStatus(view.snapshot.pools.find(pool => pool.id === poolId) ?? null, view, now) });
+    const inventory = view.snapshot.modelResets?.[model.id];
+    const resets = view.current ? inventory : inventory && { ...inventory, available: 'unknown' as const, replenishesAt: 'unknown' };
+    entries.push({ runner: model.runner, pool: model.id, ...(resets ? { resets } : {}), status: poolQuotaStatus(view.snapshot.pools.find(pool => pool.id === poolId) ?? null, view, now) });
   }
   return entries;
 }

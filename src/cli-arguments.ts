@@ -39,7 +39,8 @@ export function parseCommandArguments(rest: readonly string[], command: Pick<Com
     }
     if (!incoming.length || incoming.some(v => !v.length)) return fail('MISSING_VALUE', 'Потрібне значення параметра.', { ...context, parameter: parameter.option });
     for (const value of incoming) {
-      if (parameter.values && !parameter.values.some(v => v.id === value)) {
+      const routedModel = command.handlerName === 'agent run' && parameter.name === 'model';
+      if (!routedModel && parameter.values && !parameter.values.some(v => v.id === value)) {
         const applicable = parameter.values.filter(v => !(command.handlerName === 'agent run' && parameter.name === 'type' && v.launchableByRaf === false));
         const replacement = applicable[0]?.id;
         const quoted = replacement === undefined ? undefined : /^[a-zA-Z0-9_-]+$/.test(replacement) ? replacement : "'" + replacement.replaceAll("'", "'\"'\"'") + "'";

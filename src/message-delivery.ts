@@ -143,6 +143,8 @@ async function deliverInComposer(
   let warned = false;
   let retried = false;
   let previousFrame: string | undefined;
+  let previousPending = false;
+  let confirmEnter = false;
   for (;;) {
     if (!warned && ports.now() >= deadline) { warned = true; process.stderr.write(`Warning: agent acceptance still pending after ${settings.timeouts.transitionMs} ms; waiting\n`); }
     if (!await ports.verify()) return refuse('Recipient identity changed during delivery');
@@ -151,6 +153,8 @@ async function deliverInComposer(
     if (keys) {
       const reason = await dismissLimit(keys);
       if (reason) return refuse(reason);
+      previousPending = false;
+      confirmEnter = false;
       continue;
     }
     const composer = readNativeComposer(settings, screen);
@@ -162,13 +166,14 @@ async function deliverInComposer(
     if (!recognized(screen) && !pendingHint) return refuse('Recipient screen cannot confirm agent acceptance');
     if ((empty(composer.input) || inQueue) && screen !== before) return await ports.verify() ? { accepted: true } : refuse('Recipient identity changed before receipt');
     if (!empty(composer.input) && !pending && previousFrame === screen) return refuse('Recipient composer contains unrelated input');
-    if (pending && !inQueue && !retried && previousFrame === screen) {
-      if (!await ports.verify()) return refuse('Recipient identity changed before Enter retry');
-      if (await ports.capture() !== screen) return refuse('Recipient composer changed before Enter retry');
+    if (pending && !inQueue && confirmEnter) {
       await ports.enter();
       retried = true;
     }
+    confirmEnter = pending && !inQueue && previousPending && !retried;
+    previousPending = pending && !inQueue;
     previousFrame = screen;
+    if (confirmEnter) continue;
     await ports.delay(settings.timeouts.pollMs);
   }
 }

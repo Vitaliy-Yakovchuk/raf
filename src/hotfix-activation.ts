@@ -2,10 +2,10 @@ import { readGitHead } from './git.ts';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { alive, command, configurationDigest, configurationInventory, configurationWithoutSealedRegistry, durable, exists, hash, inventory, json, locked, mainRoute, readLease, processStart, sealedRegistryPath, validateReleaseWorkspace, withReleaseWriter } from './hotfix-host.ts';
+import { alive, command, environment, runCommand, configurationDigest, configurationInventory, configurationWithoutSealedRegistry, durable, exists, hash, inventory, json, locked, mainRoute, readLease, processStart, sealedRegistryPath, validateReleaseWorkspace, withReleaseWriter } from './hotfix-host.ts';
 import type { HotfixCleanupResult, HotfixHost, HotfixWorkspace } from "./hotfix-worktree.ts";
 import type { HotfixServiceTransfer } from './hotfix-state-transfer.ts';
 
@@ -26,6 +26,7 @@ export interface HotfixGateEvidence {
   command: readonly string[];
   cwd: string;
   home: string;
+  controlHome?: string;
   commit: string;
   fingerprint: string;
   logPath: string;
@@ -215,19 +216,40 @@ export async function verifyHotfixCandidate(host: HotfixHost, request: HotfixVer
   }, request.sourceWorkspace);
 }
 
+interface VerificationGate {
+  name: HotfixGateName;
+  argv: readonly string[];
+  controlEnvironment?: NodeJS.ProcessEnv;
+}
+
+function regressionGate(request: HotfixVerificationRequest, main: Awaited<ReturnType<typeof mainRoute>>): VerificationGate {
+  const { executable, args } = request.regression;
+  const { cwd, orchestratorRoot } = request.workspace;
+  const [entry, command, action] = args;
+  const node = executable === process.execPath || executable === 'node';
+  const cliPaths = [cwd, main.logical, main.cwd].map(root => join(root, 'bin/raf.ts'));
+  if (!node || command !== 'test' || action !== 'run' || !cliPaths.includes(resolve(cwd, entry))) {
+    return { name: 'regression', argv: [executable, ...args] };
+  }
+  return {
+    name: 'regression',
+    argv: [process.execPath, join(main.logical, 'bin/raf.ts'), ...args.slice(1)],
+    controlEnvironment: { ...process.env, RAF_ORCHESTRATOR_ROOT: orchestratorRoot },
+  };
+}
+
 async function verifyHotfixSnapshot(host: HotfixHost, request: HotfixVerificationRequest, attempt: number): Promise<VerifiedHotfix> {
   const workspace = request.workspace;
   const snapshot = await captureHotfixSnapshot(host, workspace, { source: request.source, sourceWorkspace: request.sourceWorkspace });
   const route = await validateReleaseWorkspace(host, workspace, request.source ?? "hotfix", request.sourceWorkspace);
   const evidenceRoot = join(route.control, 'verification', workspace.runId, randomUUID());
-  const qaRoot = host.orchestratorRoot;
   const qaMain = workspace.cwd;
-  const environment: NodeJS.ProcessEnv = { RAF_ORCHESTRATOR_ROOT: qaRoot, RAF_MAIN_PATH: qaMain };
-  if (snapshot.sealedConfigurationRoot) environment.RAF_SEALED_CONFIGURATION_ROOT = snapshot.sealedConfigurationRoot;
+  const gateEnvironment: NodeJS.ProcessEnv = { ...environment(host), RAF_MAIN_PATH: qaMain };
+  if (snapshot.sealedConfigurationRoot) gateEnvironment.RAF_SEALED_CONFIGURATION_ROOT = snapshot.sealedConfigurationRoot;
   const cli = [process.execPath, join(qaMain, 'bin/raf.ts')];
-  const specifications: { name: HotfixGateName; argv: readonly string[] }[] = [
+  const specifications: VerificationGate[] = [
     { name: 'build', argv: ['npm', 'run', 'build'] },
-    { name: 'regression', argv: [request.regression.executable, ...request.regression.args] },
+    regressionGate(request, route),
     { name: 'runtime-import', argv: [process.execPath, '--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(join(qaMain, 'src/production-entry.ts')).href)});await import(${JSON.stringify(pathToFileURL(join(qaMain, 'src/production-runtime.ts')).href)})`] },
     { name: 'help', argv: [...cli, 'help'] },
     { name: 'agent-ps', argv: [...cli, 'agent', 'ps'] },
@@ -247,7 +269,7 @@ async function verifyHotfixSnapshot(host: HotfixHost, request: HotfixVerificatio
       if (specification.name !== 'service-stop') {
         await checkSnapshot(host, workspace, snapshot);
       }
-      result = await command(host, snapshot.root, specification.argv[0], specification.argv.slice(1), environment);
+      result = await runCommand(snapshot.root, specification.argv[0], specification.argv.slice(1), specification.controlEnvironment ?? gateEnvironment);
       if (['service-ready', 'service-status'].includes(specification.name) && result.code === 0 && JSON.parse(result.stdout).state !== 'ready') throw new Error('Service is not ready');
       await checkSnapshot(host, workspace, snapshot);
     } catch (error) {
@@ -256,7 +278,7 @@ async function verifyHotfixSnapshot(host: HotfixHost, request: HotfixVerificatio
     }
     const logPath = join(evidenceRoot, specification.name + '.json');
     await durable(logPath, { ...(result ?? { code: null, signal: null, stdout: '', stderr: '' }), executed: result !== undefined, verificationError });
-    gates.push({ name: specification.name, status: verificationError ? 'failed' : result?.code === 0 ? 'passed' : result?.signal ? 'timeout' : 'failed', code: result?.code ?? null, command: specification.argv, cwd: snapshot.root, home: host.qaHome, commit: snapshot.commit, fingerprint: snapshot.fingerprint, logPath });
+    gates.push({ name: specification.name, status: verificationError ? 'failed' : result?.code === 0 ? 'passed' : result?.signal ? 'timeout' : 'failed', code: result?.code ?? null, command: specification.argv, cwd: snapshot.root, ...(specification.controlEnvironment && { controlHome: specification.controlEnvironment.HOME }), home: host.qaHome, commit: snapshot.commit, fingerprint: snapshot.fingerprint, logPath });
     if ((verificationError || result?.code !== 0) && !primary) primary = new Error('Hotfix gate ' + specification.name + ' failed: ' + (verificationError ?? result?.stderr));
   }
   if (primary) throw primary;

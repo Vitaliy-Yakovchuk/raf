@@ -35,7 +35,7 @@ export async function durable(path: string, data: unknown): Promise<void> {
   const directory = await fs.open(dirname(path), 'r');
   try { await directory.sync(); } finally { await directory.close(); }
 }
-export async function mainRoute(host: HotfixHost): Promise<{ cwd: string; repositoryIdentity: string; productionDirectory: string; control: string }> {
+export async function mainRoute(host: HotfixHost): Promise<{ cwd: string; logical: string; repositoryIdentity: string; productionDirectory: string; control: string }> {
   const root = await fs.realpath(host.orchestratorRoot);
   if (root !== resolve(host.orchestratorRoot)) throw new Error('Hotfix root must be canonical');
   const config = await json(join(root, 'conf/projects.json'));
@@ -48,7 +48,7 @@ export async function mainRoute(host: HotfixHost): Promise<{ cwd: string; reposi
     if (!(await fs.lstat(logical)).isSymbolicLink() || !Array.isArray(copies) || copies.length !== 2 || new Set(copies).size !== 2 || copies.some((copy: unknown) => typeof copy !== 'string' || !copy || copy.startsWith('/') || copy.split('/').some(part => ['', '.', '..', '.git'].includes(part))) || !copies.map((copy: string) => resolve(root, copy)).includes(cwd)) throw new Error('Registered main symlink layout required');
   }
   const store = await resolveProductionStore(root, cwd);
-  return { cwd, repositoryIdentity: store.source, productionDirectory: store.production, control: store.control };
+  return { cwd, logical, repositoryIdentity: store.source, productionDirectory: store.production, control: store.control };
 }
 export async function validateWorkspace(host: HotfixHost, workspace: HotfixWorkspace): Promise<Awaited<ReturnType<typeof mainRoute>>> {
   const route = await mainRoute(host);
@@ -219,8 +219,12 @@ export async function timeoutMs(host: HotfixHost): Promise<number> {
   return value;
 }
 export async function command(host: HotfixHost, cwd: string, executable: string, args: readonly string[], extra: NodeJS.ProcessEnv = {}) {
+  return runCommand(cwd, executable, args, { ...environment(host), ...extra });
+}
+
+export async function runCommand(cwd: string, executable: string, args: readonly string[], env: NodeJS.ProcessEnv) {
   try {
-    const result = await execute(executable, [...args], { cwd, env: { ...environment(host), ...extra }, maxBuffer: 64 * 1024 * 1024 });
+    const result = await execute(executable, [...args], { cwd, env, maxBuffer: 64 * 1024 * 1024 });
     return { code: 0, signal: null, stdout: result.stdout, stderr: result.stderr };
   } catch (error: any) { return { code: typeof error.code === 'number' ? error.code : 1, signal: error.signal ?? null, stdout: String(error.stdout ?? ''), stderr: String(error.stderr ?? error.message) }; }
 }

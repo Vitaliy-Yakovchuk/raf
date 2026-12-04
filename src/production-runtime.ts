@@ -75,7 +75,7 @@ import { loadTaskContextConfiguration, deriveTaskContext, assignmentFingerprint,
 import { probeRunnerAvailability, resolveRunnerExecutable } from './runner-availability.ts';
 import { resolveRunnerRoutingSnapshot } from './runner-routing-snapshot.ts';
 import type { ReminderSessionEffect } from './reminder-repository.ts';
-import { collectRunnerQuotas, readQuotaViews, type CollectionError, type CollectionLock, type CollectionResult, type CurrentQuota, type ProbeTransport, type QuotaCurrentStore } from './quota-collection.ts';
+import { applyModelReset, collectRunnerQuotas, readQuotaViews, type CollectionError, type CollectionLock, type CollectionResult, type CurrentQuota, type ProbeTransport, type QuotaCurrentStore } from './quota-collection.ts';
 import { parseRunnerLimitScreen, runnerLimitDismissKeys, validateQuotaProtocol, quotaProbeInvocation, routingQuotaEntries, type QuotaProtocol, type ScreenQuotaView } from './quota-screens.ts';
 import type { RunnerId } from './runner-protocols.ts';
 import { NO_REPORT_REASON, NOTIFY_TARGET_INVALID, runnerResultAnswer } from './launcher-notice.ts';
@@ -1356,6 +1356,31 @@ export async function createProductionServices(
         catch (error) { return { runner, available: false, reason: error instanceof Error ? error.message : String(error) }; }
       }, selection);
     },
+    resetModel: async id => {
+      const model = configuration.models.models.find(row => row.id === id);
+      if (!model) throw new Error(`Unknown model ${id}`);
+      const { rows, invalid } = await quotaProtocols(context.confRoot, options.protocolSettings);
+      const settings = rows.find(row => row.runner === model.runner);
+      if (!settings) throw new Error(invalid[model.runner] ?? `No reset protocol for ${model.runner}`);
+      const lease = await quotaLock(store, rows).acquire(`quota:${model.runner}`);
+      if (!lease) throw new Error(`A quota operation is active for ${model.runner}`);
+      try {
+        const result = await applyModelReset(settings, id, { transport: quotaTransport(context, execute), now,
+          wait: milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)) });
+        const prior = await quotaStore(store).read(settings.runner);
+        if (prior?.snapshot && 'version' in prior.snapshot) {
+          const snapshot = prior.snapshot;
+          snapshot.modelResets = { ...snapshot.modelResets, [id]: result.resets };
+          for (const pool of snapshot.pools) {
+            if (pool.id === settings.modelPools[id] || pool.id === 'all_models') {
+              for (const window of pool.windows) Object.assign(window, { state: 'unknown', used: null, remaining: null, resetAt: null, resetUncertaintyMs: null });
+            }
+          }
+          await quotaStore(store).replaceCurrent(prior);
+        }
+        return result;
+      } finally { await lease.release(); }
+    },
     collectQuotas: async requested => {
       const { rows, invalid } = await quotaProtocols(context.confRoot, options.protocolSettings);
       const runnable = requested.filter(runner => rows.some(row => row.runner === runner));
@@ -1906,7 +1931,7 @@ export async function runProductionWorker(
       const descendants = new Set([Number(panePid)]);
       for (let size = -1; size !== descendants.size;) { size = descendants.size; for (const row of rows) if (descendants.has(row.ppid)) descendants.add(row.pid); }
       const matching = rows.filter(row => descendants.has(row.pid) && row.command.split(/\s+/).some(word => basename(word) === basename(invocation.executable)) && !/^(?:\S*\/)?(?:sh|bash|zsh)\s/.test(row.command));
-      const candidates = matching.filter(candidate => !matching.some(other => { let pid = other.ppid; const seen = new Set<number>(); while (pid && !seen.has(pid)) { if (pid === candidate.pid) return true; seen.add(pid); pid = rows.find(row => row.pid === pid)?.ppid ?? 0; } return false; }));
+      const candidates = matching.filter(candidate => !matching.some(other => { let pid = candidate.ppid; const seen = new Set<number>(); while (pid && !seen.has(pid)) { if (pid === other.pid) return true; seen.add(pid); pid = rows.find(row => row.pid === pid)?.ppid ?? 0; } return false; }));
       if (candidates.length !== 1) return { state: 'unknown', reason: 'Actual runner PID is ambiguous or unavailable; shell PID is not identity' };
       const row = candidates[0];
       const paneId = combined ? { exitCode: 0, stdout: paneIdentity ?? '' } : await execute({ executable: 'tmux', args: ['display-message', '-p', '-t', `=${request.tmuxSession}:0.0`, '#{pane_id}'] });

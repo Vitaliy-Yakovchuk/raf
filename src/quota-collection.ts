@@ -1,3 +1,5 @@
+import { fableResetDialog, supportsFableReset } from './model-reset.ts';
+export { applyModelReset } from './model-reset.ts';
 import { observeRunnerScreen, nextRunnerAction, parseRunnerQuota } from './runner-protocols.ts';
 import type { ProtocolSettings, QuotaSnapshot, RunnerId, ScreenState } from './runner-protocols.ts';
 import { nextQuotaProbeAction, parseQuotaScreen, type QuotaProtocol, type ScreenQuotaSnapshot } from './quota-screens.ts';
@@ -184,6 +186,16 @@ async function screenDialog(settings: QuotaProtocol, handle: ProbeHandle, start:
       if (settings.quota.dismissKeys.length) await dependencies.transport.sendKeysOwned(handle, settings.quota.dismissKeys);
       if (!parsed.reliable) return { snapshot: parsed.credits ? parsed : null, failure: error('quota_untrusted', parsed.issues.join('; ') || 'Quota reliability has not been verified') };
       if (parsed.completeness !== 'complete') return { snapshot: parsed.credits ? parsed : null, failure: error('incomplete', parsed.issues.join('; ')) };
+      const model = Object.keys(settings.modelPools).find(id => supportsFableReset(settings, id));
+      if (model && parsed.modelResets?.[model]?.available === 'unknown') {
+        try {
+          const inventory = await fableResetDialog(settings, handle, start, dependencies, 'inspect');
+          if (inventory.replenishesAt === 'unknown') inventory.replenishesAt = parsed.modelResets[model].replenishesAt;
+          parsed.modelResets[model] = inventory;
+        } catch {
+          parsed.issues.push('Claude did not report the Fable reset inventory');
+        }
+      }
       return { snapshot: parsed, failure: null };
     }
     if (action.kind === 'trust') {

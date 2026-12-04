@@ -1,3 +1,4 @@
+delete process.env.CLAUDE_CODE_MESSAGING_TOKEN;
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
 import { join } from 'node:path';

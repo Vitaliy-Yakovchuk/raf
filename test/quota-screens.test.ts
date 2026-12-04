@@ -13,15 +13,15 @@ const models = JSON.parse(readFileSync(new URL('../../conf/models.json', import.
 const expectedQuota = {
   codex: {
     version: '0.163.0', quotaCommand: '/status', quotaParser: 'codex_status', quotaReliable: true,
-    modelPools: { 'gpt-6-luna': 'shared', 'gpt-6.1-sol': 'shared' },
+    modelPools: { 'gpt-6-luna': 'shared', 'gpt-6-astra': 'shared', 'gpt-6.1-sol': 'shared', 'gpt-6.2-sol': 'shared', 'gpt-6.2-astra': 'shared' },
     quota: {
-      args: ['--no-daemon', '--no-alt-screen', '--model', 'gpt-6.1-sol', '-c', 'model_reasoning_effort="high"', '--sandbox', 'read-only', '--ask-for-approval', 'never'],
+      args: ['--no-daemon', '--no-alt-screen', '--model', 'gpt-6.2-sol', '-c', 'model_reasoning_effort="high"', '--sandbox', 'read-only', '--ask-for-approval', 'never'],
       env: { TZ: 'UTC' }, submitWhen: '^› /status$', panel: ['Visit https://chatgpt.com/settings/usage'], loading: ['refresh requested; run /status again shortly.'], dismissKeys: ['Escape'],
     },
   },
   claude: {
     version: '2.1.318', quotaCommand: '/usage', quotaParser: 'claude_usage', quotaReliable: true,
-    modelPools: { 'claude-sonnet': 'all_models', 'claude-opus': 'all_models' },
+    modelPools: { 'claude-sonnet': 'all_models', 'claude-opus': 'all_models', 'claude-fable': 'fable' },
     quota: {
       args: ['--ax-screen-reader', '--permission-mode', 'dontAsk', '--model', 'sonnet', '--effort', 'low'],
       env: { TZ: 'UTC' }, submitWhen: '^\\$\\s+/usage$', panel: ['Current week (all models)'], loading: ['Refreshing…'], dismissKeys: ['Escape'],

@@ -4,6 +4,7 @@ import { flowSources } from './flow-runtime.ts';
 import { realpath, stat } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { composeBriefGuide } from './brief-guide.ts';
+import { numberedTaskPattern, taskIdPattern } from './task-id.ts';
 
 export interface AssignmentCliPort {
   exec(args: readonly string[], cwd: string): Promise<{ exitCode: number; stdout: string; stderr: string }>;
@@ -74,7 +75,6 @@ type Task = { id: string; description: string; done: boolean };
 type Change = { name: string; completedTasks: number; totalTasks: number };
 const dotEntry = (row: any) => typeof row?.name === 'string' && /^\.[^/\\]*$/.test(row.name);
 const safeName = (name: string) => typeof name === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name);
-const taskIdPattern = /^(?:[0-9]+(?:\.[0-9]+)*[a-zа-яєіїґ]?|[A-Z](?:\.[0-9]+)+)$/u;
 const matchingArchive = (name: string, id: string) => name === id || (/^\d{4}-\d{2}-\d{2}-/.test(name) && name.slice(11) === id);
 const issue = (change: string, items: readonly { id: string }[], reason: string, foundItems: Task[] = [], archives: string[] = []): AssignmentIssue => ({ change, requestedItems: items.map(item => item.id), reason, foundItems, archives, remedy: 'Уточніть доручення за актуальними даними OpenSpec і повторіть перевірку.' });
 async function json(ports: AssignmentPorts, root: string, args: string[]): Promise<any> {
@@ -104,7 +104,7 @@ async function tasks(ports: AssignmentPorts, root: string, change: string): Prom
   const data = await json(ports, root, ['instructions', 'apply', '--change', change, '--json']);
   if (!data || !Array.isArray(data.tasks) || data.tasks.some((task: Task) => !task || typeof task.id !== 'string' || !task.id || typeof task.description !== 'string' || !task.description || typeof task.done !== 'boolean')) throw new Error('OpenSpec instructions apply: malformed tasks');
   return data.tasks.map((task: Task, index: number) => {
-    const numbered = task.description.match(/^([0-9]+(?:\.[0-9]+)*[a-zа-яєіїґ]?|[A-Z](?:\.[0-9]+)+)\s+(.+)$/su);
+    const numbered = numberedTaskPattern.exec(task.description);
     return numbered && task.id === String(index + 1) ? { id: numbered[1], description: numbered[2], done: task.done } : task;
   });
 }

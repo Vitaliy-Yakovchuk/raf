@@ -1,3 +1,5 @@
+import type { ModelResets } from './quota-screens.ts';
+
 export interface ModelDefinition {
   id: string;
   version: string;
@@ -26,11 +28,12 @@ export interface RoutingSnapshot {
   runnerEnabled: Record<string, boolean>;
   cliAvailable: Record<string, boolean>;
   cliReasons?: Record<string, string>;
-  quotas: { runner: string; pool: string; status: 'available' | 'exhausted' | 'unknown' }[];
+  quotas: { runner: string; pool: string; status: 'available' | 'exhausted' | 'unknown'; resets?: ModelResets }[];
   cliWarnings?: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface ModelRequest {
+  model?: string;
   complexity: string;
   role?: string;
   previousModel?: string;
@@ -42,6 +45,7 @@ export interface ModelAvailability {
   effort: string;
   configuredComplexity: string;
   supportedComplexities: string[];
+  resets: ModelResets;
   enabled: boolean;
   available: boolean;
   quota: 'available' | 'exhausted' | 'unknown';
@@ -51,7 +55,7 @@ export interface ModelAvailability {
 
 export type ModelSelection =
   | { status: 'selected'; runner: string; model: string; effort: string; reason: string; quota: 'available' | 'unknown' }
-  | { status: 'waiting'; code: 'NO_ENABLED_MODELS' | 'NO_SUITABLE_CAPACITY'; reason: string };
+  | { status: 'waiting'; code: 'NO_ENABLED_MODELS' | 'NO_SUITABLE_CAPACITY'; reason: string; availableModels?: string[] };
 
 export function classifyModelTask(catalog: ModelCatalog, task: string): string | null {
   return catalog.routing.complexityOrder.find(complexity =>
@@ -70,7 +74,7 @@ export function handoffCatalog(catalog: ModelCatalog, handoff: { causeModel?: st
 export function selectModel(catalog: ModelCatalog, snapshot: RoutingSnapshot, request: ModelRequest): ModelSelection {
   const availability = listModelAvailability(catalog, snapshot);
   if (!availability.some(model => model.enabled)) {
-    return { status: 'waiting', code: 'NO_ENABLED_MODELS', reason: 'No enabled models or runners in the current configuration.' };
+    return { status: 'waiting', code: 'NO_ENABLED_MODELS', reason: 'No enabled models or runners in the current configuration.', ...(request.model === undefined ? {} : { availableModels: [] }) };
   }
   const bindings = request.role === undefined ? undefined : catalog.routing.roleModelBindings[request.role];
   const transitions = catalog.routing.modelTransitions.find(entry => entry.from === request.previousModel)?.to ?? [];
@@ -85,7 +89,17 @@ export function selectModel(catalog: ModelCatalog, snapshot: RoutingSnapshot, re
   candidates.sort((a, b) => rank(transitions, a.model) - rank(transitions, b.model)
     || rank(runners, a.runner) - rank(runners, b.runner)
     || rank(bindings ?? [], a.model) - rank(bindings ?? [], b.model));
-  const selected = candidates[0];
+  const selected = request.model === undefined ? candidates[0] : candidates.find(model => model.model === request.model);
+  if (!selected && request.model !== undefined) {
+    const requested = availability.find(model => model.model === request.model);
+    let reason = 'Model is absent from the catalog';
+    if (requested) {
+      if (!requested.available) reason = requested.reasons.join(', ');
+      else if (!requested.supportedComplexities.includes(request.complexity)) reason = 'Unsupported complexity';
+      else reason = 'Model is unavailable for this role';
+    }
+    return { status: 'waiting', code: 'NO_SUITABLE_CAPACITY', reason: `${request.model}: ${reason}`, availableModels: candidates.map(model => model.model) };
+  }
   if (!selected) {
     return { status: 'waiting', code: 'NO_SUITABLE_CAPACITY', reason: `No suitable capacity for complexity ${request.complexity} under the configured policy. ${availability.map(model => `${model.model}: ${model.reasons.join(', ') || 'does not match request'}`).join('; ')}` };
   }
@@ -114,6 +128,8 @@ export function listModelAvailability(catalog: ModelCatalog, snapshot: RoutingSn
     if (quota !== 'available') reasons.push(`Quota ${quota}`);
     return {
       runner: model.runner, model: model.id, effort: model.effort, configuredComplexity: model.complexity,
+      resets: quotas[0]?.resets
+        ?? { available: 'unknown', replenishesAt: 'unknown', source: 'unknown' },
       supportedComplexities, enabled, quota, reasons, warnings: [...(snapshot.cliWarnings?.[model.runner] ?? [])],
       available: enabled && snapshot.cliAvailable[model.runner] === true && complexityIndex >= 0 && quota !== 'exhausted',
     };

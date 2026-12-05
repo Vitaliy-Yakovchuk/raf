@@ -2068,7 +2068,6 @@ export async function runProductionWorker(
             if (!identityCommand) return { state: 'unknown_screen', reason: 'SessionStart composer is unavailable' };
             statusScreen = screen;
             await sendKeys(['-l', identityCommand]);
-            // Claude redraws its composer asynchronously after literal input.
             if (settings.runner !== 'claude') continue;
           } else if (requestedStatus) {
             if (statusDeadline && Date.now() >= statusDeadline) { statusDeadline = 0; process.stderr.write(`${request.runId}: Warning: native status transition still pending after ${settings.timeouts.transitionMs} ms; waiting\n`); }

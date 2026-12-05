@@ -2068,7 +2068,8 @@ export async function runProductionWorker(
             if (!identityCommand) return { state: 'unknown_screen', reason: 'SessionStart composer is unavailable' };
             statusScreen = screen;
             await sendKeys(['-l', identityCommand]);
-            continue;
+            // Claude redraws its composer asynchronously after literal input.
+            if (settings.runner !== 'claude') continue;
           } else if (requestedStatus) {
             if (statusDeadline && Date.now() >= statusDeadline) { statusDeadline = 0; process.stderr.write(`${request.runId}: Warning: native status transition still pending after ${settings.timeouts.transitionMs} ms; waiting\n`); }
             if (nativeId && !dismissed) {
@@ -2078,9 +2079,9 @@ export async function runProductionWorker(
             } else if (settings.runner === 'claude' && !nativeId && identityCommand !== null) {
               if (!statusSubmissionPending) {
                 const input = composerInput(screen);
-                const previousComposer = screen === statusScreen && emptyComposer(screen);
+                const readyComposer = observation.state === 'ready' && emptyComposer(screen);
                 const commandEcho = !!input && identityCommand.startsWith(input);
-                const submit = !submittedStatus && (previousComposer || commandEcho);
+                const submit = !submittedStatus && (readyComposer || commandEcho);
                 const retry = submittedStatus && !retriedStatus && input === identityCommand;
                 if (!submit && !retry) return { state: 'unknown_screen', reason: 'Claude status transition did not show the assigned session ID' };
                 await sendKeys(['Enter']);

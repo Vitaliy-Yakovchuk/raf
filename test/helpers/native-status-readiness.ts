@@ -5,7 +5,7 @@ import ts from 'typescript';
 import { redactDeliveryText } from '../../src/delivery-diagnostic.ts';
 import { observeRunnerScreen, readNativeComposer, readNativeSessionId, nextRunnerAction, type ProtocolSettings } from '../../src/runner-protocols.ts';
 
-export function nativeStatusReadiness(settings: ProtocolSettings, readyScreen: string, sessionId: string, screenFor: (keys: string[]) => string) {
+export function nativeStatusReadiness(settings: ProtocolSettings, readyScreen: string, sessionId: string, screenFor: (keys: string[]) => string, afterPoll?: (screen: string) => string) {
   const identity = settings.native!.identity;
   if (identity.source === 'session_start') throw new Error('Expected status command');
   const source = readFileSync(new URL('../../src/production-runtime.ts', import.meta.url), 'utf8');
@@ -60,7 +60,10 @@ export function nativeStatusReadiness(settings: ProtocolSettings, readyScreen: s
     Date,
     process: { stderr: { write: () => true } },
     setTimeout: (callback: () => void, ms: number) => {
-      if (ms === settings.timeouts.pollMs) callback();
+      if (ms === settings.timeouts.pollMs) {
+        if (afterPoll) pane = afterPoll(pane);
+        callback();
+      }
       return 1;
     },
     clearTimeout: () => {},

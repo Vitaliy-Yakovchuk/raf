@@ -2078,7 +2078,6 @@ export async function runProductionWorker(
             } else if (settings.runner === 'claude' && !nativeId && identityCommand !== null) {
               if (!statusSubmissionPending) {
                 const input = composerInput(screen);
-                // tmux queued the whole literal before this capture; Claude may still show its old composer or a partial echo.
                 const previousComposer = screen === statusScreen && emptyComposer(screen);
                 const commandEcho = !!input && identityCommand.startsWith(input);
                 const submit = !submittedStatus && (previousComposer || commandEcho);

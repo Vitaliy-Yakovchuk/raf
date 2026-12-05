@@ -14,6 +14,45 @@ const sessionId = '11111111-2222-4333-8444-555555555555';
 const ready = "don't ask on (shift+tab to cycle)\n$";
 const typed = '/status   Show Claude Code status\n$  /status';
 
+const fableReady = [
+  '[Screen Reader Mode: on via flag]',
+  'Claude Code v2.1.337',
+  'Fable 5.2 with high effort · Claude Ultra',
+  '[redacted-brief]',
+  "don't ask on (shift+tab to cycle)",
+  'effort: high · [redacted-path]',
+  '$',
+].join('\n');
+
+test('Fable opens status when the ready screen redraws before the command echo', async () => {
+  const { context, calls } = nativeStatusReadiness(claude, fableReady, sessionId, keys => {
+    if (keys[0] === '-l') return fableReady + '\n';
+    if (keys[0] === 'Enter') return 'Settings  Status\nSession ID: ' + sessionId;
+    return fableReady;
+  });
+
+  const result = await context.waitReady(claude.timeouts.startupMs);
+  assert.equal(result.state, 'ready');
+  assert.equal(result.runnerSessionId, sessionId);
+  assert.deepEqual(calls, [['-l', '/status'], ['Enter'], ['Escape']]);
+});
+
+test('Fable can process the literal status command before readiness presses Enter', async () => {
+  let echoVisible = false;
+  const { context, calls } = nativeStatusReadiness(claude, fableReady, sessionId, keys => {
+    if (keys[0] === 'Enter' && echoVisible) return 'Session ID: ' + sessionId;
+    return fableReady;
+  }, pane => {
+    if (echoVisible) return pane;
+    echoVisible = true;
+    return typed;
+  });
+
+  const result = await context.waitReady(claude.timeouts.startupMs);
+  assert.equal(result.runnerSessionId, sessionId);
+  assert.deepEqual(calls, [['-l', '/status'], ['Enter'], ['Escape']]);
+});
+
 for (const [echo, firstCapture] of [['visible', typed], ['delayed', ready], ['partial', '$ /sta']]) {
   test('Claude confirms the assigned UUID with a ' + echo + ' command echo', async () => {
     const { context, calls } = nativeStatusReadiness(claude, ready, sessionId, keys => {

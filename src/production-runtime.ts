@@ -2066,6 +2066,7 @@ export async function runProductionWorker(
             requestedStatus = true;
             statusDeadline = Date.now() + settings.timeouts.transitionMs;
             if (!identityCommand) return { state: 'unknown_screen', reason: 'SessionStart composer is unavailable' };
+            statusScreen = screen;
             await sendKeys(['-l', identityCommand]);
             continue;
           } else if (requestedStatus) {
@@ -2074,6 +2075,21 @@ export async function runProductionWorker(
               if (native.identity.source !== 'session_start' && native.identity.dismissKeys.length) await sendKeys([...native.identity.dismissKeys]);
               dismissed = true;
               continue;
+            } else if (settings.runner === 'claude' && !nativeId && identityCommand !== null) {
+              if (!statusSubmissionPending) {
+                const input = composerInput(screen);
+                // tmux queued the whole literal before this capture; Claude may still show its old composer or a partial echo.
+                const previousComposer = screen === statusScreen && emptyComposer(screen);
+                const commandEcho = !!input && identityCommand.startsWith(input);
+                const submit = !submittedStatus && (previousComposer || commandEcho);
+                const retry = submittedStatus && !retriedStatus && input === identityCommand;
+                if (!submit && !retry) return { state: 'unknown_screen', reason: 'Claude status transition did not show the assigned session ID' };
+                await sendKeys(['Enter']);
+                submittedStatus = true;
+                retriedStatus = retry;
+                statusSubmissionPending = true;
+                continue;
+              }
             } else if (!submittedStatus && identityCommand !== null && screen.includes(identityCommand)) {
               statusScreen = screen;
               await sendKeys(['Enter']);

@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'Доручення fix-raf-registrar-integration-files-2026-12-06:1.1. RED і GREEN підтверджено. Спільний conf/test-runs.json вже доповнено in-place для raf, точні записи profiles.node.unitFiles і groups[fix-raf-registrar-integration-files-2026-12-06/registration] у /srv/dev/work/orchestrator/raf-hotfix/evidence/frrif-1.1/registration.json. Кореневий Git відмовив на .git/index.lock: Read-only file system (git add -N, exit 128). План перевірки, посилання на чинну вимогу і skip_specs вже на місці, точний патч і три шляхи в /srv/dev/work/orchestrator/raf-hotfix/evidence/frrif-1.1/openspec.patch. Потрібен ваш коміт цих кореневих змін або їх архівних шляхів після архівації. Код і докази комічу своїм портом. Після приймання JSON перевірю галочку й доступ до archive.'",
+  "chunks": [
+    {
+      "chunk_id": "0afe41",
+      "wall_time_seconds": 0.256750656,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"5f669f35-552f-4ad8-a645-9a8f6a16b742\"}\n"
+    }
+  ],
+  "exit_code": 0
+}

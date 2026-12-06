@@ -95,3 +95,21 @@ assert project['profiles']['node']==initial['projects']['raf']['profiles']['node
 `);
   assert.equal(result.code, 0, result.output);
 });
+
+test('registration routes profile files by the effective test kind', async () => {
+  const result = await python(fixture + `
+finish(start('new-profile', {'profiles': {
+    'integration': {'testKind': 'integration', 'unitFiles': ['first.ts']},
+}}))
+finish(start('existing-profiles', {'profiles': {
+    'integration': {'unitFiles': ['second.ts', 'first.ts'], 'integrationFiles': ['first.ts']},
+    'node': {'integrationFiles': ['new.ts', 'old.ts']},
+}}))
+profiles = json.loads(config.read_text())['projects']['raf']['profiles']
+assert 'unitFiles' not in profiles['integration'], profiles['integration']
+assert profiles['integration']['integrationFiles'] == ['first.ts', 'second.ts'], profiles['integration']
+assert 'integrationFiles' not in profiles['node'], profiles['node']
+assert profiles['node']['unitFiles'] == ['old.ts', 'new.ts'], profiles['node']
+`);
+  assert.equal(result.code, 0, result.output);
+});

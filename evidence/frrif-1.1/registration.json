@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "node": {
+      "unitFiles": ["test/test-run-registration.test.ts"]
+    }
+  },
+  "groups": {
+    "fix-raf-registrar-integration-files-2026-12-06/registration": {
+      "profileId": "node",
+      "files": ["test/test-run-registration.test.ts"]
+    }
+  }
+}

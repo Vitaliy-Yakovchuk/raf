@@ -1,0 +1,33 @@
+diff --git a/openspec/changes/fix-raf-registrar-integration-files-2026-12-06/proposal.md b/openspec/changes/fix-raf-registrar-integration-files-2026-12-06/proposal.md
+index 84169eb8ea..382db12ebd 100644
+--- a/openspec/changes/fix-raf-registrar-integration-files-2026-12-06/proposal.md
++++ b/openspec/changes/fix-raf-registrar-integration-files-2026-12-06/proposal.md
+@@ -7,6 +7,7 @@
+ ## What Changes
+ 
+ - Реєстратор кладе файл в `integrationFiles`, якщо профіль має `testKind: integration`, і в `unitFiles` в інших випадках.
++- Виправлення відновлює чинну вимогу [«Явний локальний integration-профіль»](../../specs/projects/raf/test-runs/spec.md#requirement-явний-локальний-integration-профіль).
+ 
+ ## Impact
+ 
+diff --git a/openspec/changes/fix-raf-registrar-integration-files-2026-12-06/tasks.md b/openspec/changes/fix-raf-registrar-integration-files-2026-12-06/tasks.md
+index 89153c0434..ec71e100ca 100644
+--- a/openspec/changes/fix-raf-registrar-integration-files-2026-12-06/tasks.md
++++ b/openspec/changes/fix-raf-registrar-integration-files-2026-12-06/tasks.md
+@@ -1,3 +1,8 @@
+ ## 1. Виправлення
+ 
+ - [ ] 1.1 [hotfix] Рішення main 2026-12-06: `scripts/register-test-runs.py` додає записи профілю до `integrationFiles`, коли `testKind` профілю дорівнює `integration`, і до `unitFiles` в інших випадках. Регресія RED → GREEN на тимчасовому conf: запис файла в integration-профіль не створює `unitFiles`.
++
++Перевірка 1.1 за [core/process/unit-test-runs](../../specs/core/process/unit-test-runs/spec.md):
++
++- RED `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-registrar-integration-files-2026-12-06/registration --files test/test-run-registration.test.ts`
++- GREEN `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-registrar-integration-files-2026-12-06/registration --files test/test-run-registration.test.ts`
+diff --git a/openspec/changes/fix-raf-registrar-integration-files-2026-12-06/.openspec.yaml b/openspec/changes/fix-raf-registrar-integration-files-2026-12-06/.openspec.yaml
+new file mode 100644
+index 0000000000..a49a59f050
+--- /dev/null
++++ b/openspec/changes/fix-raf-registrar-integration-files-2026-12-06/.openspec.yaml
+@@ -0,0 +1,2 @@
++schema: spec-driven
++skip_specs: true

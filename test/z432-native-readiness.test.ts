@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { observeRunnerScreen, readNativeComposer, readNativeSessionId, nativeDeliveryContext, isNativeBriefEcho, matchPendingBrief, isNativeWorking, isNativeFinished } from '../src/runner-protocols.ts';
+import { observeRunnerScreen, readNativeComposer, readNativeSessionId, nativeDeliveryContext, matchesNativeDeliveryContext, matchPendingBrief, isNativeWorking, isNativeFinished } from '../src/runner-protocols.ts';
 import type { AdapterObservation } from '../src/agent-adapters.ts';
 import type { LaunchReadiness } from '../src/launch-wrapper.ts';
 
@@ -132,7 +132,7 @@ for (const refresh of [false, true]) test(`Z439 Codex ready prompt completes nat
     emptyComposer: (screen: string) => ['', 'Ask Codex to do anything'].includes(readNativeComposer(codex, screen)?.input ?? 'missing'),
     composerInput: (screen: string) => readNativeComposer(codex, screen)?.input,
     now: () => new Date().toISOString(), Date, setTimeout, clearTimeout, process,
-    readNativeComposer, nativeDeliveryContext, isNativeBriefEcho, matchPendingBrief, isNativeWorking, isNativeFinished,
+    readNativeComposer, nativeDeliveryContext, matchesNativeDeliveryContext, matchPendingBrief, isNativeWorking, isNativeFinished,
     sameIdentity: (left: unknown, right: unknown) => left === right,
     ownership: async () => ({ state: 'owned', identity: owner }),
     gate: async () => { assert.equal(context.nativeId, nativeId); gated = true; },
@@ -140,7 +140,8 @@ for (const refresh of [false, true]) test(`Z439 Codex ready prompt completes nat
     deliveryPhase: 'before_submission', deliveryRetried: false,
     fail: (_code: string, message: string) => { throw new Error(message); },
     adapterSession: {}, screen: '', screenCapturedAt: undefined, nativeId: null, assignedId: null, actual: undefined, deferred: false,
-    requestedStatus: false, submittedStatus: false, retriedStatus: false, statusDeadline: 0, dismissed: false,
+    screenReadyRecorded: false, nativeIdRecorded: false, recordLaunchStage: () => {},
+    requestedStatus: false, submittedStatus: false, retriedStatus: false, statusSubmissionPending: false, statusDeadline: 0, dismissed: false,
     statusScreen: '', identityCommand: '/status', workspaceTrustDenied: false,
     adapter: { inspect: async () => {
       assert.ok(++inspections <= 12, 'ready prompt must not remain stuck after completed /status refresh');

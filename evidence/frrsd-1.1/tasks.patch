@@ -1,0 +1,15 @@
+diff --git a/openspec/changes/fix-raf-readiness-status-diagnostics-2026-12-06/tasks.md b/openspec/changes/fix-raf-readiness-status-diagnostics-2026-12-06/tasks.md
+index 4c0e5b92e5..182c21a052 100644
+--- a/openspec/changes/fix-raf-readiness-status-diagnostics-2026-12-06/tasks.md
++++ b/openspec/changes/fix-raf-readiness-status-diagnostics-2026-12-06/tasks.md
+@@ -1,3 +1,10 @@
+ ## 1. Readiness
+ 
+ - [ ] 1.1 [hotfix] Відтворити RED на фікстурі останнього екрана run 63241ecb (блок «System diagnostics» замість рядка session ID) і виправити readiness так, щоб призначений session ID визначався й за наявності діагностики. Регресія RED → GREEN у групі raf; наявні тести readiness зелені. Перевірка кандидата й активація — main.
++
++### Перевірка 1.1
++
++- RED `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase red --group fix-raf-readiness-status-diagnostics-2026-12-06/readiness --files test/claude-status-readiness.test.ts`
++- GREEN `node /srv/dev/work/orchestrator/raf-main/bin/raf.ts test run --project raf --phase hotfix --group fix-raf-readiness-status-diagnostics-2026-12-06/readiness`
++
++RED `7a53c93e-dbb5-475d-b99d-49c1bd0a42f2` відтворив `unknown_screen` на фікстурі 63241ecb. GREEN `8b8211eb-39aa-4783-acd0-0e18ca4e875f` підтвердив 78 тестів у 7 файлах. Повні результати й команди збережено в `raf-hotfix/evidence/frrsd-1.1/`.

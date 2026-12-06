@@ -1,0 +1,16 @@
+{
+  "groups": {
+    "fix-raf-readiness-status-diagnostics-2026-12-06/readiness": {
+      "profileId": "node",
+      "files": [
+        "test/claude-status-readiness.test.ts",
+        "test/agent-adapter-readiness.test.ts",
+        "test/grok-usage-dialog-readiness.test.ts",
+        "test/production-runner-readiness-qa.test.ts",
+        "test/z432-native-readiness.test.ts",
+        "test/launch-wrapper-qa.test.ts",
+        "test/launch-wrapper.test.ts"
+      ]
+    }
+  }
+}

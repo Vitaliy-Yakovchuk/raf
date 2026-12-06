@@ -2034,6 +2034,12 @@ export async function runProductionWorker(
             continue;
           }
           if (observed.status === 'failed' || observed.status === 'limited') return { state: 'unknown_screen', reason: observed.reason };
+          if (settings.runner === 'claude' && assignedId && submittedStatus && !statusSubmissionPending && !nativeId && /^[ \t]*System diagnostics[ \t]*$/m.test(screen)) {
+            const captured = await adapter.capture(adapterSession).catch(() => undefined);
+            if (captured && !captured.exited && readNativeSessionId(settings, captured.text)?.toLowerCase() === assignedId) {
+              nativeId = assignedId;
+            }
+          }
           const observation = observeRunnerScreen(settings, { text: screen, version: availability.version, requestedCommand: requestedStatus ? identityCommand : null });
           lastScreen = observation.state;
           if (observation.state === 'starting' && !requestedStatus) {

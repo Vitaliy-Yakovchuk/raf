@@ -87,6 +87,36 @@ for (const [echo, firstCapture] of [['visible', typed], ['delayed', ready], ['pa
   });
 }
 
+const diagnosticsStatus = readFileSync(new URL('./fixtures/claude-status-63241ecb.txt', import.meta.url), 'utf8');
+
+for (const [name, statusSessionId, expectedState] of [
+  ['the assigned UUID', sessionId, 'ready'],
+  ['another UUID', '22222222-3333-4444-8555-666666666666', 'unknown_screen'],
+]) {
+  test('Claude status with diagnostics and ' + name + ' above the visible pane', async () => {
+    const { context, calls } = nativeStatusReadiness(claude, ready, sessionId, keys => {
+      if (keys[0] === '-l') return typed;
+      if (keys[0] === 'Enter') return diagnosticsStatus;
+      assert.deepEqual([...keys], ['Escape']);
+      return ready;
+    });
+    context.adapter.capture = async () => ({
+      exited: false,
+      exitCode: null,
+      text: 'Settings  Status\nSession ID: ' + statusSessionId + '\n' + diagnosticsStatus,
+    });
+
+    const result = await context.waitReady(claude.timeouts.startupMs);
+    assert.equal(result.state, expectedState, result.reason);
+    if (expectedState === 'ready') {
+      assert.equal(result.runnerSessionId, sessionId);
+      assert.deepEqual(calls, [['-l', '/status'], ['Enter'], ['Escape']]);
+    } else {
+      assert.deepEqual(calls, [['-l', '/status'], ['Enter']]);
+    }
+  });
+}
+
 for (const [name, afterEnter] of [
   ['a Session dialog without a UUID', 'you: /status\nSettings  Status\nSession details unavailable\nEsc to cancel'],
   ['a return to the ready composer without a UUID', ready],

@@ -53,6 +53,24 @@ test('Fable can process the literal status command before readiness presses Ente
   assert.deepEqual(calls, [['-l', '/status'], ['Enter'], ['Escape']]);
 });
 
+test('Fable confirms the assigned UUID after the empty composer redraw from a3bd1dd5', async () => {
+  const lastScreen = fableReady + '\n'.repeat(18);
+  let pollsAfterEnter = 0;
+  const { context, calls } = nativeStatusReadiness(claude, lastScreen, sessionId, keys => {
+    if (keys[0] === 'Enter' && pollsAfterEnter >= 2) return 'Settings  Status\nSession ID: ' + sessionId;
+    return lastScreen;
+  }, pane => {
+    if (calls.at(-1)?.[0] !== 'Enter') return pane;
+    pollsAfterEnter += 1;
+    return pollsAfterEnter < 2 ? pane : typed;
+  });
+
+  const result = await context.waitReady(claude.timeouts.startupMs);
+  assert.equal(result.state, 'ready', result.reason);
+  assert.equal(result.runnerSessionId, sessionId);
+  assert.deepEqual(calls, [['-l', '/status'], ['Enter'], ['Enter'], ['Escape']]);
+});
+
 for (const [echo, firstCapture] of [['visible', typed], ['delayed', ready], ['partial', '$ /sta']]) {
   test('Claude confirms the assigned UUID with a ' + echo + ' command echo', async () => {
     const { context, calls } = nativeStatusReadiness(claude, ready, sessionId, keys => {

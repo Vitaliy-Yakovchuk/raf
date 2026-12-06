@@ -1991,6 +1991,7 @@ export async function runProductionWorker(
       return true;
     };
     transport.waitReady = async timeoutMs => {
+      let submittedFromEmptyComposer = false;
       const startedAt = Date.now();
       let trustShown = false;
       let lastScreen = 'no pane captured';
@@ -2080,14 +2081,18 @@ export async function runProductionWorker(
                 const input = composerInput(screen);
                 const readyComposer = observation.state === 'ready' && emptyComposer(screen);
                 const commandEcho = !!input && identityCommand.startsWith(input);
-                const submit = !submittedStatus && (readyComposer || commandEcho);
-                const retry = submittedStatus && !retriedStatus && input === identityCommand;
-                if (!submit && !retry) return { state: 'unknown_screen', reason: 'Claude status transition did not show the assigned session ID' };
-                await sendKeys(['Enter']);
-                submittedStatus = true;
-                retriedStatus = retry;
-                statusSubmissionPending = true;
-                continue;
+                const waitingForEcho = submittedFromEmptyComposer && (readyComposer || commandEcho) && input !== identityCommand;
+                if (!waitingForEcho) {
+                  const submit = !submittedStatus && (readyComposer || commandEcho);
+                  const retry = submittedStatus && !retriedStatus && input === identityCommand;
+                  if (!submit && !retry) return { state: 'unknown_screen', reason: 'Claude status transition did not show the assigned session ID' };
+                  await sendKeys(['Enter']);
+                  submittedStatus = true;
+                  submittedFromEmptyComposer = readyComposer;
+                  retriedStatus = retry;
+                  statusSubmissionPending = true;
+                  continue;
+                }
               }
             } else if (!submittedStatus && identityCommand !== null && screen.includes(identityCommand)) {
               statusScreen = screen;

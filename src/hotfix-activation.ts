@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { alive, command, environment, runCommand, configurationDigest, configurationInventory, configurationWithoutSealedRegistry, durable, exists, hash, inventory, json, locked, mainRoute, readLease, processStart, sealedRegistryPath, validateReleaseWorkspace, withReleaseWriter } from './hotfix-host.ts';
 import type { HotfixCleanupResult, HotfixHost, HotfixWorkspace } from "./hotfix-worktree.ts";
 import type { HotfixServiceTransfer } from './hotfix-state-transfer.ts';
+import { pruneHotfixEvidence, withHotfixEvidenceLock } from './hotfix-verification-retention.ts';
 
 export type HotfixGateName = "build" | "regression" | "runtime-import" | "help" | "agent-ps" | "agent-message" | "service-start" | "service-ready" | "service-status" | "service-stop";
 export type HotfixCheckpoint = "before-intent" | "after-intent" | "before-switch" | "after-switch" | "after-refs" | "after-index" | "after-smoke" | "before-cleanup" | "after-cleanup";
@@ -205,15 +206,24 @@ async function checkSnapshot(host: HotfixHost, workspace: HotfixWorkspace, snaps
 }
 
 export async function verifyHotfixCandidate(host: HotfixHost, request: HotfixVerificationRequest, completedAttempts = 0): Promise<VerifiedHotfix> {
-  return withReleaseWriter(host, request.workspace, request.source ?? 'hotfix', async () => {
-    for (let attempt = completedAttempts + 1; ; attempt++) {
-      try { return await verifyHotfixSnapshot(host, request, attempt); }
-      catch (error) {
-        const changed = error instanceof HotfixSnapshotChangedError || error instanceof Error && error.cause instanceof HotfixSnapshotChangedError;
-        if (!changed || attempt === 3) throw error;
+  const { control } = await mainRoute(host);
+  return withReleaseWriter(host, request.workspace, request.source ?? 'hotfix', () => withHotfixEvidenceLock(host, control, async () => {
+    try {
+      for (let attempt = completedAttempts + 1; ; attempt++) {
+        try { return await verifyHotfixSnapshot(host, request, attempt); }
+        catch (error) {
+          const changed = error instanceof HotfixSnapshotChangedError || error instanceof Error && error.cause instanceof HotfixSnapshotChangedError;
+          if (!changed || attempt === 3) throw error;
+        }
       }
+    } catch (error) {
+      try { await pruneHotfixEvidence(control); }
+      catch (cleanupError) {
+        throw new AggregateError([error, cleanupError], String(error) + '; hotfix evidence cleanup failed: ' + String(cleanupError));
+      }
+      throw error;
     }
-  }, request.sourceWorkspace);
+  }), request.sourceWorkspace);
 }
 
 interface VerificationGate {
@@ -376,7 +386,20 @@ async function publishHotfixSnapshot(host: HotfixHost, candidate: VerifiedHotfix
 }
 
 export async function activateHotfix(host: HotfixHost, candidate: VerifiedHotfix, options: HotfixActivationOptions = {}): Promise<HotfixActivationResult> {
-  if (options.publication) return publishHotfixSnapshot(host, candidate, { ...options, publication: options.publication });
+  if (options.publication) {
+    const { control } = await mainRoute(host);
+    const publication = options.publication;
+    return withHotfixEvidenceLock(host, control, () => publishHotfixSnapshot(host, candidate, {
+      ...options,
+      publication: {
+        ...publication,
+        async cleanup() {
+          await publication.cleanup?.();
+          await pruneHotfixEvidence(control);
+        },
+      },
+    }));
+  }
   await checkCandidate(host, candidate);
   const { activateMainSymlinkHotfix } = await import('./main-symlink-activation.ts');
   return activateMainSymlinkHotfix(host, candidate, options, checkCandidate, activateHotfix);
@@ -388,14 +411,18 @@ export interface HotfixPublicationRecovery {
 }
 
 export async function recoverHotfixActivation(host: HotfixHost, options: { publication?: HotfixPublicationRecovery } = {}): Promise<HotfixRecoveryResult> {
-  if (options.publication) {
-    const { result, generationRoot } = await options.publication.reconcile();
-    if (!result.pending) {
+  const publication = options.publication;
+  if (publication) {
+    const { control } = await mainRoute(host);
+    return withHotfixEvidenceLock(host, control, async () => {
+      const { result, generationRoot } = await publication.reconcile();
+      if (result.pending) return result;
       const smoke = await mainSmoke(host, generationRoot);
       if (smoke.code !== 0) throw new Error('Recovered main smoke failed: ' + smoke.stderr);
-      await options.publication.clearIntent();
-    }
-    return result;
+      await publication.clearIntent();
+      await pruneHotfixEvidence(control);
+      return result;
+    });
   }
   const { recoverMainSymlinkHotfix } = await import('./main-symlink-activation.ts');
   return recoverMainSymlinkHotfix(host, recoverHotfixActivation);

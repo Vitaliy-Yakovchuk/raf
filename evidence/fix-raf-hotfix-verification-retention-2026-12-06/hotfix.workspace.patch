@@ -1,0 +1,209 @@
+diff --git a/src/hotfix-activation.ts b/src/hotfix-activation.ts
+index 3274239..b8e0be3 100644
+--- a/src/hotfix-activation.ts
++++ b/src/hotfix-activation.ts
+@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
+ import { alive, command, environment, runCommand, configurationDigest, configurationInventory, configurationWithoutSealedRegistry, durable, exists, hash, inventory, json, locked, mainRoute, readLease, processStart, sealedRegistryPath, validateReleaseWorkspace, withReleaseWriter } from './hotfix-host.ts';
+ import type { HotfixCleanupResult, HotfixHost, HotfixWorkspace } from "./hotfix-worktree.ts";
+ import type { HotfixServiceTransfer } from './hotfix-state-transfer.ts';
++import { pruneHotfixEvidence, withHotfixEvidenceLock } from './hotfix-verification-retention.ts';
+ 
+ export type HotfixGateName = "build" | "regression" | "runtime-import" | "help" | "agent-ps" | "agent-message" | "service-start" | "service-ready" | "service-status" | "service-stop";
+ export type HotfixCheckpoint = "before-intent" | "after-intent" | "before-switch" | "after-switch" | "after-refs" | "after-index" | "after-smoke" | "before-cleanup" | "after-cleanup";
+@@ -205,15 +206,24 @@ async function checkSnapshot(host: HotfixHost, workspace: HotfixWorkspace, snaps
+ }
+ 
+ export async function verifyHotfixCandidate(host: HotfixHost, request: HotfixVerificationRequest, completedAttempts = 0): Promise<VerifiedHotfix> {
+-  return withReleaseWriter(host, request.workspace, request.source ?? 'hotfix', async () => {
+-    for (let attempt = completedAttempts + 1; ; attempt++) {
+-      try { return await verifyHotfixSnapshot(host, request, attempt); }
+-      catch (error) {
+-        const changed = error instanceof HotfixSnapshotChangedError || error instanceof Error && error.cause instanceof HotfixSnapshotChangedError;
+-        if (!changed || attempt === 3) throw error;
++  const { control } = await mainRoute(host);
++  return withReleaseWriter(host, request.workspace, request.source ?? 'hotfix', () => withHotfixEvidenceLock(host, control, async () => {
++    try {
++      for (let attempt = completedAttempts + 1; ; attempt++) {
++        try { return await verifyHotfixSnapshot(host, request, attempt); }
++        catch (error) {
++          const changed = error instanceof HotfixSnapshotChangedError || error instanceof Error && error.cause instanceof HotfixSnapshotChangedError;
++          if (!changed || attempt === 3) throw error;
++        }
++      }
++    } catch (error) {
++      try { await pruneHotfixEvidence(control); }
++      catch (cleanupError) {
++        throw new AggregateError([error, cleanupError], String(error) + '; hotfix evidence cleanup failed: ' + String(cleanupError));
+       }
++      throw error;
+     }
+-  }, request.sourceWorkspace);
++  }), request.sourceWorkspace);
+ }
+ 
+ interface VerificationGate {
+@@ -376,7 +386,20 @@ async function publishHotfixSnapshot(host: HotfixHost, candidate: VerifiedHotfix
+ }
+ 
+ export async function activateHotfix(host: HotfixHost, candidate: VerifiedHotfix, options: HotfixActivationOptions = {}): Promise<HotfixActivationResult> {
+-  if (options.publication) return publishHotfixSnapshot(host, candidate, { ...options, publication: options.publication });
++  if (options.publication) {
++    const { control } = await mainRoute(host);
++    const publication = options.publication;
++    return withHotfixEvidenceLock(host, control, () => publishHotfixSnapshot(host, candidate, {
++      ...options,
++      publication: {
++        ...publication,
++        async cleanup() {
++          await publication.cleanup?.();
++          await pruneHotfixEvidence(control);
++        },
++      },
++    }));
++  }
+   await checkCandidate(host, candidate);
+   const { activateMainSymlinkHotfix } = await import('./main-symlink-activation.ts');
+   return activateMainSymlinkHotfix(host, candidate, options, checkCandidate, activateHotfix);
+@@ -388,14 +411,18 @@ export interface HotfixPublicationRecovery {
+ }
+ 
+ export async function recoverHotfixActivation(host: HotfixHost, options: { publication?: HotfixPublicationRecovery } = {}): Promise<HotfixRecoveryResult> {
+-  if (options.publication) {
+-    const { result, generationRoot } = await options.publication.reconcile();
+-    if (!result.pending) {
++  const publication = options.publication;
++  if (publication) {
++    const { control } = await mainRoute(host);
++    return withHotfixEvidenceLock(host, control, async () => {
++      const { result, generationRoot } = await publication.reconcile();
++      if (result.pending) return result;
+       const smoke = await mainSmoke(host, generationRoot);
+       if (smoke.code !== 0) throw new Error('Recovered main smoke failed: ' + smoke.stderr);
+-      await options.publication.clearIntent();
+-    }
+-    return result;
++      await publication.clearIntent();
++      await pruneHotfixEvidence(control);
++      return result;
++    });
+   }
+   const { recoverMainSymlinkHotfix } = await import('./main-symlink-activation.ts');
+   return recoverMainSymlinkHotfix(host, recoverHotfixActivation);
+diff --git a/src/hotfix-verification-retention.ts b/src/hotfix-verification-retention.ts
+new file mode 100644
+index 0000000..5b74d66
+--- /dev/null
++++ b/src/hotfix-verification-retention.ts
+@@ -0,0 +1,54 @@
++import { promises as fs } from 'node:fs';
++import { isAbsolute, join, relative, sep } from 'node:path';
++import { json, withWriterLock } from './hotfix-host.ts';
++import type { HotfixHost } from './hotfix-worktree.ts';
++
++const stateFiles = ['main-symlink-published.json', 'main-store.json', 'registry.json', 'main-symlink-intent.json'];
++
++export async function withHotfixEvidenceLock<T>(host: HotfixHost, control: string, operation: () => Promise<T>): Promise<T> {
++  const directory = join(control, '.verification-retention');
++  await fs.mkdir(directory, { recursive: true, mode: 0o700 });
++  return withWriterLock(host, directory, operation);
++}
++
++function collectPaths(value: unknown, paths: Set<string>): void {
++  if (typeof value === 'string') {
++    if (isAbsolute(value)) paths.add(value);
++    return;
++  }
++  if (!value || typeof value !== 'object') return;
++  for (const [key, entry] of Object.entries(value)) {
++    if (isAbsolute(key)) paths.add(key);
++    collectPaths(entry, paths);
++  }
++}
++
++export async function pruneHotfixEvidence(control: string): Promise<void> {
++  const paths = new Set<string>();
++  for (const file of stateFiles) {
++    try { collectPaths(await json(join(control, file)), paths); }
++    catch (error) {
++      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
++    }
++  }
++  for (const name of ['verification', 'snapshots']) {
++    const root = join(control, name);
++    const directory = await fs.lstat(root).catch((error: NodeJS.ErrnoException) => {
++      if (error.code !== 'ENOENT') throw error;
++    });
++    if (!directory?.isDirectory()) continue;
++
++    const retained = new Set<string>();
++    for (const path of paths) {
++      const location = relative(root, path);
++      if (location && location !== '..' && !location.startsWith('..' + sep) && !isAbsolute(location)) {
++        retained.add(location.split(sep)[0]);
++      }
++    }
++    for (const entry of await fs.readdir(root, { withFileTypes: true })) {
++      if (entry.isDirectory() && !retained.has(entry.name)) {
++        await fs.rm(join(root, entry.name), { recursive: true, force: true });
++      }
++    }
++  }
++}
+diff --git a/test/hotfix-verification-retention.test.ts b/test/hotfix-verification-retention.test.ts
+new file mode 100644
+index 0000000..9ab1126
+--- /dev/null
++++ b/test/hotfix-verification-retention.test.ts
+@@ -0,0 +1,52 @@
++import assert from 'node:assert/strict';
++import { promises as fs } from 'node:fs';
++import { join } from 'node:path';
++import test from 'node:test';
++import { activateHotfix, verifyHotfixCandidate } from '../src/hotfix-activation.ts';
++import { mainRoute } from '../src/hotfix-host.ts';
++import { fixture, timeoutMs } from './hotfix-fixture.ts';
++
++test('activating the second verified hotfix removes superseded run directories', { timeout: timeoutMs }, async t => {
++  const f = await fixture(t, true);
++  await f.startMain();
++  const first = await f.verified('superseded');
++  const second = await f.verified('published');
++  const { control } = await mainRoute(f.host);
++  const snapshots = join(control, 'snapshots');
++  const storeSnapshot = join(snapshots, 'store-run');
++  const registrySnapshot = join(snapshots, 'registry-run');
++  for (const directory of [join(snapshots, first.workspace.runId), storeSnapshot, registrySnapshot]) {
++    await fs.mkdir(directory, { recursive: true });
++  }
++  const storePath = join(control, 'main-store.json');
++  const store = JSON.parse(await fs.readFile(storePath, 'utf8'));
++  await fs.writeFile(storePath, JSON.stringify({ ...store, snapshot: { root: storeSnapshot } }));
++  await fs.writeFile(join(control, 'registry.json'), JSON.stringify({ retained: [{ snapshot: { root: registrySnapshot } }] }));
++
++  assert.equal((await activateHotfix(f.host, second)).status, 'activated');
++  assert.deepEqual(await fs.readdir(join(control, 'verification')), [second.workspace.runId]);
++  assert.deepEqual((await fs.readdir(snapshots)).sort(), ['registry-run', 'store-run']);
++  await fs.access(second.evidencePath);
++});
++
++test('a refused hotfix verification removes its run and preserves published evidence', { timeout: timeoutMs }, async t => {
++  const f = await fixture(t, true);
++  await f.startMain();
++  const published = await f.verified('published');
++  assert.equal((await activateHotfix(f.host, published)).status, 'activated');
++  const { workspace } = await f.candidate('refused');
++  const { control } = await mainRoute(f.host);
++  const snapshot = join(control, 'snapshots', workspace.runId);
++  await fs.mkdir(snapshot, { recursive: true });
++
++  await assert.rejects(verifyHotfixCandidate(f.host, {
++    workspace,
++    regression: { executable: process.execPath, args: ['-e', 'process.exit(29)'] },
++    mainAddress: 'main',
++    message: 'hotfix-refused',
++  }), /regression failed/u);
++
++  assert.deepEqual(await fs.readdir(join(control, 'verification')), [published.workspace.runId]);
++  await fs.access(published.evidencePath);
++  await assert.rejects(fs.access(snapshot), { code: 'ENOENT' });
++});

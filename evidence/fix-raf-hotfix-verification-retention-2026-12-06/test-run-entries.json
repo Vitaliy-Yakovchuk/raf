@@ -1,0 +1,1 @@
+{"profiles":{"node":{"unitFiles":["test/hotfix-verification-retention.test.ts"]}},"groups":{"fix-raf-hotfix-verification-retention-2026-12-06/retention":{"profileId":"node","files":["test/hotfix-verification-retention.test.ts","test/hotfix-activation-retry.test.ts","test/hotfix-activation-recovery.test.ts"]}}}

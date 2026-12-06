@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
-import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import test from "node:test";
 import { acquireHotfixReader, activateHotfix, cleanupHotfixActivation, createAtomicHotfixSwitch, recoverHotfixActivation, sealHotfixSnapshot, verifyHotfixCandidate, type AtomicHotfixSwitch, type HotfixCheckpoint, type HotfixGateName, type HotfixReaderKind, type VerifiedHotfix } from "../src/hotfix-activation.ts";
@@ -57,8 +57,7 @@ function assertMain(f: Awaited<ReturnType<typeof fixture>>, commit: string, mark
   const mainPath = relative(f.root, realpathSync(f.main));
   const logicalEntry = git(f.root, f.environment, "ls-files", "--stage", "raf-main");
   if (lstatSync(f.main).isSymbolicLink()) {
-    assert.match(logicalEntry, /^120000 [a-f0-9]+ 0\traf-main$/u);
-    assert.equal(git(f.root, f.environment, "show", ":raf-main"), readlinkSync(f.main));
+    assert.equal(logicalEntry, f.initialMainIndexEntry, "activation leaves the machine-local symlink out of index updates");
     assert.equal(git(f.root, f.environment, "config", "-f", ".gitmodules", "--get", "submodule.raf-main.path"), mainPath);
   } else assert.match(logicalEntry, /^160000 /u);
   assert.equal(git(f.root, f.environment, "ls-files", "--stage", mainPath), `160000 ${commit} 0\t${mainPath}`);

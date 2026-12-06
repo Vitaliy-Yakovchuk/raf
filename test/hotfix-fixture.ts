@@ -376,7 +376,8 @@ if(entry.startsWith(root+'/')&&entry.endsWith('/bin/service.ts')){
     return child;
   }
   if (mainSlots) await ensureMainLayoutForStart({ root, projects: projects.projects });
-  return { root, home, workingHome, main, hotfix, host, environment, baseCommit, runnerLog, inbox, budget, poll, socket, startMain, mainCommand, liveIdentity, cli, candidate, verified, verifyWorkspace, forkModule, osHomePreload };
+  const initialMainIndexEntry = git(root, environment, "ls-files", "--stage", "--", "raf-main");
+  return { root, home, workingHome, main, hotfix, host, environment, baseCommit, initialMainIndexEntry, runnerLog, inbox, budget, poll, socket, startMain, mainCommand, liveIdentity, cli, candidate, verified, verifyWorkspace, forkModule, osHomePreload };
 }
 
 export async function childMessage(child: ChildProcess, predicate: (value: any) => boolean, budget: number): Promise<any> {

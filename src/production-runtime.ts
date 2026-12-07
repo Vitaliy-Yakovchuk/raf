@@ -140,19 +140,22 @@ function protocolFor(settings: readonly ProtocolSettings[], runner: string): Pro
   return value;
 }
 async function registeredBranchDirectory(orchestratorRoot: string, confRoot: string, cwd: string, task?: { type: string; project: string; branch: string }, execute: AdapterCommandExecutor = executeCommand): Promise<boolean> {
-  const real = async (path: string) => fs.realpath(path).catch(() => undefined);
-  const root = await real(orchestratorRoot);
-  if (!root || !isAbsolute(cwd)) return false;
+  if (!isAbsolute(cwd)) return false;
+  const canonicalPath = (path: string) => fs.realpath(path).catch(() => undefined);
+  const root = await canonicalPath(orchestratorRoot);
+  const candidate = await canonicalPath(cwd);
+  if (!root || !candidate) return false;
   const projects = await json(join(confRoot, 'projects.json')).catch(() => undefined);
-  const paths = object(projects?.projects) ? Object.values(projects.projects).flatMap(entry => object(entry) && object(entry.branchPaths) ? Object.values(entry.branchPaths).filter(text) : []) : [];
-  const candidate = resolve(root, relative(orchestratorRoot, cwd));
-  if (await real(candidate) !== candidate || await real(cwd) !== candidate) return false;
   if (candidate === root) {
     if (!task || task.project !== 'orchestrator' || !text(task.branch) || projects?.projects?.orchestrator?.path !== '.') return false;
     const route = await resolveWorkspaceRoute({ root, project: task.project, branch: task.branch }, projects, createWorkspacePorts());
     return route.ok && route.cwd === candidate && readGitHead(candidate).branch === task.branch;
   }
-  return paths.some(path => resolve(root, path) === candidate);
+  const paths = object(projects?.projects) ? Object.values(projects.projects).flatMap(entry => object(entry) && object(entry.branchPaths) ? Object.values(entry.branchPaths).filter(text) : []) : [];
+  for (const path of paths) {
+    if (await canonicalPath(resolve(root, path)) === candidate) return true;
+  }
+  return false;
 }
 async function runnerWorkspaceUntrusted(request: { cwd: string; tmpRoot: string; runId: string }, runner: string, answered = false): Promise<never> {
   const root = request.cwd;

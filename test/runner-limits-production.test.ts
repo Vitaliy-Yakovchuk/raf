@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -23,9 +23,12 @@ type StubBehavior = { runner: 'codex' | 'grok' | 'agy'; loadingResponses?: numbe
 type ClaudeBehavior = { runner: 'claude'; registeredRafMain: boolean };
 
 const claudeTrustPrompt = ['[Screen Reader Mode: on via flag]', 'Permission Required: Accessing workspace:', 'CWD', 'Quick safety check: Is this a project you created or one you trust?', 'y. Yes, I trust this folder', 'n. No, exit', 'Enter y/n:', 'Enter to confirm · Esc to cancel'].join('\n');
+const claudeResetPrompt = 'Use a Fable reset?\n2 Fable resets left\n❯ 1. Yes, use my Fable reset\n  2. No, keep it';
+const claudeResetApplied = 'Fable reset used · 1 Fable reset left';
+const claudeUsageWithResetInventory = claudeUsagePanel.replace('Usage credits', '2 Fable resets left\nUsage credits');
 const claudeStubSource = (logPath: string) => `#!${process.execPath}
 import { appendFileSync, realpathSync } from 'node:fs';
-const frames = ${JSON.stringify({ prompt: claudeTrustPrompt, readyHead: claudeReady.slice(0, claudeReady.lastIndexOf('\n')), panel: claudeUsagePanel, dismissed: claudeUsageDismissed })};
+const frames = ${JSON.stringify({ prompt: claudeTrustPrompt, readyHead: claudeReady.slice(0, claudeReady.lastIndexOf('\n')), panel: claudeUsageWithResetInventory, dismissed: claudeUsageDismissed, resetPrompt: claudeResetPrompt, resetApplied: claudeResetApplied })};
 const log = event => appendFileSync(${JSON.stringify(logPath)}, JSON.stringify({ ...event, pid: process.pid }) + '\\n');
 if (process.argv.includes('--version')) { console.log(${JSON.stringify(versions.claude)}); process.exit(0); }
 const cwd = realpathSync(process.cwd());
@@ -46,9 +49,13 @@ process.stdin.on('data', chunk => {
       log({ event: 'trust-input', character });
       if (character === 'y') choice = 'y';
       else if (character === '\\r' && choice === 'y') { trusted = true; log({ event: 'trusted', cwd }); }
+    } else if (character === '\\r' && screen === frames.resetPrompt) {
+      log({ event: 'reset-confirmed' });
+      screen = frames.resetApplied;
     } else if (character === '\\r') {
       log({ event: 'submitted', command: buffer });
       if (buffer === '/usage') screen = frames.panel;
+      if (buffer === '/limit-reset fable') screen = frames.resetPrompt;
       buffer = '';
     } else if (character === '\\x1b') { log({ event: 'escape' }); if (screen) screen = frames.dismissed; }
     else if (character === '\\x7f') buffer = buffer.slice(0, -1);
@@ -250,6 +257,8 @@ test('grok probe without a native dialect still collects quota and list reports 
   assert.deepEqual(events(f.logPath).filter(event => event.event === 'submitted').map(event => event.command), ['/usage']);
   assert.ok(events(f.logPath).find(event => event.event === 'start')?.argv instanceof Array);
   assertProbeCleaned(f);
+  const state = openStateStore(f.statePath);
+  try { state.setRunnerEnabled('grok', true); } finally { state.close(); }
   for (const row of listRows(await f.run(['runner', 'list']), 'grok')) {
     assert.equal(row.quota, 'exhausted');
     assert.equal(row.available, false);
@@ -276,6 +285,12 @@ test('agy probe stores both pools and list reports every mapped agy model exhaus
 
 test('claude quota probe in a fresh temporary directory stops at workspace_trust_required without answering the prompt', { timeout: 60000 }, async t => {
   const f = await fixture(t, { runner: 'claude', registeredRafMain: false });
+  const foreignPath = 'unregistered-workspace';
+  mkdirSync(join(f.root, foreignPath));
+  writeFileSync(join(f.root, 'conf', 'projects.json'), JSON.stringify({
+    ...projects,
+    projects: { ...projects.projects, raf: { ...projects.projects.raf, path: foreignPath } },
+  }));
   const limits = await f.run(['runner', 'limits', '--runners', 'claude']);
   assert.notEqual(limits.exitCode, 0);
   assert.match(limits.stdout + limits.stderr, /workspace_trust_required/);
@@ -286,10 +301,17 @@ test('claude quota probe in a fresh temporary directory stops at workspace_trust
   assertProbeCleaned(f);
   const store = openStateStore(f.statePath);
   try { assert.equal(store.getQuota('claude')?.snapshot ?? null, null); } finally { store.close(); }
+  const reset = await f.run(['runner', 'reset', '--model', 'claude-fable']);
+  assert.notEqual(reset.exitCode, 0);
+  assert.match(reset.stderr, /workspace_trust_required/);
+  assert.deepEqual(events(f.logPath).filter(event => ['trust-input', 'submitted', 'reset-confirmed'].includes(String(event.event))), []);
+  assertProbeCleaned(f);
 });
 
 test('claude quota probe in the registered raf branch directory confirms trust once and reports the all-model pool', { timeout: 60000 }, async t => {
   const f = await fixture(t, { runner: 'claude', registeredRafMain: true });
+  const registeredPath = join(f.root, projects.projects.raf.path);
+  assert.ok(lstatSync(registeredPath).isSymbolicLink());
   const limits = await f.run(['runner', 'limits', '--runners', 'claude']);
   assert.equal(limits.exitCode, 0, limits.stderr);
   const output = records(json(limits, 'stdout'));
@@ -298,12 +320,16 @@ test('claude quota probe in the registered raf branch directory confirms trust o
   assert.ok(weekly, `all-model weekly window in output: ${limits.stdout}`);
   const log = events(f.logPath);
   const start = log.find(event => event.event === 'start');
-  assert.equal(start?.cwd, realpathSync(join(f.root, projects.projects.raf.path)));
+  assert.equal(start?.cwd, realpathSync(registeredPath));
   assert.deepEqual(start?.argv, f.row.quota.args);
   assert.deepEqual(log.filter(event => event.event === 'trust-input').map(event => event.character), ['y', '\r']);
   assert.equal(log.filter(event => event.event === 'trusted').length, 1);
-  assert.deepEqual(log.filter(event => event.event === 'submitted').map(event => event.command), ['/usage']);
+  const submitted = log.filter(event => event.event === 'submitted').map(event => event.command);
+  assert.deepEqual(submitted, ['/usage'], `Claude limits commands: ${JSON.stringify(submitted)}`);
+  assert.equal(log.some(event => event.event === 'reset-confirmed'), false);
   assertProbeCleaned(f);
+  const initialState = openStateStore(f.statePath);
+  try { initialState.setRunnerEnabled('claude', false); } finally { initialState.close(); }
   const disabled = listRows(await f.run(['runner', 'list']), 'claude');
   assert.ok(disabled.length > 0, 'claude models in runner list');
   for (const row of disabled) {
@@ -315,8 +341,19 @@ test('claude quota probe in the registered raf branch directory confirms trust o
   const enabled = listRows(await f.run(['runner', 'list']), 'claude');
   assert.equal(enabled.length, disabled.length);
   for (const row of enabled) {
-    assert.equal(row.enabled, true, String(row.model));
+    const model = models.models.find((model: { id: string }) => model.id === row.model);
+    assert.ok(model, String(row.model));
+    assert.equal(row.enabled, model.enabled, String(row.model));
     assert.equal(row.quota, 'available', String(row.model));
   }
   assert.equal(events(f.logPath).filter(event => event.event === 'start').length, 1, 'runner list reads SQLite without launching claude');
+
+  const reset = await f.run(['runner', 'reset', '--model', 'claude-fable']);
+  assert.equal(reset.exitCode, 0, reset.stderr);
+  assert.equal((json(reset, 'stdout') as { applied: boolean }).applied, true);
+  const resetLog = events(f.logPath).slice(log.length);
+  assert.equal(resetLog.find(event => event.event === 'start')?.cwd, realpathSync(registeredPath));
+  assert.deepEqual(resetLog.filter(event => event.event === 'trust-input').map(event => event.character), ['y', '\r']);
+  assert.equal(resetLog.filter(event => event.event === 'reset-confirmed').length, 1);
+  assertProbeCleaned(f);
 });

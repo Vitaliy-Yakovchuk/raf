@@ -1,0 +1,13 @@
+{
+  "command": "node /home/dev/.raf/tmp/fead9e8a-d5c2-4905-8204-4cb655551388/verify-candidate.mjs",
+  "chunks": [
+    {
+      "chunk_id": "7b6ed8",
+      "wall_time_seconds": 0,
+      "exit_code": 1,
+      "original_token_count": 93,
+      "output": "{\"qaHome\":\"/srv/dev/work/a-98697821/fq-1oPH14\",\"code\":\"EROFS\",\"path\":\"/srv/dev/work/orchestrator/.git/modules/raf/worktrees/raf-hotfix/raf-writer.lock.owner-e1097445-8c64-422b-a935-ae51193c39ec\",\"message\":\"EROFS: read-only file system, mkdir '/srv/dev/work/orchestrator/.git/modules/raf/worktrees/raf-hotfix/raf-writer.lock.owner-e1097445-8c64-422b-a935-ae51193c39ec'\"}\n"
+    }
+  ],
+  "exit_code": 1
+}

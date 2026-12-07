@@ -1,0 +1,6 @@
+RAF test run: for a long run, use wait/write_stdin with yield_time_ms >=600000; avoid repeated short polls.
+Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-review-read-cardinality/unitFiles: invalid profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-statistics-command-native/unitFiles: invalid profile; entry skipped
+Warning: conf/test-runs.json#/projects/stitchly/groups/reduce-stitchly-channel-agent-quality-wall-2026-11-29~1channel-side-calls/files: group file must belong to profile inventory: worker/src/agent/participation.test.ts; entry skipped
+Warning: conf/test-runs.json#/projects/vitaliy-page/profiles/node-vp-live-driver: invalid profile; entry skipped
+RAF test run result: /home/dev/.raf/tmp/fead9e8a-d5c2-4905-8204-4cb655551388/test-run-8e99edc2-24e0-462c-a5ab-693a33560812.json

@@ -14,6 +14,7 @@ export default async function* report(source: AsyncIterable<any>, selected?: Tes
   let protocolFailed = false;
   for await (const event of source) {
     const data = event.data;
+    const entryFile = data.entryFile ? relative(process.cwd(), data.entryFile) : null;
     if (event.type === 'test:diagnostic' && typeof data.message === 'string') {
       if (!['1', '2'].includes(process.env.RAF_TEST_RUN_DIAGNOSTICS_PROTOCOL ?? '')) continue;
       let details: any;
@@ -44,11 +45,10 @@ export default async function* report(source: AsyncIterable<any>, selected?: Tes
       const retained = chunk.subarray(0, limits.maxStderrBytes - stderrBytes);
       collector.stderrChunk(retained); stderrBytes += retained.length;
     }
-    if (event.type === 'test:enqueue' && data.entryFile) {
-      const file = relative(process.cwd(), data.file);
-      const parent = declared.get(`${file}:${data.parentId}`);
-      const test = { file, name: parent ? `${parent.test.name} ${data.name}` : data.name };
-      declared.set(`${file}:${data.testId}`, { test, type: data.type });
+    if (event.type === 'test:enqueue' && entryFile) {
+      const parent = declared.get(`${entryFile}:${data.parentId}`);
+      const test = { file: entryFile, name: parent ? `${parent.test.name} ${data.name}` : data.name };
+      declared.set(`${entryFile}:${data.testId}`, { test, type: data.type });
       if (data.type !== 'suite' && (!selected || selected.some(id => id.file === test.file && id.name === test.name))) {
         yield JSON.stringify({ kind: 'discovered', test, ...(parent?.type === 'test' ? { parent: parent.test } : {}) }) + '\n';
       }
@@ -60,7 +60,11 @@ export default async function* report(source: AsyncIterable<any>, selected?: Tes
     if (event.type === 'test:pass' || event.type === 'test:fail') {
       if (data.details?.type === 'suite') continue;
       const file = data.file ?? (isAbsolute(data.name ?? '') ? data.name : '');
-      const test = { file: relative(process.cwd(), file), name: [...Array.from({ length: data.nesting ?? 0 }, (_, depth) => parents.get(depth)).filter(Boolean), data.name].join(' ') };
+      const declaration = entryFile ? declared.get(`${entryFile}:${data.testId}`) : undefined;
+      const test = declaration?.test ?? {
+        file: relative(process.cwd(), file),
+        name: [...Array.from({ length: data.nesting ?? 0 }, (_, depth) => parents.get(depth)).filter(Boolean), data.name].join(' '),
+      };
       if (!test.file || !test.name) { protocolFailed = true; continue; }
       if (selected && !selected.some(id => id.file === test.file && id.name === test.name) && !data.details?.error) continue;
       if (data.details?.error?.failureType === 'subtestsFailed') {

@@ -5,7 +5,7 @@ import type { TestRunQueueRecord } from './test-run-queue.ts';
 import type { ResourceUsageRecord, UsageFinishReason } from './resource-usage.ts';
 import type { ResourceEstimateResolution, ResourceReservationEstimate } from './resource-estimates.ts';
 import type { TestRunQueuePort, TestRunResourceRoute } from './test-run-queue.ts';
-import { observeReservedTestTree } from './test-run-resource-process.ts';
+import { observeTestRunOwner } from './test-run-resource-process.ts';
 import { runTestRun, reconcileTestRunGroup, testRunFailureResult } from './test-runs.ts';
 import type { TestRunGroup, TestRunPlan, TestRunContext, TestRunGroupKey, TestRunPorts, TestRunRequest, TestRunResult, UnitTestPolicy } from './test-runs.ts';
 
@@ -370,17 +370,22 @@ export async function reconcileTestRunResources(
 ): Promise<TestRunResourceReconciliation> {
   const released: TestRunResourceClaim[] = [], retained: TestRunResourceClaim[] = [];
   for (const claim of await ports.resources.list(ports.machineId)) {
-    if (ports.recoverGroup && claim.groupKey.workspace !== context.workspace) {
+    const foreignWorkspace = Boolean(ports.recoverGroup && claim.groupKey.workspace !== context.workspace);
+    if (foreignWorkspace && claim.processIdentity) {
       retained.push(claim); continue;
     }
     let observed = await ports.resources.observeTree(claim);
+    const abandonedSpawn = observed.state === 'dead' && observed.unboundOwner === 'dead' && !observed.processIdentity;
+    if (foreignWorkspace && !abandonedSpawn) { retained.push(claim); continue; }
     if (observed.consumed) await ports.resources.accountUsage(claim, observed.consumed);
-    const group = await ports.state.transaction(tx => tx.get(claim.groupKey));
+    const group = foreignWorkspace ? null : await ports.state.transaction(tx => tx.get(claim.groupKey));
     if (observed.state !== 'dead' && (!group?.inFlight || group.inFlight.runId !== claim.testRunId || group.testKind === 'integration' || ports.clock.now() < group.inFlight.deadlineMs)) {
       retained.push(claim); continue;
     }
-    if (group?.inFlight?.runId === claim.testRunId) {
-      if (ports.recoverGroup) { retained.push(claim); continue; }
+    if (group?.inFlight?.runId === claim.testRunId && ports.recoverGroup && (!abandonedSpawn || group.inFlight.processIdentity)) {
+      retained.push(claim); continue;
+    }
+    if (group?.inFlight?.runId === claim.testRunId && !ports.recoverGroup) {
       if (group.inFlight.processIdentity) {
         if (observed.state === 'unknown' && (observed.processIdentity !== group.inFlight.processIdentity || claim.processIdentity !== group.inFlight.processIdentity || !await ports.resources.current(claim))) {
           retained.push(claim); continue;
@@ -401,7 +406,9 @@ export async function reconcileTestRunResources(
     if (await ports.resources.release(claim)) {
       released.push(claim);
       const summary = await ports.resources.resourceUsage?.(claim) ?? null;
-      await ports.state.transaction(tx => { const current = tx.get(claim.groupKey); if (current?.lastResult?.runId === claim.testRunId) { current.lastResult.resourceUsage = summary; tx.put(current); } });
+      if (!foreignWorkspace) {
+        await ports.state.transaction(tx => { const current = tx.get(claim.groupKey); if (current?.lastResult?.runId === claim.testRunId) { current.lastResult.resourceUsage = summary; tx.put(current); } });
+      }
     } else retained.push(claim);
   }
   const claims = [...released, ...retained];
@@ -414,7 +421,7 @@ export async function reconcileTestRunResources(
       continue;
     }
     const owner = (group.inFlight as typeof group.inFlight & { wrapperIdentity?: string }).wrapperIdentity;
-    if (owner && observeReservedTestTree(owner).state !== 'dead') continue;
+    if (owner && observeTestRunOwner(owner) !== 'dead') continue;
     await ports.state.transaction(tx => {
       const current = tx.get(group.key);
       if (current?.inFlight?.runId !== group.inFlight!.runId || current.inFlight.processIdentity) return;

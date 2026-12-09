@@ -3,6 +3,29 @@ import { darwinTestBoot, darwinTestRows, darwinTestStart, sameDarwinTestBoot } f
 import type { TestRunTreeObservation } from './test-run-reservations.ts';
 import { observeTestRunDisk, type TestRunDiskScope } from './test-run-disk.ts';
 
+export function observeTestRunOwner(identity: string | null): TestRunTreeObservation['state'] {
+  if (!identity) return 'unknown';
+  try {
+    const { pid, start, boot } = JSON.parse(identity);
+    if (!Number.isSafeInteger(pid) || pid <= 0 || typeof start !== 'string' || !start || typeof boot !== 'string' || !boot) return 'unknown';
+    if (process.platform === 'darwin') {
+      if (!sameDarwinTestBoot(boot, darwinTestBoot())) return 'dead';
+      return darwinTestStart(pid) === start ? 'alive' : 'dead';
+    }
+    if (boot !== readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()) return 'dead';
+    let stat: string;
+    try { stat = readFileSync(`/proc/${pid}/stat`, 'utf8'); }
+    catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      return code === 'ENOENT' || code === 'ESRCH' ? 'dead' : 'unknown';
+    }
+    const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+    if (!fields[19]) return 'unknown';
+    if (fields[0] === 'Z' || fields[0] === 'X') return 'dead';
+    return fields[19] === start ? 'alive' : 'dead';
+  } catch { return 'unknown'; }
+}
+
 export function observeReservedTestTree(identity: string | null, diskScope?: TestRunDiskScope): TestRunTreeObservation {
   const unknown: TestRunTreeObservation = { state: 'unknown', processIdentity: identity, consumed: null };
   if (!identity) return unknown;

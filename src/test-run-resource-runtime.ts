@@ -11,7 +11,7 @@ import { loadFlowPolicy } from './flow-policy.ts';
 import { deriveResourceAdmissionVolumes } from './home-disk-admission.ts';
 import { createResourceSnapshotReader, observeProcesses } from './os-runtime.ts';
 import { resolveTestProfileResourceEstimate } from './resource-estimates.ts';
-import { observeReservedTestTree, testWrapperIdentity } from './test-run-resource-process.ts';
+import { observeReservedTestTree, observeTestRunOwner, testWrapperIdentity } from './test-run-resource-process.ts';
 import { captureTestRunDiskScope } from './test-run-disk.ts';
 import type { StateStore } from './state-store.ts';
 import type { AdmissionReservation } from './session-state.ts';
@@ -172,16 +172,16 @@ export function createTestRunResourcePort(store: StateStore, options: {
       if (row.testRun!.claim.processIdentity) {
         const tree = observeReservedTestTree(row.testRun!.claim.processIdentity, row.testRun!.claim.diskScope);
         if (tree.state === 'dead' && row.testRun!.ownerIdentity && row.testRun!.ownerIdentity !== ownerIdentity) {
-          const owner = observeReservedTestTree(row.testRun!.ownerIdentity);
-          if (owner.state !== 'dead') return { state: 'alive', processIdentity: row.testRun!.claim.processIdentity, consumed: null };
+          if (observeTestRunOwner(row.testRun!.ownerIdentity) !== 'dead') {
+            return { state: 'alive', processIdentity: row.testRun!.claim.processIdentity, consumed: null };
+          }
         }
         return tree;
       }
-      if (row.testRun!.spawning) return { state: 'unknown', processIdentity: null, consumed: null,
-        unboundOwner: row.testRun!.ownerIdentity === ownerIdentity ? 'alive' : observeReservedTestTree(row.testRun!.ownerIdentity ?? null).state };
-      if (row.testRun!.ownerIdentity === ownerIdentity) return { state: 'dead', processIdentity: null, consumed: null };
-      const owner = observeReservedTestTree(row.testRun!.ownerIdentity);
-      return { state: owner.state, processIdentity: null, consumed: null };
+      const ownReservation = row.testRun!.ownerIdentity === ownerIdentity;
+      const owner = ownReservation ? 'alive' : observeTestRunOwner(row.testRun!.ownerIdentity);
+      if (row.testRun!.spawning) return { state: owner === 'dead' ? 'dead' : 'unknown', processIdentity: null, consumed: null, unboundOwner: owner };
+      return { state: ownReservation ? 'dead' : owner, processIdentity: null, consumed: null };
     },
     accountUsage: async claim => { sample(claim); },
     release: async claim => store.sessionRepository.transaction(tx => {

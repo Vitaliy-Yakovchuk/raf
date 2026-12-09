@@ -4,7 +4,7 @@ import test from 'node:test';
 import { readNativeSessionId, type ProtocolSettings } from '../src/runner-protocols.ts';
 import { nativeStatusReadiness } from './helpers/native-status-readiness.ts';
 
-const config = JSON.parse(readFileSync(new URL('../conf/raf.json', import.meta.url), 'utf8'));
+const config = JSON.parse(readFileSync(new URL('../../conf/raf.json', import.meta.url), 'utf8'));
 const codex = config.runnerProtocols.find((runner: ProtocolSettings) => runner.runner === 'codex') as ProtocolSettings;
 const ready = 'Ask Codex to do anything\n›';
 const typed = '› /status';

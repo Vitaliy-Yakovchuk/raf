@@ -1997,6 +1997,7 @@ export async function runProductionWorker(
       const startedAt = Date.now();
       let trustShown = false;
       let lastScreen = 'no pane captured';
+      let codexStatusTab: 'overview' | 'session-requested' | 'closing' = 'overview';
       let usageDialogTabbed = '';
       let usageDialogClosed = false;
       const usageSessionDialog = (pane: string) => ['Context usage', 'Usage limit', 'Session info', 'Esc close'].every(part => pane.includes(part));
@@ -2042,6 +2043,24 @@ export async function runProductionWorker(
             await new Promise(resolve => setTimeout(resolve, settings.timeouts.pollMs));
             continue;
           }
+          if (requestedStatus && statusDeadline && Date.now() >= statusDeadline) {
+            statusDeadline = 0;
+            process.stderr.write(`${request.runId}: Warning: native status transition still pending after ${settings.timeouts.transitionMs} ms; waiting\n`);
+          }
+          const codexTabbedStatus = settings.runner === 'codex' && /^\s*>_ Session status\s/mu.test(screen) && screen.includes('←/→ tabs');
+          if (requestedStatus && (codexTabbedStatus || codexStatusTab === 'closing')) {
+            if (!codexTabbedStatus) {
+              dismissed = emptyComposer(screen);
+            } else if (nativeId && codexStatusTab !== 'closing') {
+              await sendKeys(['Escape']);
+              codexStatusTab = 'closing';
+            } else if (codexStatusTab === 'overview') {
+              await sendKeys(['Right', 'Right']);
+              codexStatusTab = 'session-requested';
+            }
+            await new Promise(resolve => setTimeout(resolve, settings.timeouts.pollMs));
+            continue;
+          }
           const dialogStep = usageDialogStep();
           if (dialogStep === 'refuse') return { state: 'unknown_screen', reason: 'Grok usage/session dialog stayed open during readiness. Close it with Esc and retry the launch.' };
           if (dialogStep === 'tab') {
@@ -2067,13 +2086,13 @@ export async function runProductionWorker(
             }
           } else if (observation.state === 'ready' && !nativeId && !requestedStatus) {
             requestedStatus = true;
+            codexStatusTab = 'overview';
             statusDeadline = Date.now() + settings.timeouts.transitionMs;
             if (!identityCommand) return { state: 'unknown_screen', reason: 'SessionStart composer is unavailable' };
             statusScreen = screen;
             await sendKeys(['-l', identityCommand]);
             if (settings.runner !== 'claude') continue;
           } else if (requestedStatus) {
-            if (statusDeadline && Date.now() >= statusDeadline) { statusDeadline = 0; process.stderr.write(`${request.runId}: Warning: native status transition still pending after ${settings.timeouts.transitionMs} ms; waiting\n`); }
             if (nativeId && !dismissed) {
               if (native.identity.source !== 'session_start' && native.identity.dismissKeys.length) await sendKeys([...native.identity.dismissKeys]);
               dismissed = true;

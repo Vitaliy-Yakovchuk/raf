@@ -14,9 +14,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { createTestRunQueuePort } from './test-run-queue-runtime.ts';
 import { acknowledgeTestRunDelivery, recoverTestRun, releaseRecoveredTestRunClaims, stateOpenFailure } from './test-run-state-recovery.ts';
 import type { RecoveryStatePort } from './test-run-state-recovery.ts';
-import { observeReservedTestTree } from './test-run-resource-process.ts';
+import { observeReservedTestTree, observeTestRunOwner, testWrapperIdentity } from './test-run-resource-process.ts';
 import { profileFiles, profileTestKind, testRunTimeoutPolicy } from './test-run-integration-profiles.ts';
-import { testWrapperIdentity } from './test-run-resource-process.ts';
 import { darwinTestBoot, darwinTestStart, darwinTestTree, sameDarwinTestBoot } from './test-run-darwin-process.ts';
 import { createTestRunResourcePort } from './test-run-resource-runtime.ts';
 import { reconcileTestRunResources } from './test-run-reservations.ts';
@@ -480,9 +479,9 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
           const recovery = await recoverTestRun({ key: groupKey, authorized: true, nowMs: Date.now() }, {
             state: runtime!.state as RecoveryStatePort,
             observe: async flight => {
-              const owner = observeReservedTestTree(flight.ownerIdentity ?? flight.wrapperIdentity ?? null);
+              const owner = observeTestRunOwner(flight.ownerIdentity ?? flight.wrapperIdentity ?? null);
               const tree = observeReservedTestTree(flight.processIdentity);
-              return { owner: owner.state === 'dead' ? 'lost' : owner.state === 'alive' ? 'alive' : 'unknown', tree: tree.state, identity: tree.processIdentity, finishedAtMs: flight.finishedAtMs ?? null, deadlineObservedAtMs: flight.deadlineObservedAtMs ?? null, interrupted: false };
+              return { owner: owner === 'dead' ? 'lost' : owner, tree: tree.state, identity: tree.processIdentity, finishedAtMs: flight.finishedAtMs ?? null, deadlineObservedAtMs: flight.deadlineObservedAtMs ?? null, interrupted: false };
             },
             cleanup: async flight => {
               const cleanup = flight.processIdentity ? (await runtime!.reconcile(flight.processIdentity, flight.deadlineMs)).cleanup : { complete: true, remainingPids: [] };

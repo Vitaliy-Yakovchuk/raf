@@ -30,7 +30,8 @@ for (const [name, owner, child, spawning, allowed] of [
   ['verified dead child tree', deadIdentity, deadIdentity, false, true],
   ['live owner before spawn', liveIdentity, null, false, false],
   ['unknown owner before spawn', 'unknown', null, false, false],
-  ['unfinished spawn handoff', deadIdentity, null, true, false],
+  ['unfinished spawn handoff with a live owner', liveIdentity, null, true, false],
+  ['unfinished spawn handoff with an unknown owner', 'unknown', null, true, false],
   ['live child after owner death', deadIdentity, liveIdentity, false, false],
   ['unknown child after owner death', deadIdentity, 'unknown', false, false],
 ] as const) {

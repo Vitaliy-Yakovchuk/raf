@@ -5,7 +5,7 @@ import type { StateStore } from './state-store.ts';
 import type { TestRunQueuePort, TestRunQueueRecord } from './test-run-queue.ts';
 import type { LaunchQueueState } from './launch-queue-events.ts';
 import { createStoredLaunchQueueEvents, storedLaunchQueueIdentity } from './stored-launch-queue-events.ts';
-import { observeReservedTestTree, testWrapperIdentity } from './test-run-resource-process.ts';
+import { observeReservedTestTree, observeTestRunOwner, testWrapperIdentity } from './test-run-resource-process.ts';
 import { waitForResources } from './resource-wait-command.ts';
 
 export function reconcilePendingTestQueues(store: StateStore): void {
@@ -16,7 +16,7 @@ export function reconcilePendingTestQueues(store: StateStore): void {
     store.eventRepository.transaction(tx => {
       const state = tx.loadQueue(identity)!;
       for (const test of state.pendingTests ?? []) {
-        if (observeReservedTestTree(test.ownerIdentity).state !== 'dead') continue;
+        if (observeTestRunOwner(test.ownerIdentity) !== 'dead') continue;
         const reservation = store.sessionRepository.transaction(sessions => sessions.listReservations().find(candidate =>
           candidate.testRun?.claim.testRunId === test.testRunId && candidate.testRun.ownerIdentity === test.ownerIdentity), 'read');
         const processIdentity = test.processIdentity ?? reservation?.testRun?.claim.processIdentity;
@@ -24,7 +24,6 @@ export function reconcilePendingTestQueues(store: StateStore): void {
           if (observeReservedTestTree(processIdentity).state === 'unknown') continue;
           if (test.handle) events.confirmReady(test.handle);
         } else {
-          if (reservation?.testRun?.spawning) continue;
           if (test.handle) events.fail(test.handle, 'client-died');
         }
         const current = tx.loadQueue(identity)!;

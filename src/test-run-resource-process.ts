@@ -26,7 +26,11 @@ export function observeTestRunOwner(identity: string | null): TestRunTreeObserva
   } catch { return 'unknown'; }
 }
 
-export function observeReservedTestTree(identity: string | null, diskScope?: TestRunDiskScope): TestRunTreeObservation {
+export function observeReservedTestTree(
+  identity: string | null,
+  diskScope?: TestRunDiskScope,
+  { abandonedOwner = false }: { abandonedOwner?: boolean } = {},
+): TestRunTreeObservation {
   const unknown: TestRunTreeObservation = { state: 'unknown', processIdentity: identity, consumed: null };
   if (!identity) return unknown;
   try {
@@ -36,9 +40,9 @@ export function observeReservedTestTree(identity: string | null, diskScope?: Tes
       if (!sameDarwinTestBoot(root.boot, darwinTestBoot())) return { state: 'dead', processIdentity: identity, consumed: null };
       const rows = darwinTestRows();
       const actual = rows.find(row => row.pid === root.pid);
-      if (actual && actual.start !== root.start) return unknown;
       const owned = new Set(rows.filter(row => row.group === root.pid).map(row => row.pid));
-      if (actual) owned.add(root.pid);
+      if (actual?.start === root.start) owned.add(root.pid);
+      else if (actual && (!abandonedOwner || owned.size)) return unknown;
       for (let size = -1; size !== owned.size;) { size = owned.size; for (const row of rows) if (owned.has(row.parent)) owned.add(row.pid); }
       return { state: owned.size ? 'alive' : 'dead', processIdentity: identity,
         consumed: owned.size ? { ramBytes: rows.filter(row => owned.has(row.pid)).reduce((sum, row) => sum + row.ramBytes, 0), diskBytes: observeTestRunDisk(diskScope) } : null };
@@ -56,9 +60,9 @@ export function observeReservedTestTree(identity: string | null, diskScope?: Tes
       }
     });
     const actual = rows.find(row => row.pid === root.pid);
-    if (actual && actual.start !== root.start) return unknown;
     const owned = new Set(rows.filter(row => row.group === root.pid).map(row => row.pid));
-    if (actual) owned.add(root.pid);
+    if (actual?.start === root.start) owned.add(root.pid);
+    else if (actual && (!abandonedOwner || owned.size)) return unknown;
     for (let size = -1; size !== owned.size;) { size = owned.size; for (const row of rows) if (owned.has(row.parent)) owned.add(row.pid); }
     if (!owned.size) return { state: 'dead', processIdentity: identity, consumed: null };
     let ramBytes = 0;

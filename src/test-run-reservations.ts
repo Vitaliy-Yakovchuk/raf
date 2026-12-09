@@ -39,6 +39,7 @@ export interface TestRunTreeObservation {
   processIdentity: string | null;
   consumed: ResourceReservationEstimate | null;
   unboundOwner?: 'dead' | 'alive' | 'unknown';
+  abandonedBoundTree?: boolean;
 }
 
 export interface TestRunResourcePort {
@@ -371,12 +372,9 @@ export async function reconcileTestRunResources(
   const released: TestRunResourceClaim[] = [], retained: TestRunResourceClaim[] = [];
   for (const claim of await ports.resources.list(ports.machineId)) {
     const foreignWorkspace = Boolean(ports.recoverGroup && claim.groupKey.workspace !== context.workspace);
-    if (foreignWorkspace && claim.processIdentity) {
-      retained.push(claim); continue;
-    }
     let observed = await ports.resources.observeTree(claim);
     const abandonedSpawn = observed.state === 'dead' && observed.unboundOwner === 'dead' && !observed.processIdentity;
-    if (foreignWorkspace && !abandonedSpawn) { retained.push(claim); continue; }
+    if (foreignWorkspace && !abandonedSpawn && !observed.abandonedBoundTree) { retained.push(claim); continue; }
     if (observed.consumed) await ports.resources.accountUsage(claim, observed.consumed);
     const group = foreignWorkspace ? null : await ports.state.transaction(tx => tx.get(claim.groupKey));
     if (observed.state !== 'dead' && (!group?.inFlight || group.inFlight.runId !== claim.testRunId || group.testKind === 'integration' || ports.clock.now() < group.inFlight.deadlineMs)) {
@@ -403,6 +401,9 @@ export async function reconcileTestRunResources(
       }
     }
     if (observed.state !== 'dead') { retained.push(claim); continue; }
+    if (observed.abandonedBoundTree && !await cleanupAbandonedTestRunDisk(claim, ports.cleanupTemporary)) {
+      retained.push(claim); continue;
+    }
     if (await ports.resources.release(claim)) {
       released.push(claim);
       const summary = await ports.resources.resourceUsage?.(claim) ?? null;
@@ -429,4 +430,17 @@ export async function reconcileTestRunResources(
     });
   }
   return { released, retained };
+}
+
+async function cleanupAbandonedTestRunDisk(claim: TestRunResourceClaim, cleanup: TestRunPorts['cleanupTemporary']): Promise<boolean> {
+  for (const root of claim.diskScope?.roots ?? []) {
+    if (!cleanup || !process.getuid) return false;
+    const temporary = {
+      path: root.path, realpath: root.path, device: String(root.device), inode: String(root.inode),
+      uid: process.getuid(), mode: 0o700, symlink: false, runId: claim.testRunId,
+    };
+    const result = await cleanup({ runId: claim.testRunId, temporary }, true);
+    if (result.cleanup !== 'complete') return false;
+  }
+  return true;
 }

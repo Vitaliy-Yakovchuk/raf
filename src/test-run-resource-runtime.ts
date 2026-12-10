@@ -64,6 +64,7 @@ export function createTestRunResourcePort(store: StateStore, options: {
   const paths = { orchestratorRoot: options.root, workspace: options.workspace, home: options.home };
   const match = (row: AdmissionReservation | undefined, claim: TestRunResourceClaim) => row?.testRun?.claim.fence === claim.fence
     && row.testRun.claim.machineId === claim.machineId && row.testRun.claim.testRunId === claim.testRunId;
+  const same = (left: TestRunResourceClaim, right: TestRunResourceClaim) => left.testRunId === right.testRunId && left.fence === right.fence;
   const find = (rows: AdmissionReservation[], claim: TestRunResourceClaim) => rows.find(row => row.runId === claim.testRunId && match(row, claim));
   const update = async (claim: TestRunResourceClaim, operation: (row: AdmissionReservation) => void) => store.sessionRepository.transaction(tx => {
     const row = find(tx.listReservations(), claim);

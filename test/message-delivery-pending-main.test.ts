@@ -104,3 +104,40 @@ for (const changed of [false, true]) {
     }
   });
 }
+
+for (const replaced of [false, true]) {
+  test(replaced ? 'main preserves a replacement paste marker with the same line count' : 'main clears its own collapsed Claude paste marker', async () => {
+    const message = '[raf] agent.succeeded worker\nDetails';
+    const idle = 'agent ready\n❯ \nfooter';
+    const ownPaste = 'agent ready\n❯ [Pasted text #11 +1 lines]\nfooter';
+    const otherPaste = 'agent ready\n❯ [Pasted text #12 +1 lines]\nfooter';
+    let screen = idle;
+    let time = 0;
+    let cancellations = 0;
+
+    const result = await deliverCheckedMessage({
+      settings,
+      finishUnconfirmedAtDeadline: true,
+      verify: async () => true,
+      capture: async () => screen,
+      paste: async (text, beforeEnter) => {
+        assert.equal(text, message);
+        screen = ownPaste;
+        await beforeEnter?.();
+        if (replaced) screen = otherPaste;
+      },
+      enter: async () => {},
+      clearUnacceptedDraft: async () => {
+        assert.equal(screen, ownPaste);
+        cancellations++;
+        screen = idle;
+      },
+      now: () => time,
+      delay: async ms => { time += ms; },
+    }, message);
+
+    assert.equal(result.accepted, false);
+    assert.equal(cancellations, replaced ? 0 : 1);
+    assert.equal(screen, replaced ? otherPaste : idle);
+  });
+}

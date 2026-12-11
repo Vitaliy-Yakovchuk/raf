@@ -14,7 +14,7 @@ export type MessageDeliveryPorts = {
   acquire?(): Promise<{ release(): Promise<void> } | null>;
   verify(): Promise<boolean>;
   capture(): Promise<string>;
-  paste(message: string): Promise<void>;
+  paste(message: string, beforeEnter?: () => Promise<void>): Promise<void>;
   enter(): Promise<void>;
   keys?(keys: readonly string[]): Promise<void>;
   now(): number;
@@ -52,7 +52,7 @@ export async function deliverCheckedMessage(ports: MessageDeliveryPorts, message
         else paneBeforeHash = hash;
         return screen;
       },
-      paste: async text => { pasted = true; await ports.paste(text); },
+      paste: async (text, beforeEnter) => { pasted = true; await ports.paste(text, beforeEnter); },
     }, message);
     return result;
   } catch (error) {
@@ -140,7 +140,15 @@ async function deliverInComposer(
     before = await ports.capture();
   }
   if (!await ports.verify()) return refuse('Recipient identity changed before insertion');
-  await ports.paste(message);
+  let pastedMarker: string | undefined;
+  const recordPastedMarker = ports.clearUnacceptedDraft && settings.runner === 'claude' ? async () => {
+    await ports.delay(settings.timeouts.pollMs);
+    if (!await ports.verify()) throw new Error('Recipient identity changed during delivery');
+    const screen = await ports.capture();
+    const input = readNativeComposer(settings, screen)?.input;
+    if (input && input !== message && matchPendingBrief(settings, input, message) === 'pending') pastedMarker = input;
+  } : undefined;
+  await ports.paste(message, recordPastedMarker);
   const deadline = ports.now() + settings.timeouts.transitionMs;
   let warned = false;
   let retried = false;
@@ -167,7 +175,9 @@ async function deliverInComposer(
     if (!recognized(screen) && !pendingHint) return refuse('Recipient screen cannot confirm agent acceptance');
     if ((empty(composer.input) || inQueue) && screen !== before) return await ports.verify() ? { accepted: true } : refuse('Recipient identity changed before receipt');
     if (ports.now() >= deadline) {
-      const knownDraft = screen === previousFrame && composer.input === message && pendingWrappedMessage(settings, before, screen, message);
+      const { input } = composer;
+      const knownDraft = screen === previousFrame && (input === message || input === pastedMarker)
+        && pendingWrappedMessage(settings, before, screen, input);
       const canClearDraft = knownDraft && ports.clearUnacceptedDraft !== undefined;
       if (canClearDraft || ports.finishUnconfirmedAtDeadline) {
         const cleared = knownDraft && await clearVerifiedDraft(ports, screen);

@@ -335,12 +335,12 @@ export class TmuxAgentAdapter {
     await this.paste(this.target(session), message, ['-p']);
   }
 
-  async deliverToPane(pane: string, message: string): Promise<void> {
+  async deliverToPane(pane: string, message: string, beforeEnter?: () => Promise<void>): Promise<void> {
     if (!/^%\d+$/.test(pane)) throw new Error('Invalid tmux pane identity');
-    await this.paste(pane, message, ['-p']);
+    await this.paste(pane, message, ['-p'], beforeEnter);
   }
 
-  private async paste(target: string, message: string, pasteOptions: readonly string[]): Promise<void> {
+  private async paste(target: string, message: string, pasteOptions: readonly string[], beforeEnter?: () => Promise<void>): Promise<void> {
     const buffer = `raf-${randomUUID()}`;
     let loaded = false;
     try {
@@ -348,6 +348,7 @@ export class TmuxAgentAdapter {
       loaded = true;
       await this.tmux(['paste-buffer', '-d', ...pasteOptions, '-b', buffer, '-t', target]);
       loaded = false;
+      if (beforeEnter) await beforeEnter();
       await this.tmux(['send-keys', '-t', target, 'Enter']);
     } finally {
       if (loaded) await this.tmux(['delete-buffer', '-b', buffer]);

@@ -1,0 +1,24 @@
+{
+  "source": "raf agent ps",
+  "runId": "b09cec83-8f8b-4a94-bd02-ee076c7ccfcc",
+  "addressId": "main",
+  "state": "running",
+  "revision": 141830,
+  "process": {
+    "pid": 15315,
+    "startedAt": "2026-10-22T08:25:34.000Z",
+    "runner": "main",
+    "runnerSessionId": "%0",
+    "tmuxSession": "main",
+    "evidence": {
+      "tmuxSocket": "/tmp/tmux-1000/default",
+      "tmuxPane": "%0",
+      "machineId": "05edcea976d34e69b22f660519c11f6f",
+      "bootId": "b1029120-f5ec-44e5-9a19-868ab046f59c"
+    }
+  },
+  "observation": {
+    "state": "alive",
+    "observedAt": "2026-12-11T14:28:03.861Z"
+  }
+}

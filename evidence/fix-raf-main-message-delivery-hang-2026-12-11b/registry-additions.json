@@ -1,0 +1,25 @@
+{
+  "profiles": {
+    "node": {
+      "unitFiles": [
+        "test/message-delivery-pending-main.test.ts"
+      ]
+    }
+  },
+  "groups": {
+    "fix-raf-main-message-delivery-hang-2026-12-11b/main-acceptance": {
+      "profileId": "node",
+      "files": [
+        "test/message-delivery-pending-main.test.ts",
+        "test/message-delivery-hang.test.ts",
+        "test/message-delivery-busy-main.test.ts",
+        "test/message-delivery-draft-z449.test.ts",
+        "test/message-delivery-main-draft-recovery.test.ts",
+        "test/message-delivery-claude-queue.test.ts",
+        "test/message-delivery-composer-race.test.ts",
+        "test/production-message-serialization.test.ts",
+        "test/reminder-delivery.test.ts"
+      ]
+    }
+  }
+}

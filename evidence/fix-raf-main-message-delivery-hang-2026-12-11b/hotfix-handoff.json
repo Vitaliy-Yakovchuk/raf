@@ -1,0 +1,16 @@
+{
+  "cellId": "115",
+  "waitYieldMs": 600000,
+  "terminalToolStatus": "Script terminated",
+  "cliExitCode": null,
+  "receipt": null,
+  "hostProcessTerminationConfirmed": false,
+  "observedBeforeCancellation": {
+    "at": "2026-12-11T15:59:08.075016+00:00",
+    "handoffRecords": [],
+    "pane": "main|%0|15315|0|claude",
+    "composerLength": 29,
+    "sameMarker": true,
+    "workingHint": false
+  }
+}

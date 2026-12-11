@@ -52,3 +52,55 @@ test('a submitted main result that stays pending releases the composer after the
   assert.equal(retries, 1);
   assert.equal(leased, false);
 });
+
+for (const changed of [false, true]) {
+  test(changed ? 'main keeps a draft changed just before cancellation' : 'main clears its own unaccepted draft before releasing the composer', async () => {
+    const message = '[raf] agent.succeeded worker';
+    const nextMessage = '[worker] next message';
+    const idle = 'agent ready\n❯ \nfooter';
+    const pending = `agent ready\n❯ ${message}\nfooter`;
+    const edited = `agent ready\n❯ ${message} edited by owner\nfooter`;
+    let screen = idle;
+    let time = 0;
+    let deadlineReads = 0;
+    let cleared = 0;
+    let leased = false;
+    const ports: Parameters<typeof deliverCheckedMessage>[0] = {
+      settings,
+      finishUnconfirmedAtDeadline: true,
+      acquire: async () => {
+        assert.equal(leased, false);
+        leased = true;
+        return { release: async () => { leased = false; } };
+      },
+      verify: async () => true,
+      capture: async () => {
+        if (changed && screen === pending && time >= settings.timeouts.transitionMs && ++deadlineReads === 2) screen = edited;
+        return screen;
+      },
+      paste: async text => { screen = text === message ? pending : `agent ready\nAccepted ${text}\n❯ \nfooter`; },
+      enter: async () => {},
+      clearUnacceptedDraft: async () => {
+        assert.ok(leased);
+        assert.equal(screen, pending);
+        cleared++;
+        screen = idle;
+      },
+      now: () => time,
+      delay: async ms => { time += ms; },
+    };
+
+    const result = await deliverCheckedMessage(ports, message);
+
+    assert.equal(result.accepted, false);
+    assert.equal(leased, false);
+    if (changed) {
+      assert.equal(cleared, 0);
+      assert.equal(screen, edited);
+    } else {
+      assert.equal(cleared, 1);
+      assert.deepEqual(result, { accepted: false, reason: 'Unaccepted agent message cleared from composer' });
+      assert.deepEqual(await deliverCheckedMessage(ports, nextMessage), { accepted: true });
+    }
+  });
+}

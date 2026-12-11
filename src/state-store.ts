@@ -134,6 +134,12 @@ export async function retryStateOperation<T>(action: () => T, budget: { transiti
   }
 }
 
+export function isReadOnlySqliteError(error: unknown): boolean {
+  const sqliteError = error as { code?: string; errcode?: number } | null;
+  const primaryCode = (sqliteError?.errcode ?? 0) & 255;
+  return sqliteError?.code === 'ERR_SQLITE_ERROR' && primaryCode === 8; // SQLITE_READONLY
+}
+
 export function openStateStore(path: string, options?: import('./state-migration-guard.ts').StateStoreOpenOptions): StateStore {
   if (typeof path !== "string" || path.trim() === "") {
     throw new Error("An explicit database path is required");

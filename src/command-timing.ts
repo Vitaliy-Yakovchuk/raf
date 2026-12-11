@@ -1,5 +1,5 @@
 import type { CompiledCommand } from './catalog.ts';
-import type { StateStore } from './state-store.ts';
+import { isReadOnlySqliteError, type StateStore } from './state-store.ts';
 import { commandFailure, failureContext, redactDiagnostic } from './cli-contract.ts';
 
 export function validateCommandTiming(value: unknown): asserts value is { emaAlpha: number; sqliteOnlyMeanBudgetMs: number } {
@@ -14,16 +14,19 @@ export function validateCommandTiming(value: unknown): asserts value is { emaAlp
 }
 
 export function recordCommandTiming(store: StateStore, command: CompiledCommand | undefined, startedAtMs: number, now: () => number, alpha: number): void {
-  if (command && command.handlerName !== 'help') {
-    const name = command.path.join(' ');
-    if (command.metadata.recordDuration === false) {
-      if (name === 'resource wait') return;
-      throw new Error(`Command duration cannot be disabled for ${name}`);
-    }
-    const durationMs = now() - startedAtMs;
-    if (!Number.isFinite(durationMs) || durationMs < 0) throw new Error('Duration must be finite and nonnegative');
-    if (!Number.isFinite(alpha) || alpha <= 0 || alpha > 1) throw new Error('Alpha must be in (0, 1]');
+  if (!command || command.handlerName === 'help') return;
+  const name = command.path.join(' ');
+  if (command.metadata.recordDuration === false) {
+    if (name === 'resource wait') return;
+    throw new Error(`Command duration cannot be disabled for ${name}`);
+  }
+  const durationMs = now() - startedAtMs;
+  if (!Number.isFinite(durationMs) || durationMs < 0) throw new Error('Duration must be finite and nonnegative');
+  if (!Number.isFinite(alpha) || alpha <= 0 || alpha > 1) throw new Error('Alpha must be in (0, 1]');
+  try {
     store.recordCommandDuration(name, durationMs, alpha);
+  } catch (error) {
+    if (!isReadOnlySqliteError(error)) throw error;
   }
 }
 

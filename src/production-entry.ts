@@ -17,7 +17,7 @@ import type { ExecutionResult, Handler } from './cli.ts';
 import type { CompiledCatalog } from './catalog.ts';
 import { runCli } from './bootstrap.ts';
 import { createAppRuntime, runnerLimitsHandler, type AppRuntime } from './app-runtime.ts';
-import { openStateStore } from './state-store.ts';
+import { isReadOnlySqliteError, openStateStore } from './state-store.ts';
 import { type ModelCatalog } from './model-routing.ts';
 import { commandFailure, failureContext, redactDiagnostic } from './cli-contract.ts';
 import { loadEventCatalog } from './event-catalog.ts';
@@ -245,7 +245,12 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
         } finally {
           let finalizationError: unknown;
           try { profile?.stage('finalization'); profile?.finish(); }
-          catch (error) { if (original === undefined) finalizationError = error; else process.emitWarning(name === 'agent ps' ? 'Agent list finalization unavailable' : error instanceof Error ? error : String(error)); }
+          catch (error) {
+            if (!isReadOnlySqliteError(error)) {
+              if (original === undefined) finalizationError = error;
+              else process.emitWarning(name === 'agent ps' ? 'Agent list finalization unavailable' : error instanceof Error ? error : String(error));
+            }
+          }
           if (profileStore) await settleRuntimeHealthCpu(profileStore, options.orchestratorRoot);
           if (profileStore && loaded && executionCatalog && !runtime && name !== 'test run' && !name.startsWith('service ')) {
             try {

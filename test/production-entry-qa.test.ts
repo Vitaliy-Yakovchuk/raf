@@ -1,7 +1,7 @@
 import { prepareProductionQaFixture } from './production-qa-fixture.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,7 +27,7 @@ async function fixture(t: test.TestContext) {
   const settings = await readConfig('raf');
   const models = await readConfig('models');
   const constants = await readConfig('raf-constants');
-  for (const [name, value] of [['raf', settings], ['models', models], ['flow', await readConfig('flow')]]) await writeFile(join(conf, `${name}.json`), JSON.stringify(value));
+  for (const [name, value] of [['raf', settings], ['models', models], ['raf-constants', constants], ['flow', await readConfig('flow')]]) await writeFile(join(conf, `${name}.json`), JSON.stringify(value));
   const catalog = compileCatalog(constants, models, constants.commands.map(command => command.path.join(' ')), await readConfig('projects'));
   await writeFile(join(app, 'dist', 'catalog.json'), JSON.stringify(catalog));
   const run = (args: string[]) => new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
@@ -89,8 +89,39 @@ test('QA real bin: persisted runner switches and configured EMA survive separate
   assert.deepEqual((await readdir(join(f.home, '.raf'))).filter(name => !name.endsWith('-wal') && !name.endsWith('-shm')), ['qa-custom.sqlite']);
 });
 
+test('QA real bin: bug list reads local CRM bugs when state.sqlite is read-only', async t => {
+  const f = await fixture(t);
+  const args = ['bug', 'list', '--project', 'projects/crm'];
+  const writable = await f.run(args);
+  assert.equal(writable.code, 0, writable.stderr);
+  assert.deepEqual(JSON.parse(writable.stdout), { source: 'local', bugs: [], nextCursor: null, sync: [] });
+
+  const statePath = join(f.home, '.raf', f.settings.state.fileName);
+  const store = openStateStore(statePath);
+  const timing = store.getCommandTiming('bug list');
+  store.close();
+  assert.ok(timing, 'writable state records command duration');
+
+  await chmod(statePath, 0o444);
+  try {
+    const readOnly = await f.run(args);
+    assert.equal(readOnly.code, 0, readOnly.stderr);
+    assert.deepEqual(JSON.parse(readOnly.stdout), JSON.parse(writable.stdout));
+  } finally {
+    await chmod(statePath, 0o600);
+  }
+
+  const reader = openStateStore(statePath);
+  try {
+    assert.deepEqual(reader.getCommandTiming('bug list'), timing);
+  } finally {
+    reader.close();
+  }
+});
+
 test('QA real bin: malformed configuration and blocked state path fail without fallback files', async t => {
   const f = await fixture(t);
+  const rootEntries = (await readdir(f.root)).sort();
   await writeFile(join(f.conf, 'models.json'), '{');
   const malformed = await f.run(['runner', 'list']);
   assert.equal(malformed.code, 1);
@@ -103,5 +134,5 @@ test('QA real bin: malformed configuration and blocked state path fail without f
   assert.equal(JSON.parse(blocked.stderr).code, 'HANDLER_FAILED');
   assert.equal(await readFile(join(f.home, '.raf'), 'utf8'), 'blocked fixture');
   assert.deepEqual(await readdir(f.home), ['.raf']);
-  assert.deepEqual((await readdir(f.root)).sort(), ['conf', 'home', 'raf-develop', 'raf-main']);
+  assert.deepEqual((await readdir(f.root)).sort(), rootEntries);
 });

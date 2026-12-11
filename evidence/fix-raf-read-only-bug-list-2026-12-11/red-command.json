@@ -1,0 +1,14 @@
+{
+  "command": "cp test/production-entry-qa.test.ts \"$TMPDIR/frrbl-red.SZtfPD/raf-develop/test/production-entry-qa.test.ts\" && node --test --test-name-pattern 'bug list reads local CRM bugs' \"$TMPDIR/frrbl-red.SZtfPD/raf-develop/test/production-entry-qa.test.ts\"",
+  "baseline": "830848ee7a02f498d54757705cebdddf94df3031",
+  "chunks": [
+    {
+      "chunk_id": "d8b129",
+      "wall_time_seconds": 2.782391663,
+      "exit_code": 1,
+      "original_token_count": 412,
+      "output": "✖ QA real bin: bug list reads local CRM bugs when state.sqlite is read-only (2256.703422ms)\nℹ tests 1\nℹ suites 0\nℹ pass 0\nℹ fail 1\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 2444.469754\n\n✖ failing tests:\n\ntest at ../../a-6ecd02ef/frrbl-red.SZtfPD/raf-develop/test/production-entry-qa.test.ts:92:1\n✖ QA real bin: bug list reads local CRM bugs when state.sqlite is read-only (2256.703422ms)\n  AssertionError [ERR_ASSERTION]: {\"code\":\"TIMING_FAILED\",\"message\":\"Command timing storage failed: State store recordCommandDuration failed (SQLite 8): attempt to write a readonly database\",\"details\":{\"command\":\"bug list\",\"stage\":\"timing\",\"source\":\"command-timing\",\"sourceCode\":null,\"reason\":\"Command timing storage failed: State store recordCommandDuration failed (SQLite 8): attempt to write a readonly database\",\"received\":null,\"expected\":null,\"found\":null,\"completed\":[],\"pending\":[],\"retrySafe\":false},\"remediation\":[\"Перевірте доступність SQLite; перед повтором перевірте результат основної операції.\",\"raf help bug list\"]}\n  \n  \n  1 !== 0\n  \n      at TestContext.<anonymous> (file:///srv/dev/work/a-6ecd02ef/frrbl-red.SZtfPD/raf-develop/test/production-entry-qa.test.ts:108:12)\n      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: false,\n    code: 'ERR_ASSERTION',\n    actual: 1,\n    expected: 0,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n"
+    }
+  ],
+  "exit_code": 1
+}

@@ -968,7 +968,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
             if (result.exitCode !== 0) throw new Error('Recipient pane capture failed');
             return result.stdout;
           },
-          paste: text => adapter.deliverToPane(pane, text),
+          paste: (text, beforeEnter) => adapter.deliverToPane(pane, text, beforeEnter),
           keys: async keys => {
             const result = await tmux({ executable: 'tmux', args: ['send-keys', '-t', pane, ...keys] });
             if (result.exitCode !== 0) throw new Error('Recipient limit modal dismissal failed');

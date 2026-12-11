@@ -9,6 +9,7 @@ export type MessageDeliveryPorts = {
   settings: ProtocolSettings;
   observeDelivery?: (value: MessageDeliveryObservation) => void;
   waitForComposer?: boolean;
+  finishUnconfirmedAtDeadline?: boolean;
   acquire?(): Promise<{ release(): Promise<void> } | null>;
   verify(): Promise<boolean>;
   capture(): Promise<string>;
@@ -146,7 +147,11 @@ async function deliverInComposer(
   let previousPending = false;
   let confirmEnter = false;
   for (;;) {
-    if (!warned && ports.now() >= deadline) { warned = true; process.stderr.write(`Warning: agent acceptance still pending after ${settings.timeouts.transitionMs} ms; waiting\n`); }
+    if (!warned && ports.now() >= deadline) {
+      if (ports.finishUnconfirmedAtDeadline) return refuse('Agent acceptance is unconfirmed after bounded delivery verification');
+      warned = true;
+      process.stderr.write(`Warning: agent acceptance still pending after ${settings.timeouts.transitionMs} ms; waiting\n`);
+    }
     if (!await ports.verify()) return refuse('Recipient identity changed during delivery');
     const screen = await ports.capture();
     const keys = runnerLimitDismissKeys(settings, screen);

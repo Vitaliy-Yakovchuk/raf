@@ -951,8 +951,12 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
           const shown = await tmux({ executable: 'tmux', args: ['display-message', '-p', '-t', pane, '#{pane_id}\t#{pane_pid}'] });
           return shown.exitCode === 0 && shown.stdout.replace(/\n$/, '') === `${pane}\t${identity.pid}`;
         });
+        const toMain = identity.runner === 'main';
+        const systemMessage = message.startsWith('[raf] ');
         const result = await deliverCheckedMessage({
-          settings, observeDelivery, waitForComposer: identity.runner === 'main' && !message.startsWith('[raf] '), verify,
+          settings, observeDelivery, verify,
+          waitForComposer: toMain && !systemMessage,
+          finishUnconfirmedAtDeadline: toMain && systemMessage,
           acquire: () => tryWaitLease(join(directory, key), settings.timeouts.transitionMs),
           capture: async () => {
             const result = await tmux({ executable: 'tmux', args: ['capture-pane', '-p', '-t', pane] });

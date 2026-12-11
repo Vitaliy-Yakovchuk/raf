@@ -165,7 +165,9 @@ async function deliverInComposer(
     const pendingHint = observation.state === 'unknown_screen' && pending && settings.native.modeHints?.some(hint => screen.split('\n').some(line => line.trim() === hint));
     if (!recognized(screen) && !pendingHint) return refuse('Recipient screen cannot confirm agent acceptance');
     if ((empty(composer.input) || inQueue) && screen !== before) return await ports.verify() ? { accepted: true } : refuse('Recipient identity changed before receipt');
-    if (!empty(composer.input) && !pending && previousFrame === screen) return refuse('Recipient composer contains unrelated input');
+    if (!pending && previousFrame === screen) {
+      return refuse(empty(composer.input) ? 'Recipient screen cannot confirm agent acceptance' : 'Recipient composer contains unrelated input');
+    }
     if (pending && !inQueue && confirmEnter) {
       await ports.enter();
       retried = true;

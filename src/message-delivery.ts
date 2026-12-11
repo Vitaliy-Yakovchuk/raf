@@ -10,6 +10,7 @@ export type MessageDeliveryPorts = {
   observeDelivery?: (value: MessageDeliveryObservation) => void;
   waitForComposer?: boolean;
   finishUnconfirmedAtDeadline?: boolean;
+  clearUnacceptedDraft?(): Promise<void>;
   acquire?(): Promise<{ release(): Promise<void> } | null>;
   verify(): Promise<boolean>;
   capture(): Promise<string>;
@@ -147,11 +148,6 @@ async function deliverInComposer(
   let previousPending = false;
   let confirmEnter = false;
   for (;;) {
-    if (!warned && ports.now() >= deadline) {
-      if (ports.finishUnconfirmedAtDeadline) return refuse('Agent acceptance is unconfirmed after bounded delivery verification');
-      warned = true;
-      process.stderr.write(`Warning: agent acceptance still pending after ${settings.timeouts.transitionMs} ms; waiting\n`);
-    }
     if (!await ports.verify()) return refuse('Recipient identity changed during delivery');
     const screen = await ports.capture();
     const keys = runnerLimitDismissKeys(settings, screen);
@@ -170,6 +166,16 @@ async function deliverInComposer(
     const pendingHint = observation.state === 'unknown_screen' && pending && settings.native.modeHints?.some(hint => screen.split('\n').some(line => line.trim() === hint));
     if (!recognized(screen) && !pendingHint) return refuse('Recipient screen cannot confirm agent acceptance');
     if ((empty(composer.input) || inQueue) && screen !== before) return await ports.verify() ? { accepted: true } : refuse('Recipient identity changed before receipt');
+    if (ports.now() >= deadline) {
+      const knownDraft = screen === previousFrame && composer.input === message && pendingWrappedMessage(settings, before, screen, message);
+      const canClearDraft = knownDraft && ports.clearUnacceptedDraft !== undefined;
+      if (canClearDraft || ports.finishUnconfirmedAtDeadline) {
+        const cleared = knownDraft && await clearVerifiedDraft(ports, screen);
+        return refuse(cleared ? 'Unaccepted agent message cleared from composer' : 'Agent acceptance is unconfirmed after bounded delivery verification');
+      }
+      if (!warned) process.stderr.write(`Warning: agent acceptance still pending after ${settings.timeouts.transitionMs} ms; waiting\n`);
+      warned = true;
+    }
     if (!pending && previousFrame === screen) {
       return refuse(empty(composer.input) ? 'Recipient screen cannot confirm agent acceptance' : 'Recipient composer contains unrelated input');
     }
@@ -183,6 +189,18 @@ async function deliverInComposer(
     if (confirmEnter) continue;
     await ports.delay(settings.timeouts.pollMs);
   }
+}
+
+export async function clearVerifiedDraft(
+  ports: Pick<MessageDeliveryPorts, 'settings' | 'clearUnacceptedDraft' | 'verify' | 'capture' | 'delay'>,
+  screen: string,
+): Promise<boolean> {
+  if (!ports.clearUnacceptedDraft || ports.settings.runner !== 'claude') return false;
+  if (!recognizedMessageScreen(ports.settings, screen) || isNativeWorking(ports.settings, screen)) return false;
+  if (!await ports.verify() || await ports.capture() !== screen) return false;
+  await ports.clearUnacceptedDraft();
+  await ports.delay(ports.settings.timeouts.pollMs);
+  return await ports.verify() && readNativeComposer(ports.settings, await ports.capture())?.input === '';
 }
 
 function pendingWrappedMessage(settings: ProtocolSettings, before: string, screen: string, message: string): boolean {

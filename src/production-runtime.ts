@@ -953,10 +953,15 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
         });
         const toMain = identity.runner === 'main';
         const systemMessage = message.startsWith('[raf] ');
+        const clearUnacceptedDraft = toMain && settings.runner === 'claude' ? async () => {
+          const result = await tmux({ executable: 'tmux', args: ['send-keys', '-t', pane, 'C-c'] });
+          if (result.exitCode !== 0) throw new Error('Recipient draft cancellation failed');
+        } : undefined;
         const result = await deliverCheckedMessage({
           settings, observeDelivery, verify,
           waitForComposer: toMain && !systemMessage,
           finishUnconfirmedAtDeadline: toMain && systemMessage,
+          clearUnacceptedDraft,
           acquire: () => tryWaitLease(join(directory, key), settings.timeouts.transitionMs),
           capture: async () => {
             const result = await tmux({ executable: 'tmux', args: ['capture-pane', '-p', '-t', pane] });

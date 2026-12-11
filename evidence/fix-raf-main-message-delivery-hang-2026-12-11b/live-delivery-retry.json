@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'Доручення fix-raf-main-message-delivery-hang-2026-12-11b:1.1. Під блокуванням композера звірив PID 15315 і SHA-256 дозволеної вставки реле Mac, натиснув C-c один раз. Після цього композер %0 порожній. Це живий повтор доставки. SHA e5af3104d8e86328e86abeb24252211162b5ae17 для звільнення блокування; допрацьовую очищення власної непідтвердженої вставки. Усі 10 червоних тестів з тими самими назвами відтворюються на незміненому 72d68753db1d00190a24289428114307ebdd076d; звірку бази зроблено з ізольованого git archive без raf runId. Цільовий raf runId 2efe78b6-cd5c-4459-aece-3779a24bf374, 43 pass.'",
+  "chunks": [
+    {
+      "chunk_id": "7c913b",
+      "wall_time_seconds": 0.318607506,
+      "exit_code": 0,
+      "original_token_count": 18,
+      "output": "{\"accepted\":true,\"receiptId\":\"18d75909-0b01-4d65-9019-1aa74d0cfa11\"}\n"
+    }
+  ],
+  "exit_code": 0
+}

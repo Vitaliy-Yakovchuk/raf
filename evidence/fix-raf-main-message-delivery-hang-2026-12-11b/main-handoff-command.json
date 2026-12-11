@@ -1,0 +1,13 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'Доручення fix-raf-main-message-delivery-hang-2026-12-11b:1.1. SHA для hotfix e5af3104d8e86328e86abeb24252211162b5ae17. Виправлення звільняє композер main після непідтвердженого прийняття службового сповіщення в межах чинного бюджету. Новий тест RED → pass; у повній групі 43 pass, 10 тих самих базових падінь, пункт failed. Жива доставка чекала чужу чернетку на %0; щоб повторити штатну доставку, потрібне рішення main щодо цієї чернетки. Група для raf fix-raf-main-message-delivery-hang-2026-12-11b/main-acceptance, профіль node. Точні доповнення unitFiles і groups.files у raf-develop/evidence/fix-raf-main-message-delivery-hang-2026-12-11b/registry-additions.json, внесено in-place і вже в коміті Orchestrator 6df93351c34235ce9458b581ef7d1ae392ded80d.'",
+  "chunks": [
+    {
+      "chunk_id": "9fe1e7",
+      "wall_time_seconds": 0.272685011,
+      "exit_code": 143,
+      "original_token_count": 56,
+      "output": "Warning: Recipient composer contains unsent text; submit or clear it in the recipient pane, then run agent ps to retry pending delivery; waiting for the owner\nWarning: another delivery owns the recipient composer; waiting\n"
+    }
+  ],
+  "exit_code": 143
+}

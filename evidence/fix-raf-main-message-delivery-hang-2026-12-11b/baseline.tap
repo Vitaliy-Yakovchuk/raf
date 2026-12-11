@@ -1,0 +1,238 @@
+TAP version 13
+# Subtest: codex: parallel production messages wait through acceptance, preserve literal text, and leave other recipients independent
+not ok 1 - codex: parallel production messages wait through acceptance, preserve literal text, and leave other recipients independent
+  ---
+  duration_ms: 7.343238
+  type: 'test'
+  location: '/srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:173:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    first delivery must be held inside real native acceptance
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:179:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: codex: production message refuse releases its lease for a later delivery
+not ok 2 - codex: production message refuse releases its lease for a later delivery
+  ---
+  duration_ms: 1.050937
+  type: 'test'
+  location: '/srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:207:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'pending'
+    - 'rejected'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'rejected'
+  actual: 'pending'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:213:14)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: codex: production message throw releases its lease for a later delivery
+not ok 3 - codex: production message throw releases its lease for a later delivery
+  ---
+  duration_ms: 0.87392
+  type: 'test'
+  location: '/srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:207:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'pending'
+    - 'rejected'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'rejected'
+  actual: 'pending'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:213:14)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: codex: contended production message waits and polls only within protocol 90/10
+not ok 4 - codex: contended production message waits and polls only within protocol 90/10
+  ---
+  duration_ms: 0.80653
+  type: 'test'
+  location: '/srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:227:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:231:14)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: codex: contended production message waits and polls only within protocol 140/20
+not ok 5 - codex: contended production message waits and polls only within protocol 140/20
+  ---
+  duration_ms: 0.810966
+  type: 'test'
+  location: '/srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:227:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:231:14)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: claude: parallel production messages wait through acceptance, preserve literal text, and leave other recipients independent
+not ok 6 - claude: parallel production messages wait through acceptance, preserve literal text, and leave other recipients independent
+  ---
+  duration_ms: 0.642922
+  type: 'test'
+  location: '/srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:173:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    first delivery must be held inside real native acceptance
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:179:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: claude: production message refuse releases its lease for a later delivery
+not ok 7 - claude: production message refuse releases its lease for a later delivery
+  ---
+  duration_ms: 0.56243
+  type: 'test'
+  location: '/srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:207:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'pending'
+    - 'rejected'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'rejected'
+  actual: 'pending'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:213:14)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: claude: production message throw releases its lease for a later delivery
+not ok 8 - claude: production message throw releases its lease for a later delivery
+  ---
+  duration_ms: 0.496621
+  type: 'test'
+  location: '/srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:207:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'pending'
+    - 'rejected'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'rejected'
+  actual: 'pending'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:213:14)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: claude: contended production message waits and polls only within protocol 90/10
+not ok 9 - claude: contended production message waits and polls only within protocol 90/10
+  ---
+  duration_ms: 0.598204
+  type: 'test'
+  location: '/srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:227:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:231:14)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: claude: contended production message waits and polls only within protocol 140/20
+not ok 10 - claude: contended production message waits and polls only within protocol 140/20
+  ---
+  duration_ms: 0.66159
+  type: 'test'
+  location: '/srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:227:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///srv/dev/work/a-924704da/frmdh-baseline.2bYshW/raf-develop/test/production-message-serialization.test.ts:231:14)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 0
+# fail 10
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 367.314641

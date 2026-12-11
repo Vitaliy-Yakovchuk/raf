@@ -1,0 +1,13 @@
+{
+  "command": "probe_dir=$(mktemp -d \"${TMPDIR:?}/frmdh-baseline.XXXXXX\")\nmkdir -p \"$probe_dir/raf-develop\" \"$probe_dir/conf\"\ngit archive 72d68753db1d00190a24289428114307ebdd076d src test/production-message-serialization.test.ts | tar -x -C \"$probe_dir/raf-develop\"\ncp ../conf/raf.json \"$probe_dir/conf/raf.json\"\nln -s \"$PWD/node_modules\" \"$probe_dir/raf-develop/node_modules\"\nln -s /srv/dev/work/orchestrator/shared-libs-develop \"$probe_dir/shared-libs\"\nnode --test --test-reporter=tap \"$probe_dir/raf-develop/test/production-message-serialization.test.ts\" > \"$probe_dir/baseline.tap\" 2>&1\nbaseline_code=$?\nprintf 'baseline_path=%s\\nbaseline_code=%s\\n' \"$probe_dir/baseline.tap\" \"$baseline_code\"\nrg '^(not ok|# tests |# pass |# fail )' \"$probe_dir/baseline.tap\"\nexit \"$baseline_code\"",
+  "chunks": [
+    {
+      "chunk_id": "1bec63",
+      "wall_time_seconds": 1.857042514,
+      "exit_code": 1,
+      "original_token_count": 273,
+      "output": "baseline_path=/srv/dev/work/a-924704da/frmdh-baseline.2bYshW/baseline.tap\nbaseline_code=1\nnot ok 1 - codex: parallel production messages wait through acceptance, preserve literal text, and leave other recipients independent\nnot ok 2 - codex: production message refuse releases its lease for a later delivery\nnot ok 3 - codex: production message throw releases its lease for a later delivery\nnot ok 4 - codex: contended production message waits and polls only within protocol 90/10\nnot ok 5 - codex: contended production message waits and polls only within protocol 140/20\nnot ok 6 - claude: parallel production messages wait through acceptance, preserve literal text, and leave other recipients independent\nnot ok 7 - claude: production message refuse releases its lease for a later delivery\nnot ok 8 - claude: production message throw releases its lease for a later delivery\nnot ok 9 - claude: contended production message waits and polls only within protocol 90/10\nnot ok 10 - claude: contended production message waits and polls only within protocol 140/20\n# tests 10\n# pass 0\n# fail 10\n"
+    }
+  ],
+  "exit_code": 1
+}

@@ -1,0 +1,22 @@
+{
+  "profiles": {
+    "node": {
+      "unitFiles": [
+        "test/message-delivery-hang.test.ts"
+      ]
+    }
+  },
+  "groups": {
+    "fix-raf-main-message-delivery-hang-2026-12-11/main-composer": {
+      "profileId": "node",
+      "files": [
+        "test/message-delivery-hang.test.ts",
+        "test/message-delivery-busy-main.test.ts",
+        "test/message-delivery-claude-queue.test.ts",
+        "test/message-delivery-composer-race.test.ts",
+        "test/message-delivery-draft-z449.test.ts",
+        "test/message-delivery-main-draft-recovery.test.ts"
+      ]
+    }
+  }
+}

@@ -1,0 +1,5 @@
+Warning: truncated output (original token count: 2937)
+Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-review-read-cardinality/unitFiles: invalid profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-statistics-command-native/unitFiles: invalid profile; entry skipped
+Warning: conf/test-runs.json#/projects/vitaliy-page/profiles/node-vp-live-driver: invalid profile; entry skipped
+RAF test run result: /home/dev/.raf/tmp/ee048525-324a-4a81-9659-2836ca71b1b0/test-run-0391cb80-3a00-42d8-870c-cac755dc8020.json

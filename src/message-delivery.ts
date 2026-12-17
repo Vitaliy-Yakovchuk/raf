@@ -100,7 +100,8 @@ async function deliverInComposer(
 ): Promise<{ accepted: boolean; reason?: string }> {
   const refuse = (reason: string) => ({ accepted: false, reason });
   const settings = ports.settings;
-  if (!settings.native) return refuse('Recipient has no supported native delivery protocol');
+  const native = settings.native;
+  if (!native) return refuse('Recipient has no supported native delivery protocol');
   const recognized = (screen: string) => recognizedMessageScreen(settings, screen);
   const queued = (input: string | undefined) => settings.runner === 'claude' && input === 'Press up to edit queued messages';
   const empty = (input: string | undefined) => !queued(input) && (input === '' || input !== undefined && (settings.markers.ready ?? []).includes(input));
@@ -146,7 +147,7 @@ async function deliverInComposer(
     if (!await ports.verify()) throw new Error('Recipient identity changed during delivery');
     const screen = await ports.capture();
     const input = readNativeComposer(settings, screen)?.input;
-    if (input && input !== message && matchPendingBrief(settings, input, message) === 'pending') pastedMarker = input;
+    if (input && new RegExp(native.pendingPaste.pattern, 'u').test(input)) pastedMarker = input;
   } : undefined;
   await ports.paste(message, recordPastedMarker);
   const deadline = ports.now() + settings.timeouts.transitionMs;
@@ -169,15 +170,17 @@ async function deliverInComposer(
     const composer = readNativeComposer(settings, screen);
     if (!composer) return refuse('Recipient screen cannot confirm agent acceptance');
     const inQueue = queued(composer.input);
-    const pending = inQueue || matchPendingBrief(settings, composer.input, message) === 'pending' || pendingWrappedMessage(settings, before, screen, message);
+    const ownPasteMarker = pastedMarker !== undefined && composer.input === pastedMarker
+      && pendingWrappedMessage(settings, before, screen, pastedMarker);
+    const pending = inQueue || ownPasteMarker || matchPendingBrief(settings, composer.input, message) === 'pending'
+      || pendingWrappedMessage(settings, before, screen, message);
     const observation = observeRunnerScreen(settings, { text: screen, version: settings.version, requestedCommand: null });
     const pendingHint = observation.state === 'unknown_screen' && pending && settings.native.modeHints?.some(hint => screen.split('\n').some(line => line.trim() === hint));
     if (!recognized(screen) && !pendingHint) return refuse('Recipient screen cannot confirm agent acceptance');
     if ((empty(composer.input) || inQueue) && screen !== before) return await ports.verify() ? { accepted: true } : refuse('Recipient identity changed before receipt');
     if (ports.now() >= deadline) {
-      const { input } = composer;
-      const knownDraft = screen === previousFrame && (input === message || input === pastedMarker)
-        && pendingWrappedMessage(settings, before, screen, input);
+      const knownDraft = ownPasteMarker || screen === previousFrame && composer.input === message
+        && pendingWrappedMessage(settings, before, screen, message);
       const canClearDraft = knownDraft && ports.clearUnacceptedDraft !== undefined;
       if (canClearDraft || ports.finishUnconfirmedAtDeadline) {
         const cleared = knownDraft && await clearVerifiedDraft(ports, screen);

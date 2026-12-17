@@ -1,0 +1,24 @@
+{
+  "profiles": {
+    "node": {
+      "unitFiles": [
+        "test/message-delivery-claude-paste-marker.test.ts"
+      ]
+    }
+  },
+  "groups": {
+    "fix-raf-claude-paste-marker-stuck-2026-12-17/message-delivery": {
+      "profileId": "node",
+      "files": [
+        "test/message-delivery-busy-main.test.ts",
+        "test/message-delivery-claude-paste-marker.test.ts",
+        "test/message-delivery-claude-queue.test.ts",
+        "test/message-delivery-composer-race.test.ts",
+        "test/message-delivery-draft-z449.test.ts",
+        "test/message-delivery-hang.test.ts",
+        "test/message-delivery-main-draft-recovery.test.ts",
+        "test/message-delivery-pending-main.test.ts"
+      ]
+    }
+  }
+}

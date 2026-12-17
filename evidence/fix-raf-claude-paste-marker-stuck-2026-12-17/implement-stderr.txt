@@ -1,0 +1,5 @@
+RAF test run: for a long run, use wait/write_stdin with yield_time_ms >=600000; avoid repeated short polls.
+Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-review-read-cardinality/unitFiles: invalid profile; entry skipped
+Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-statistics-command-native/unitFiles: invalid profile; entry skipped
+Warning: conf/test-runs.json#/projects/vitaliy-page/profiles/node-vp-live-driver: invalid profile; entry skipped
+RAF test run result: /home/dev/.raf/tmp/7148b1a5-4002-4847-a1f5-3098e2febf0a/test-run-59089e7a-ea68-44c0-a6ee-afb880ecdaf4.json

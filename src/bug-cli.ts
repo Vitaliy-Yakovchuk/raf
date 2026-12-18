@@ -10,7 +10,7 @@ export const bugCommands: readonly BugCommand[] = ['bug list', 'bug show', 'bug 
 
 export interface BugCommandPorts {
   loadConfig(): BugSyncConfig;
-  openRepository(config: BugSyncConfig): BugRepository;
+  openRepository(config: BugSyncConfig, forRead?: boolean): BugRepository;
   claims(config: BugSyncConfig): Promise<ClaimsIssuer>;
   openCache(repository: BugRepository, config: BugSyncConfig, claims: ClaimsIssuer): AttachmentCache;
   writer(repository: BugRepository, config: BugSyncConfig, claims: ClaimsIssuer): BugWriter;
@@ -166,7 +166,7 @@ export function createBugHandlers(ports: BugCommandPorts): Record<BugCommand, Ha
     let repository: BugRepository | undefined;
     try {
       const config = ports.loadConfig();
-      repository = ports.openRepository(config);
+      repository = ports.openRepository(config, stage === 'list' || stage === 'show');
       return await action(repository, config, completed);
     } catch (error) {
       throw translate(error, stage, completed);

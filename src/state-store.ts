@@ -134,6 +134,17 @@ export async function retryStateOperation<T>(action: () => T, budget: { transiti
   }
 }
 
+export function isReadOnlySqliteError(error: unknown): boolean {
+  const sqliteError = error as { code?: string; errcode?: number } | null;
+  const primaryCode = (sqliteError?.errcode ?? 0) & 255;
+  return sqliteError?.code === 'ERR_SQLITE_ERROR' && primaryCode === 8; // SQLITE_READONLY
+}
+
+export function warnReadOnlySqliteError(error: unknown, operation: string): void {
+  if (!isReadOnlySqliteError(error)) throw error;
+  process.emitWarning(`${operation}: ${(error as Error).message}`);
+}
+
 export function openStateStore(path: string, options?: import('./state-migration-guard.ts').StateStoreOpenOptions): StateStore {
   if (typeof path !== "string" || path.trim() === "") {
     throw new Error("An explicit database path is required");
@@ -504,6 +515,10 @@ export function openStateStore(path: string, options?: import('./state-migration
           if (journal?.journal_mode !== "wal") db.exec("PRAGMA journal_mode = WAL");
           break;
         } catch (error) {
+          if (options?.allowReadOnly && isReadOnlySqliteError(error)) {
+            warnReadOnlySqliteError(error, 'State journal configuration unavailable');
+            break;
+          }
           const code = (error as { errcode?: number }).errcode;
           if (code !== 5 && code !== 6) throw error;
           Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);

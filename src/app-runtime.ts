@@ -485,7 +485,7 @@ export function createAppRuntime(context: RuntimeContext, dependencies: AppRunti
         try {
           const loaded = await configuration;
           const command = loaded.catalog.commands.find(command => command.handlerName === name);
-          recordCommandTiming(await opening, command, context.commandStartedAtMs, dependencies.now, loaded.commandTiming.emaAlpha);
+          recordCommandTiming(await opening, command, context.commandStartedAtMs, dependencies.now, loaded.commandTiming.emaAlpha, original);
         } catch (error) {
           const failure = commandTimingFailure(error, original);
           throw name === 'agent ps' ? agentPsFailure(failure, approvedCodes) : failure;

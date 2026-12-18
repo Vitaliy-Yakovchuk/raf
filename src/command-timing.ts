@@ -13,24 +13,31 @@ export function validateCommandTiming(value: unknown): asserts value is { emaAlp
     remediation: [`Виправте conf/raf.json#/commandTiming/${invalid}.`] });
 }
 
-export function recordCommandTiming(store: StateStore, command: CompiledCommand | undefined, startedAtMs: number, now: () => number, alpha: number): void {
-  if (command && command.handlerName !== 'help') {
-    const name = command.path.join(' ');
-    if (command.metadata.recordDuration === false) {
-      if (name === 'resource wait') return;
-      throw new Error(`Command duration cannot be disabled for ${name}`);
-    }
-    const durationMs = now() - startedAtMs;
-    if (!Number.isFinite(durationMs) || durationMs < 0) throw new Error('Duration must be finite and nonnegative');
-    if (!Number.isFinite(alpha) || alpha <= 0 || alpha > 1) throw new Error('Alpha must be in (0, 1]');
-    store.recordCommandDuration(name, durationMs, alpha);
+export function recordCommandTiming(store: StateStore, command: CompiledCommand | undefined, startedAtMs: number, now: () => number, alpha: number, original?: unknown): void {
+  if (!command || command.handlerName === 'help') return;
+  const name = command.path.join(' ');
+  if (command.metadata.recordDuration === false) {
+    if (name === 'resource wait') return;
+    throw new Error(`Command duration cannot be disabled for ${name}`);
   }
+  const durationMs = now() - startedAtMs;
+  if (!Number.isFinite(durationMs) || durationMs < 0) throw new Error('Duration must be finite and nonnegative');
+  if (!Number.isFinite(alpha) || alpha <= 0 || alpha > 1) throw new Error('Alpha must be in (0, 1]');
+  try {
+    store.recordCommandDuration(name, durationMs, alpha);
+  } catch (error) {
+    process.stderr.write(`Warning: ${commandTimingMessage(error, failureContext(original)?.secrets)}\n`);
+  }
+}
+
+function commandTimingMessage(error: unknown, secrets?: readonly string[]): string {
+  const diagnostic = redactDiagnostic(error instanceof Error ? error.message : String(error), secrets);
+  return `Command timing storage failed: ${diagnostic}`;
 }
 
 export function commandTimingFailure(error: unknown, original?: unknown): Error {
   const primary = failureContext(original);
-  const diagnostic = String(redactDiagnostic(error instanceof Error ? error.message : String(error), primary?.secrets));
-  const message = `Command timing storage failed: ${diagnostic}`;
+  const message = commandTimingMessage(error, primary?.secrets);
   if (primary) return commandFailure({ ...primary, message: `${primary.message}; ${message}` });
   return commandFailure({ code: 'TIMING_FAILED', message, stage: 'timing', source: 'command-timing', sourceCode: null,
     reason: message, received: null, expected: null, found: null, completed: [], pending: [], retrySafe: false,

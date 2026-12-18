@@ -2,7 +2,8 @@ import { prepareAgentTemporaryDirectory, runTemporaryEnvironment } from './run-t
 import { capturePaneScreens } from './tmux-pane-screens.ts';
 import { loadCompiledCatalog } from './compiled-catalog.ts';
 import { runnerQuestionReadDenials } from './runner-question-scope.ts';
-import { deliverCheckedMessage, messageComposerReady } from './message-delivery.ts';
+import { deliverCheckedMessage, matchesRecordedDraft, messageComposerReady } from './message-delivery.ts';
+import { claudeMessageStaging } from './claude-message-staging.ts';
 import { deliverStartupContextEvents } from './startup-context-delivery.ts';
 import { tryWaitLease } from './resource-wait-identity.ts';
 import { runProductionModelHandoffs } from './production-model-handoff.ts';
@@ -451,6 +452,12 @@ function paneExecutor(socket: string, execute: AdapterCommandExecutor): AdapterC
   const pane: AdapterCommandExecutor = command => execute(command.executable === 'tmux' ? { ...command, args: ['-u', '-S', socket, ...command.args] } : command);
   processExecutorRoots.set(pane, execute);
   return pane;
+}
+function mainClaudeMessageStaging(identity: ProcessIdentity, settings: ProtocolSettings, tmux: AdapterCommandExecutor) {
+  if (identity.runner !== 'main' || settings.runner !== 'claude') return undefined;
+  const { tmuxSocket, tmuxPane } = identity.evidence;
+  const key = createHash('sha256').update(JSON.stringify([tmuxSocket, tmuxPane, identity.pid, identity.startedAt])).digest('hex');
+  return claudeMessageStaging(tmux, { socket: tmuxSocket, pane: tmuxPane, panePid: identity.pid, key, pollMs: settings.timeouts.pollMs });
 }
 async function ancestry(execute: AdapterCommandExecutor) {
   const rows = await processRows(execute);
@@ -952,6 +959,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
           return shown.exitCode === 0 && shown.stdout.replace(/\n$/, '') === `${pane}\t${identity.pid}`;
         });
         const toMain = identity.runner === 'main';
+        const staging = mainClaudeMessageStaging(identity, settings, tmux);
         const systemMessage = message.startsWith('[raf] ');
         const clearUnacceptedDraft = toMain && settings.runner === 'claude' ? async () => {
           const result = await tmux({ executable: 'tmux', args: ['send-keys', '-t', pane, 'C-c'] });
@@ -962,13 +970,24 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
           waitForComposer: toMain && !systemMessage,
           finishUnconfirmedAtDeadline: toMain && systemMessage,
           clearUnacceptedDraft,
-          acquire: () => tryWaitLease(join(directory, key), settings.timeouts.transitionMs),
+          recordedDraft: staging?.read,
+          acquire: async () => {
+            const lease = await tryWaitLease(join(directory, key), settings.timeouts.transitionMs);
+            if (!lease || !staging) return lease;
+            try {
+              await staging.waitForPaste();
+              return lease;
+            } catch (error) {
+              await lease.release();
+              throw error;
+            }
+          },
           capture: async () => {
             const result = await tmux({ executable: 'tmux', args: ['capture-pane', '-p', '-t', pane] });
             if (result.exitCode !== 0) throw new Error('Recipient pane capture failed');
             return result.stdout;
           },
-          paste: (text, beforeEnter) => adapter.deliverToPane(pane, text, beforeEnter),
+          paste: staging?.paste ?? ((text, beforeEnter) => adapter.deliverToPane(pane, text, beforeEnter)),
           keys: async keys => {
             const result = await tmux({ executable: 'tmux', args: ['send-keys', '-t', pane, ...keys] });
             if (result.exitCode !== 0) throw new Error('Recipient limit modal dismissal failed');
@@ -1043,7 +1062,11 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
     const protocolRows = identity.runner === 'main' && protocolsFor ? await protocolsFor() : [];
     const recorded = identity.runner === 'main' ? recordedMainRunner(identity.evidence.command ?? '', protocolRows) ?? await mainRunnerFromPaneLineage(identity.pid, direct, protocolRows) ?? 'claude' : identity.runner;
     const captured = await tmux({ executable: 'tmux', args: ['capture-pane', '-p', '-t', identity.evidence.tmuxPane] });
-    return captured.exitCode !== 0 || messageComposerReady(await settingsFor(recorded), captured.stdout);
+    if (captured.exitCode !== 0) return true;
+    const settings = await settingsFor(recorded);
+    if (messageComposerReady(settings, captured.stdout)) return true;
+    const staging = mainClaudeMessageStaging(identity, settings, tmux);
+    return !!staging && matchesRecordedDraft(settings, await staging.read(), captured.stdout);
   };
   const deliveryReady = (request: import('./agent-control.ts').MessageRequest): Promise<boolean> => {
     const pass = processObservationPass.getStore();

@@ -1,4 +1,4 @@
-import { readNativeComposer, matchPendingBrief, observeRunnerScreen, isNativeWorking, isNativeFinished, type ProtocolSettings } from './runner-protocols.ts';
+import { readNativeComposer, matchPendingBrief, observeRunnerScreen, isNativeWorking, isNativeFinished, nativeDeliveryContext, type ProtocolSettings } from './runner-protocols.ts';
 import { runnerLimitDismissKeys } from './quota-screens.ts';
 import { createHash } from 'node:crypto';
 import type { MessageDeliveryObservation } from './reminder-delivery-diagnostics.ts';
@@ -11,6 +11,7 @@ export type MessageDeliveryPorts = {
   waitForComposer?: boolean;
   finishUnconfirmedAtDeadline?: boolean;
   clearUnacceptedDraft?(): Promise<void>;
+  recordedDraft?(): Promise<string | null>;
   acquire?(): Promise<{ release(): Promise<void> } | null>;
   verify(): Promise<boolean>;
   capture(): Promise<string>;
@@ -34,6 +35,19 @@ export function messageComposerReady(settings: ProtocolSettings, screen: string)
   return !!settings.native && recognizedMessageScreen(settings, screen) && !!composer
     && !(settings.runner === 'claude' && composer.input === 'Press up to edit queued messages')
     && (composer.input === '' || (settings.markers.ready ?? []).includes(composer.input));
+}
+
+export function matchesRecordedDraft(settings: ProtocolSettings, recorded: string | null, screen: string): boolean {
+  if (!recorded || !settings.native || settings.runner !== 'claude') return false;
+  const draft = readNativeComposer(settings, recorded);
+  const composer = readNativeComposer(settings, screen);
+  if (!draft?.input || draft.input !== composer?.input || draft.input === 'Press up to edit queued messages'
+    || settings.markers.ready?.includes(draft.input)) return false;
+  if (new RegExp(settings.native.pendingPaste.pattern, 'u').test(draft.input)) {
+    return pendingWrappedMessage(settings, recorded, screen, draft.input);
+  }
+  return nativeDeliveryContext(settings, recorded.split('\n'), draft.line).footer
+    === nativeDeliveryContext(settings, screen.split('\n'), composer.line).footer;
 }
 
 export async function deliverCheckedMessage(ports: MessageDeliveryPorts, message: string): Promise<{ accepted: boolean; reason?: string }> {
@@ -126,6 +140,11 @@ async function deliverInComposer(
     const composer = readNativeComposer(settings, before);
     if (!recognized(before) || !composer) return refuse('Recipient has no recognized empty agent composer');
     if (empty(composer.input)) break;
+    if (ports.recordedDraft && matchesRecordedDraft(settings, await ports.recordedDraft(), before)
+      && await clearVerifiedDraft(ports, before)) {
+      before = await ports.capture();
+      continue;
+    }
     if (!ports.waitForComposer) return refuse(queued(composer.input) ? 'Recipient has no recognized empty agent composer' : unsentComposerReason);
     if (!queued(composer.input) && !draftWarned) {
       process.stderr.write(`Warning: ${unsentComposerReason}; waiting for the owner\n`);
@@ -143,9 +162,9 @@ async function deliverInComposer(
   if (!await ports.verify()) return refuse('Recipient identity changed before insertion');
   let pastedMarker: string | undefined;
   const recordPastedMarker = ports.clearUnacceptedDraft && settings.runner === 'claude' ? async () => {
-    await ports.delay(settings.timeouts.pollMs);
+    if (!ports.recordedDraft) await ports.delay(settings.timeouts.pollMs);
     if (!await ports.verify()) throw new Error('Recipient identity changed during delivery');
-    const screen = await ports.capture();
+    const screen = await ports.recordedDraft?.() ?? await ports.capture();
     const input = readNativeComposer(settings, screen)?.input;
     if (input && new RegExp(native.pendingPaste.pattern, 'u').test(input)) pastedMarker = input;
   } : undefined;

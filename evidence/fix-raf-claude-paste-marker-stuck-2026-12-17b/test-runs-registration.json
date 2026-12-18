@@ -1,0 +1,19 @@
+{
+  "profiles": {
+    "node": {
+      "unitFiles": [
+        "test/message-delivery-interrupted-main.test.ts",
+        "test/claude-message-staging.test.ts"
+      ]
+    }
+  },
+  "groups": {
+    "fix-raf-claude-paste-marker-stuck-2026-12-17b/interrupted-main-delivery": {
+      "profileId": "node",
+      "files": [
+        "test/message-delivery-interrupted-main.test.ts",
+        "test/claude-message-staging.test.ts"
+      ]
+    }
+  }
+}

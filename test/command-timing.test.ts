@@ -306,34 +306,37 @@ test('U7 an unavailable explicit store yields failure without fallback or a fabr
   assert.ok(!f.events.includes('ps'));
 });
 
-test('U7 failed timing write after success is nonzero explicit sanitized and attempted only once', async () => {
+test('U7 failed timing write preserves success and warns once with sanitized details', async t => {
   const f = fixture();
+  const stderr = t.mock.method(process.stderr, 'write', () => true);
   let attempts = 0;
   f.store.recordCommandDuration = () => { attempts++; throw new Error('timing unavailable token=unit-sensitive-token'); };
   const result = await invoke(f, ['agent', 'ps']);
-  assert.notEqual(result.exitCode, 0);
-  assert.match(result.stderr, /timing unavailable/);
-  assert.ok(!result.stderr.includes('unit-sensitive-token'));
+  assert.equal(result.exitCode, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), []);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(stderr.mock.calls.map(call => call.arguments[0]), [
+    'Warning: Command timing storage failed: timing unavailable token=[redacted]\n',
+  ]);
   assert.equal(attempts, 1);
   assert.deepEqual(f.contributions, []);
   assert.deepEqual(f.opened, [f.context.statePath]);
 });
 
-test('U7 simultaneous operation and timing failures retain the primary code and expose sanitized timing diagnostics', async () => {
+test('U7 simultaneous operation and timing failures preserve the refusal and warn separately', async t => {
   const f = fixture();
+  const stderr = t.mock.method(process.stderr, 'write', () => true);
   let attempts = 0;
   f.services.control.ps = async () => { throw operationFailure(); };
+  const primary = await invoke(f, ['agent', 'ps']);
+  f.contributions.length = 0;
   f.store.recordCommandDuration = () => { attempts++; throw new Error('timing unavailable token=unit-sensitive-token'); };
   const result = await invoke(f, ['agent', 'ps']);
   assert.notEqual(result.exitCode, 0);
-  const error = JSON.parse(result.stderr);
-  assert.equal(error.code, 'UNIT_OPERATION_FAILED');
-  assert.equal(error.details.stage, 'unit-operation');
-  assert.equal(error.details.sourceCode, 'EACCES');
-  assert.deepEqual(error.details.completed, ['validated']);
-  assert.deepEqual(error.details.pending, ['delivery']);
-  assert.match(result.stderr, /timing unavailable/, 'The secondary failure must not disappear');
-  assert.ok(!result.stderr.includes('unit-sensitive-token'));
+  assert.deepEqual(result, primary);
+  assert.deepEqual(stderr.mock.calls.map(call => call.arguments[0]), [
+    'Warning: Command timing storage failed: timing unavailable token=[redacted]\n',
+  ]);
   assert.equal(attempts, 1);
   assert.deepEqual(f.contributions, []);
 });

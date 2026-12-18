@@ -263,7 +263,7 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
             } catch (error) { process.emitWarning(name === 'agent ps' ? 'Agent list settlement unavailable' : String(error)); }
           }
           try {
-            if (profileStore && loaded) recordCommandTiming(profileStore, command, startedAtMs, now, loaded.commandTiming.emaAlpha);
+            if (profileStore && loaded) recordCommandTiming(profileStore, command, startedAtMs, now, loaded.commandTiming.emaAlpha, original);
           } catch (error) { finalizationError = commandTimingFailure(error, original ?? finalizationError); }
           finally { profileStore?.close(); }
           if (finalizationError !== undefined) {

@@ -940,7 +940,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
       acceptPendingReport,
     },
     transport: {
-      deliver: async (identity, message, observeDelivery) => {
+      deliver: async (identity, message, observeDelivery, senderActive) => {
         if (!identity.evidence.tmuxSocket || !isAbsolute(identity.evidence.tmuxSocket)) return { accepted: false, reason: 'Session has no recorded tmux socket' };
         const pane = identity.evidence.tmuxPane;
         if (!pane || !/^%\d+$/.test(pane)) return { accepted: false, reason: 'Session has no recorded tmux pane' };
@@ -958,30 +958,18 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
           const shown = await tmux({ executable: 'tmux', args: ['display-message', '-p', '-t', pane, '#{pane_id}\t#{pane_pid}'] });
           return shown.exitCode === 0 && shown.stdout.replace(/\n$/, '') === `${pane}\t${identity.pid}`;
         });
-        const toMain = identity.runner === 'main';
         const staging = mainClaudeMessageStaging(identity, settings, tmux);
-        const systemMessage = message.startsWith('[raf] ');
-        const clearUnacceptedDraft = toMain && settings.runner === 'claude' ? async () => {
-          const result = await tmux({ executable: 'tmux', args: ['send-keys', '-t', pane, 'C-c'] });
+        const clearUnacceptedDraft = staging ? async () => {
+          const result = await tmux({ executable: 'tmux', args: ['send-keys', '-t', pane, 'C-u'] });
           if (result.exitCode !== 0) throw new Error('Recipient draft cancellation failed');
         } : undefined;
         const result = await deliverCheckedMessage({
           settings, observeDelivery, verify,
-          waitForComposer: toMain && !systemMessage,
-          finishUnconfirmedAtDeadline: toMain && systemMessage,
+          senderActive: senderActive && (() => processObservationPass.exit(senderActive)),
+          pasteInProgress: staging?.isPasting,
           clearUnacceptedDraft,
           recordedDraft: staging?.read,
-          acquire: async () => {
-            const lease = await tryWaitLease(join(directory, key), settings.timeouts.transitionMs);
-            if (!lease || !staging) return lease;
-            try {
-              await staging.waitForPaste();
-              return lease;
-            } catch (error) {
-              await lease.release();
-              throw error;
-            }
-          },
+          acquire: () => tryWaitLease(join(directory, key), settings.timeouts.transitionMs),
           capture: async () => {
             const result = await tmux({ executable: 'tmux', args: ['capture-pane', '-p', '-t', pane] });
             if (result.exitCode !== 0) throw new Error('Recipient pane capture failed');

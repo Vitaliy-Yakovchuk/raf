@@ -163,9 +163,12 @@ test('CLI commands agent ps, reminder add, and agent run complete without waitin
 
   const [openspecBin, tmuxBin] = await Promise.all(['openspec', 'tmux'].map(async name => (await exec('/bin/sh', ['-c', 'command -v "$1"', 'fixture', name])).stdout.trim()));
   const models = JSON.parse(await fs.readFile(join(sourceRoot, '../conf/models.json'), 'utf8'));
-  models.models = models.models.filter((x: any) => x.id === 'gpt-6.1-sol');
+  models.models = models.models.filter((x: any) => x.id === 'gpt-6.1-sol').map((x: object) => ({ ...x, enabled: true }));
   models.runners = models.runners.filter((x: any) => x.id === 'codex');
+  models.routing.runnerTransitions = [];
   const constants = JSON.parse(await fs.readFile(join(sourceRoot, '../conf/raf-constants.json'), 'utf8'));
+  const reset = constants.commands.find((command: { path: string[] }) => command.path.join(' ') === 'runner reset');
+  reset.examples = ['raf runner reset --model gpt-6.1-sol'];
   const artifactPath = join(directory, 'catalog.json');
   const changeDir = join(root, 'openspec', 'changes', change);
   const questionsPath = join(root, 'questions', 'projects', 'raf', 'questions.md');
@@ -429,7 +432,7 @@ test('CLI commands agent ps, reminder add, and agent run complete without waitin
   assert.ok(deliveredTexts.some(text => text.includes('Друге нагадування в черзі')), 'Second reminder text delivered to main');
 });
 
-test('deliverCheckedMessage releases the delivery lease while waiting for a busy main composer so other calls are not blocked', async () => {
+test('deliverCheckedMessage releases the delivery lease after refusing a busy main composer', async () => {
   const settings = {
     runner: 'claude', version: 'fixture', navigation: [], markers: { ready: ['agent ready'], permission_required: ['Permission required'] },
     native: { composer: '^(?:\\$|❯)(?:\\s|$)', pendingPaste: { pattern: '^\\[Pasted text #\\d+ \\+(\\d+) lines\\]$', unit: 'newlines' }, working: '^Working', identity: { source: 'session_start' } },
@@ -437,10 +440,9 @@ test('deliverCheckedMessage releases the delivery lease while waiting for a busy
   } as unknown as ProtocolSettings;
 
   const frame = (input: string, history = 'agent ready') => `${history}\n❯ ${input}\nfooter`;
-  const frames = [frame('owner unfinished draft'), frame('owner unfinished draft'), frame(''), frame('', 'agent ready\n[sender] hello')];
+  const frames = [frame('owner unfinished draft'), frame(''), frame('', 'agent ready\n[sender] hello')];
   let held = false;
-  let nonBlockingChecksDuringWait = 0;
-  let nonBlockingRefusalReason: string | undefined;
+  let pasted = false;
 
   const acquire = async () => {
     if (held) return null;
@@ -450,37 +452,23 @@ test('deliverCheckedMessage releases the delivery lease while waiting for a busy
 
   const ports: MessageDeliveryPorts = {
     settings,
-    waitForComposer: true,
     acquire,
     verify: async () => true,
     capture: async () => frames.length > 1 ? frames.shift()! : frames[0]!,
     paste: async () => {
       assert.equal(held, true, 'Lease must be held during paste');
+      pasted = true;
     },
     enter: async () => {},
     now: () => 0,
-    delay: async () => {
-      if (frames[0]?.includes('owner unfinished draft') || nonBlockingChecksDuringWait === 0) {
-        nonBlockingChecksDuringWait++;
-        const concurrent = await deliverCheckedMessage({
-          settings,
-          waitForComposer: false,
-          acquire,
-          verify: async () => true,
-          capture: async () => frame('owner unfinished draft'),
-          paste: async () => {},
-          enter: async () => {},
-          now: () => 0,
-          delay: async () => {},
-        }, '[raf] Reminder check');
-        nonBlockingRefusalReason = concurrent.reason;
-      }
-    },
+    delay: async () => assert.fail('Delivery should complete without polling'),
   };
 
-  const result = await deliverCheckedMessage(ports, '[sender] hello');
-  assert.deepEqual(result, { accepted: true });
-  assert.equal(held, false, 'Lease must be released after completion');
-  assert.ok(nonBlockingChecksDuringWait >= 1, 'Waiting delivery delayed at least once');
-  assert.equal(nonBlockingRefusalReason, 'Recipient has no recognized empty agent composer', 'Waiting for a busy composer must not hold the delivery lease and block other callers with Another delivery owns the recipient composer');
+  const refused = await deliverCheckedMessage(ports, '[sender] hello');
+  assert.match(refused.reason ?? '', /composer contains unsent text/);
+  assert.equal(pasted, false);
+  assert.equal(held, false);
+  assert.deepEqual(await deliverCheckedMessage(ports, '[sender] hello'), { accepted: true });
+  assert.equal(pasted, true);
+  assert.equal(held, false);
 });

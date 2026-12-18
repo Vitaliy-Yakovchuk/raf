@@ -32,7 +32,7 @@ export interface AgentControlDependencies {
   };
   authority: { resolve(caller: unknown): Promise<VerifiedSender> };
   transport: {
-    deliver(target: ProcessIdentity, text: string, observeDelivery?: (value: MessageDeliveryObservation) => void): Promise<DeliveryReceipt>;
+    deliver(target: ProcessIdentity, text: string, observeDelivery?: (value: MessageDeliveryObservation) => void, senderActive?: () => Promise<boolean>): Promise<DeliveryReceipt>;
     close(target: ProcessIdentity): Promise<void>;
     closeWorker?(session: SessionRecord): Promise<void>;
     interrupt(target: ProcessIdentity): Promise<void>;
@@ -220,12 +220,14 @@ export class AgentControlService {
     if (typeof input.text !== 'string' || !input.text.trim()) throw new Error('Message text is required');
     const sender = await this.dependencies.authority.resolve(caller);
     let address = 'raf';
+    let senderActive: (() => Promise<boolean>) | undefined;
     if (sender.kind === 'agent') {
       const registered = this.session(sender.runId);
       if (!registered || registered.addressId === 'raf') throw new Error('Unverified sender');
       const session = await this.live(registered.addressId);
       if (session.runId !== sender.runId) throw new Error('Sender run is no longer active');
       address = session.addressId;
+      senderActive = () => this.isMessageSenderActive(session);
     } else if (sender.kind !== 'system') {
       throw new Error('Unverified sender');
     }
@@ -234,7 +236,7 @@ export class AgentControlService {
     const text = stripVTControlCharacters(input.text).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '');
     if (!text.trim()) throw new Error('Message text is required');
     await this.confirmMessageRecipient(target);
-    const receipt = await this.dependencies.transport.deliver(target.process!, `[${address}] ${text}`, input.observeDelivery);
+    const receipt = await this.dependencies.transport.deliver(target.process!, `[${address}] ${text}`, input.observeDelivery, senderActive);
     if (!receipt.accepted) throw commandFailure({
       code: 'MESSAGE_NOT_ACCEPTED', message: `Message delivery failed: ${receipt.reason}`,
       stage: 'message', source: 'agent-control.transport', sourceCode: 'MESSAGE_NOT_ACCEPTED', reason: receipt.reason,
@@ -244,6 +246,16 @@ export class AgentControlService {
     });
     await this.confirmMessageRecipient(target);
     return receipt;
+  }
+
+  private async isMessageSenderActive(sender: SessionRecord): Promise<boolean> {
+    const identity = sender.process!;
+    const isCurrent = () => {
+      const current = this.session(sender.runId);
+      return current?.state === 'running' && !!current.process && this.sameProcess(identity, current.process);
+    };
+    if (!isCurrent()) return false;
+    return (await this.inspect(identity)).state === 'alive' && isCurrent();
   }
 
   private async confirmMessageRecipient(target: SessionRecord): Promise<void> {

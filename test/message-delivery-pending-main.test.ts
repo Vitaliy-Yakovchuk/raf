@@ -28,7 +28,6 @@ test('a submitted main result that stays pending releases the composer after the
 
   const result = await deliverCheckedMessage({
     settings,
-    finishUnconfirmedAtDeadline: true,
     acquire: async () => {
       assert.equal(leased, false);
       leased = true;
@@ -67,7 +66,6 @@ for (const changed of [false, true]) {
     let leased = false;
     const ports: Parameters<typeof deliverCheckedMessage>[0] = {
       settings,
-      finishUnconfirmedAtDeadline: true,
       acquire: async () => {
         assert.equal(leased, false);
         leased = true;
@@ -117,7 +115,6 @@ for (const replaced of [false, true]) {
 
     const result = await deliverCheckedMessage({
       settings,
-      finishUnconfirmedAtDeadline: true,
       verify: async () => true,
       capture: async () => screen,
       paste: async (text, beforeEnter) => {

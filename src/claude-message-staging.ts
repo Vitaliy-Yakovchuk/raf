@@ -8,7 +8,7 @@ export function claudeMessageStaging(execute: AdapterCommandExecutor, target: {
   const { socket, pane, panePid, key, pollMs } = target;
   const buffer = `raf-message-${key}`;
   const draft = `${buffer}-draft`;
-  const gate = `${buffer}-paste`;
+  const pending = `@${buffer}-pasting`;
   const tmux = (args: string[], stdin?: string) => execute({ executable: 'tmux', args, stdin });
   const checked = async (args: string[], stdin?: string) => {
     const result = await tmux(args, stdin);
@@ -16,33 +16,28 @@ export function claudeMessageStaging(execute: AdapterCommandExecutor, target: {
     return result.stdout;
   };
   const shellTmux = (...args: string[]) => ['tmux', '-u', '-S', socket, ...args].map(shellWord).join(' ');
-  const waitForPaste = () => checked(['wait-for', '-L', gate, ';', 'wait-for', '-U', gate]);
+  const isPasting = async () => (await checked(['show-options', '-pqv', '-t', pane, pending])).trim() === '1';
   const read = async () => {
     const result = await tmux(['show-buffer', '-b', draft]);
     if (result.exitCode === 0) return result.stdout;
     if (result.stderr.trim() === `no buffer ${draft}`) return null;
     throw new Error('Claude message staging could not read the recorded draft');
   };
-  const readAfterPaste = async () => {
-    await waitForPaste();
-    return read();
-  };
-
   return {
     read,
-    waitForPaste,
+    isPasting,
     async paste(message: string, beforeEnter?: () => Promise<void>) {
       if (await read() !== null) await checked(['delete-buffer', '-b', draft]);
       await checked(['load-buffer', '-b', buffer, '-'], message);
       const capture = shellTmux('capture-pane', '-b', draft, '-t', pane);
       const paste = shellTmux('paste-buffer', '-d', '-p', '-b', buffer, '-t', pane);
       const verify = shellTmux('display-message', '-p', '-t', pane, '##{pane_pid}');
-      const unlock = shellTmux('wait-for', '-U', gate);
-      const stage = `trap ${shellWord(unlock)} EXIT; `
+      const clearPending = shellTmux('set-option', '-pu', '-t', pane, pending);
+      const stage = `trap ${shellWord(clearPending)} EXIT; `
         + `if [ "$(${verify})" = ${shellWord(String(panePid))} ] && ${paste}; `
         + `then sleep ${pollMs / 1000}; ${capture}; fi >/dev/null 2>&1; exit 0`;
-      await checked(['wait-for', '-L', gate, ';', 'run-shell', '-b', stage]);
-      if (await readAfterPaste() === null) throw new Error('Claude message staging did not capture the pasted draft');
+      await checked(['set-option', '-p', '-t', pane, pending, '1', ';', 'run-shell', stage]);
+      if (await read() === null) throw new Error('Claude message staging did not capture the pasted draft');
       await beforeEnter?.();
       await checked(['send-keys', '-t', pane, 'Enter']);
     },

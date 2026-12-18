@@ -29,7 +29,6 @@ async function deliverAfterInterruption(initialInput: string, recorded: string |
   const result = await deliverCheckedMessage({
     settings,
     recordedDraft: async () => recorded,
-    finishUnconfirmedAtDeadline: true,
     verify: async () => true,
     capture: async () => pane,
     clearUnacceptedDraft: async () => {

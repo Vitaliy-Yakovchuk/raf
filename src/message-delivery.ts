@@ -8,8 +8,8 @@ export const unsentComposerReason = 'Recipient composer contains unsent text; su
 export type MessageDeliveryPorts = {
   settings: ProtocolSettings;
   observeDelivery?: (value: MessageDeliveryObservation) => void;
-  waitForComposer?: boolean;
-  finishUnconfirmedAtDeadline?: boolean;
+  senderActive?(): Promise<boolean>;
+  pasteInProgress?(): Promise<boolean>;
   clearUnacceptedDraft?(): Promise<void>;
   recordedDraft?(): Promise<string | null>;
   acquire?(): Promise<{ release(): Promise<void> } | null>;
@@ -79,38 +79,32 @@ export async function deliverCheckedMessage(ports: MessageDeliveryPorts, message
 
 async function deliverWithLease(ports: MessageDeliveryPorts, message: string): Promise<{ accepted: boolean; reason?: string }> {
   if (!ports.acquire) return deliverInComposer(ports, message);
-  if (!await ports.verify()) return { accepted: false, reason: 'Recipient identity is no longer verified' };
-  let lease: { release(): Promise<void> } | null = null;
+  const verify = () => verifyDelivery(ports, 'Recipient identity changed while waiting for delivery');
   let leaseWarned = false;
-  const acquireLease = async (): Promise<string | null> => {
-    lease = await ports.acquire!();
-    while (!lease) {
-      if (!leaseWarned) { leaseWarned = true; process.stderr.write('Warning: another delivery owns the recipient composer; waiting\n'); }
-      if (!await ports.verify()) return 'Recipient identity changed while waiting for delivery';
-      await ports.delay(ports.settings.timeouts.transitionMs);
-      lease = await ports.acquire!();
+  for (;;) {
+    const reason = await verify();
+    if (reason) return { accepted: false, reason };
+    const lease = await ports.acquire();
+    if (lease) {
+      try { return await deliverInComposer(ports, message); }
+      finally { await lease.release(); }
     }
-    return null;
-  };
-  const busy = await acquireLease();
-  if (busy) return { accepted: false, reason: busy };
-  try {
-    return await deliverInComposer(ports, message, async () => {
-      await lease?.release();
-      lease = null;
-      await ports.delay(ports.settings.timeouts.transitionMs);
-      if (!await ports.verify()) return 'Recipient identity changed while waiting for composer';
-      return acquireLease();
-    });
-  } finally {
-    await lease?.release();
+    if (!leaseWarned) {
+      leaseWarned = true;
+      process.stderr.write('Warning: another delivery owns the recipient composer; waiting\n');
+    }
+    await ports.delay(ports.settings.timeouts.transitionMs);
   }
+}
+
+async function verifyDelivery(ports: MessageDeliveryPorts, recipientFailure: string): Promise<string | null> {
+  if (ports.senderActive && !await ports.senderActive()) return 'Sender run is no longer active';
+  return await ports.verify() ? null : recipientFailure;
 }
 
 async function deliverInComposer(
   ports: MessageDeliveryPorts,
   message: string,
-  waitWhileOwned?: () => Promise<string | null>,
 ): Promise<{ accepted: boolean; reason?: string }> {
   const refuse = (reason: string) => ({ accepted: false, reason });
   const settings = ports.settings;
@@ -121,65 +115,65 @@ async function deliverInComposer(
   const empty = (input: string | undefined) => !queued(input) && (input === '' || input !== undefined && (settings.markers.ready ?? []).includes(input));
   const dismissLimit = async (keys: readonly string[]): Promise<string | null> => {
     if (!ports.keys) return 'Recipient limit modal has no key transport';
-    if (!await ports.verify()) return 'Recipient identity changed before limit modal dismissal';
+    const reason = await verifyDelivery(ports, 'Recipient identity changed before limit modal dismissal');
+    if (reason) return reason;
     await ports.keys(keys);
     await ports.delay(settings.timeouts.pollMs);
     return null;
   };
-  if (!await ports.verify()) return refuse('Recipient identity is no longer verified');
+  const unavailable = await verifyDelivery(ports, 'Recipient identity is no longer verified');
+  if (unavailable) return refuse(unavailable);
+  if (await ports.pasteInProgress?.()) return refuse('A previous message is still being pasted into the recipient composer');
   let before = await ports.capture();
-  let draftWarned = false;
-  for (;;) {
-    const keys = runnerLimitDismissKeys(settings, before);
-    if (keys) {
-      const reason = await dismissLimit(keys);
-      if (reason) return refuse(reason);
-      before = await ports.capture();
-      continue;
-    }
-    const composer = readNativeComposer(settings, before);
-    if (!recognized(before) || !composer) return refuse('Recipient has no recognized empty agent composer');
-    if (empty(composer.input)) break;
-    if (ports.recordedDraft && matchesRecordedDraft(settings, await ports.recordedDraft(), before)
-      && await clearVerifiedDraft(ports, before)) {
-      before = await ports.capture();
-      continue;
-    }
-    if (!ports.waitForComposer) return refuse(queued(composer.input) ? 'Recipient has no recognized empty agent composer' : unsentComposerReason);
-    if (!queued(composer.input) && !draftWarned) {
-      process.stderr.write(`Warning: ${unsentComposerReason}; waiting for the owner\n`);
-      draftWarned = true;
-    }
-    if (waitWhileOwned) {
-      const reason = await waitWhileOwned();
-      if (reason) return refuse(reason);
-    } else {
-      await ports.delay(settings.timeouts.transitionMs);
-      if (!await ports.verify()) return refuse('Recipient identity changed while waiting for composer');
-    }
+  const keys = runnerLimitDismissKeys(settings, before);
+  if (keys) {
+    const reason = await dismissLimit(keys);
+    if (reason) return refuse(reason);
     before = await ports.capture();
   }
-  if (!await ports.verify()) return refuse('Recipient identity changed before insertion');
+  let composer = readNativeComposer(settings, before);
+  if (!recognized(before) || !composer) return refuse('Recipient has no recognized empty agent composer');
+  if (!empty(composer.input) && ports.recordedDraft && matchesRecordedDraft(settings, await ports.recordedDraft(), before)) {
+    const reason = await verifyDelivery(ports, 'Recipient identity changed before draft cleanup');
+    if (reason) return refuse(reason);
+    if (await clearVerifiedDraft(ports, before)) {
+      before = await ports.capture();
+      composer = readNativeComposer(settings, before);
+    }
+  }
+  if (!recognized(before) || !composer || queued(composer.input)) return refuse('Recipient has no recognized empty agent composer');
+  if (!empty(composer.input)) return refuse(unsentComposerReason);
+  const changedBeforePaste = await verifyDelivery(ports, 'Recipient identity changed before insertion');
+  if (changedBeforePaste) return refuse(changedBeforePaste);
   let pastedMarker: string | undefined;
-  const recordPastedMarker = ports.clearUnacceptedDraft && settings.runner === 'claude' ? async () => {
-    if (!ports.recordedDraft) await ports.delay(settings.timeouts.pollMs);
-    if (!await ports.verify()) throw new Error('Recipient identity changed during delivery');
-    const screen = await ports.recordedDraft?.() ?? await ports.capture();
-    const input = readNativeComposer(settings, screen)?.input;
-    if (input && new RegExp(native.pendingPaste.pattern, 'u').test(input)) pastedMarker = input;
-  } : undefined;
-  await ports.paste(message, recordPastedMarker);
+  let stoppedBeforeEnter: string | null = null;
+  try {
+    await ports.paste(message, async () => {
+      if (ports.clearUnacceptedDraft && settings.runner === 'claude') {
+        if (!ports.recordedDraft) await ports.delay(settings.timeouts.pollMs);
+        const screen = await ports.recordedDraft?.() ?? await ports.capture();
+        const input = readNativeComposer(settings, screen)?.input;
+        if (input && new RegExp(native.pendingPaste.pattern, 'u').test(input)) pastedMarker = input;
+      }
+      stoppedBeforeEnter = await verifyDelivery(ports, 'Recipient identity changed before submission');
+      if (stoppedBeforeEnter) throw new Error(stoppedBeforeEnter);
+    });
+  } catch (error) {
+    if (stoppedBeforeEnter) return refuse(`${stoppedBeforeEnter}; Enter was not sent`);
+    throw error;
+  }
   const deadline = ports.now() + settings.timeouts.transitionMs;
-  let warned = false;
   let retried = false;
   let previousFrame: string | undefined;
   let previousPending = false;
   let confirmEnter = false;
   for (;;) {
-    if (!await ports.verify()) return refuse('Recipient identity changed during delivery');
+    const reason = await verifyDelivery(ports, 'Recipient identity changed during delivery');
+    if (reason) return refuse(`${reason}; agent acceptance is unconfirmed`);
     const screen = await ports.capture();
     const keys = runnerLimitDismissKeys(settings, screen);
     if (keys) {
+      if (ports.now() >= deadline) return refuse('Agent acceptance is unconfirmed after bounded delivery verification');
       const reason = await dismissLimit(keys);
       if (reason) return refuse(reason);
       previousPending = false;
@@ -200,13 +194,8 @@ async function deliverInComposer(
     if (ports.now() >= deadline) {
       const knownDraft = ownPasteMarker || screen === previousFrame && composer.input === message
         && pendingWrappedMessage(settings, before, screen, message);
-      const canClearDraft = knownDraft && ports.clearUnacceptedDraft !== undefined;
-      if (canClearDraft || ports.finishUnconfirmedAtDeadline) {
-        const cleared = knownDraft && await clearVerifiedDraft(ports, screen);
-        return refuse(cleared ? 'Unaccepted agent message cleared from composer' : 'Agent acceptance is unconfirmed after bounded delivery verification');
-      }
-      if (!warned) process.stderr.write(`Warning: agent acceptance still pending after ${settings.timeouts.transitionMs} ms; waiting\n`);
-      warned = true;
+      const cleared = knownDraft && await clearVerifiedDraft(ports, screen);
+      return refuse(cleared ? 'Unaccepted agent message cleared from composer' : 'Agent acceptance is unconfirmed after bounded delivery verification');
     }
     if (!pending && previousFrame === screen) {
       return refuse(empty(composer.input) ? 'Recipient screen cannot confirm agent acceptance' : 'Recipient composer contains unrelated input');

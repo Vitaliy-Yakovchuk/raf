@@ -30,7 +30,6 @@ async function deliverWithPasteMarker(afterInitialEnter: string, afterRetry: str
   let clears = 0;
   const result = await deliverCheckedMessage({
     settings,
-    finishUnconfirmedAtDeadline: true,
     verify: async () => true,
     capture: async () => `${submitted ? `${message}\n` : ''}❯ ${input}\nshift+tab to cycle`,
     paste: async (text, beforeEnter) => {

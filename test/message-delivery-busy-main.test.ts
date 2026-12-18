@@ -21,11 +21,11 @@ const agentBefore = read('agent-before.txt');
 const agentQueued = read('agent-queued.txt');
 const agentMessage = read('agent-message.txt');
 
-function harness(frames: string[], waitForComposer = true) {
+function harness(frames: string[]) {
   let captures = 0, enters = 0, clock = 0;
   const pasted: string[] = [];
   const ports: MessageDeliveryPorts = {
-    settings, waitForComposer, verify: async () => true,
+    settings, verify: async () => true,
     capture: async () => { captures++; return frames.length > 1 ? frames.shift()! : frames[0]; },
     paste: async text => { pasted.push(text); }, enter: async () => { enters++; },
     now: () => clock, delay: async ms => { clock += ms; },
@@ -58,7 +58,7 @@ function collapsedPending(before: string, text: string): string {
 const event = '[raf] raf event: agent.succeeded\nAgent: worker-1\nResult: succeeded\nItems: change:1.1\nReport: /tmp/report.json\nAnswer: Done';
 
 test('idle main accepts a collapsed raf event whose paste hint replaces the mode line', async () => {
-  const h = harness([idleBefore, idlePasted, idleSubmitted], false);
+  const h = harness([idleBefore, idlePasted, idleSubmitted]);
   assert.deepEqual(await deliverCheckedMessage(h.ports, event), { accepted: true });
   assert.deepEqual(h.pasted, [event]);
   assert.equal(h.enters(), 0);
@@ -66,14 +66,14 @@ test('idle main accepts a collapsed raf event whose paste hint replaces the mode
 });
 
 test('busy main accepts a collapsed raf event under the paste hint before it is queued', async () => {
-  const h = harness([mainBefore, collapsedPending(mainBefore, event), mainQueued], false);
+  const h = harness([mainBefore, collapsedPending(mainBefore, event), mainQueued]);
   assert.deepEqual(await deliverCheckedMessage(h.ports, event), { accepted: true });
   assert.deepEqual(h.pasted, [event]);
   assert.equal(h.enters(), 0);
 });
 
 test('busy main still refuses a collapsed paste of a different length under the paste hint', async () => {
-  const h = harness([mainBefore, collapsedPending(mainBefore, `${event}\nextra line`)], false);
+  const h = harness([mainBefore, collapsedPending(mainBefore, `${event}\nextra line`)]);
   assert.deepEqual(await deliverCheckedMessage(h.ports, event), { accepted: false, reason: 'Recipient composer contains unrelated input' });
   assert.equal(h.enters(), 0);
 });
@@ -90,12 +90,14 @@ test('main preserves a foreign draft then accepts its wrapped message when the f
   const draft = inlinePending(mainBefore, '[owner] unfinished draft\nsecond line');
   const pending = mainPending.replace(/bypass permissions on[^\n]*/u, 'bypass permissions on · 2 shells · ⧉ index · ↓ to manage')
     + '\n  ctrl+g to edit in editor';
-  const h = harness([draft, draft, mainBefore, pending, mainQueued]);
+  const h = harness([draft, mainBefore, pending, mainQueued]);
   h.ports.paste = async text => {
-    assert.equal(h.captures(), 3, 'Wait until the owner releases the draft');
+    assert.equal(h.captures(), 2, 'The retry observed the empty composer before insertion');
     assert.equal(h.enters(), 0, 'Never submit the owner draft');
     h.pasted.push(text);
   };
+  assert.equal((await deliverCheckedMessage(h.ports, mainMessage)).accepted, false);
+  assert.deepEqual(h.pasted, []);
   assert.deepEqual(await deliverCheckedMessage(h.ports, mainMessage), { accepted: true });
   assert.deepEqual(h.pasted, [mainMessage]);
   assert.equal(h.enters(), 0);
@@ -129,20 +131,20 @@ test('main keeps a horizontal divider inside the wrapped message body', async ()
 
 test('busy main accepts its own multi-line raf event while it is still in the composer', async () => {
   const text = '[raf] raf event: agent.succeeded\nAgent: worker-1\nResult: succeeded\nItems: change:1.1\nReport: /tmp/report.json\nAnswer: Done';
-  const h = harness([mainBefore, inlinePending(mainBefore, text), mainQueued], false);
+  const h = harness([mainBefore, inlinePending(mainBefore, text), mainQueued]);
   assert.deepEqual(await deliverCheckedMessage(h.ports, text), { accepted: true });
   assert.deepEqual(h.pasted, [text]);
   assert.equal(h.enters(), 0);
 });
 
 test('busy main still refuses a foreign draft shown with the same mode line', async () => {
-  const h = harness([mainBefore, inlinePending(mainBefore, '[owner] unfinished draft\nsecond line')], false);
+  const h = harness([mainBefore, inlinePending(mainBefore, '[owner] unfinished draft\nsecond line')]);
   assert.deepEqual(await deliverCheckedMessage(h.ports, '[raf] raf event: agent.succeeded\nAgent: worker-1'), { accepted: false, reason: 'Recipient composer contains unrelated input' });
   assert.equal(h.enters(), 0);
 });
 
 test('busy screen-reader agent queues the event above its spinner with an empty composer', async () => {
-  const h = harness([agentBefore, agentQueued], false);
+  const h = harness([agentBefore, agentQueued]);
   assert.deepEqual(await deliverCheckedMessage(h.ports, agentMessage), { accepted: true });
   assert.deepEqual(h.pasted, [agentMessage]);
   assert.equal(h.enters(), 0);
@@ -169,7 +171,7 @@ for (const [layout, frames] of [
   const settle = (store = f.store) => settleResultNotices({ store, now: f.now,
     deliver: async request => {
       const message = `[raf] ${request.text}`;
-      const h = harness(frames(message), false);
+      const h = harness(frames(message));
       h.ports.paste = async text => { pasted.push(text); };
       const result = await deliverCheckedMessage(h.ports, message);
       return result.accepted ? { accepted: true, receiptId: 'queued-receipt' } : { accepted: false, reason: result.reason! };

@@ -14,23 +14,25 @@ const empty = read('main-before.txt');
 const queued = read('main-queued.txt');
 const draft = empty.replace(/^❯\s*$/mu, '❯ [Mac main → Linux] first unsent message\n  [Mac → Linux] second unsent message');
 
-test('direct delivery explains the foreign draft once while preserving it until the owner clears it', async t => {
-  const warning = t.mock.method(process.stderr, 'write', () => true);
+test('direct delivery refuses a foreign draft and can be retried after the owner clears it', async () => {
   let screen = draft;
-  let waits = 0;
   const pasted: string[] = [];
   const ports: MessageDeliveryPorts = {
-    settings, waitForComposer: true, verify: async () => true,
+    settings, verify: async () => true,
     capture: async () => screen,
     paste: async text => { assert.equal(screen, empty); pasted.push(text); screen = queued; },
     enter: async () => assert.fail('Never submit the foreign draft'),
-    now: () => waits * settings.timeouts.transitionMs,
-    delay: async () => { if (++waits === 3) screen = empty; },
+    now: () => 0,
+    delay: async () => assert.fail('Do not wait on a foreign draft'),
   };
+  const refusal = await deliverCheckedMessage(ports, '[worker] hello');
+  assert.equal(refusal.accepted, false);
+  assert.match(refusal.reason ?? '', /composer contains unsent text.*submit or clear/);
+  assert.equal(screen, draft);
+  assert.deepEqual(pasted, []);
+  screen = empty;
   assert.deepEqual(await deliverCheckedMessage(ports, '[worker] hello'), { accepted: true });
   assert.deepEqual(pasted, ['[worker] hello']);
-  assert.equal(warning.mock.calls.length, 1);
-  assert.match(String(warning.mock.calls[0].arguments[0]), /composer contains unsent text.*submit or clear.*waiting for the owner/);
 });
 
 test('main draft blockage is actionable in agent ps and its pending event recovers once after clearing', async t => {
@@ -52,7 +54,7 @@ test('main draft blockage is actionable in agent ps and its pending event recove
   let releases = 0;
   const pasted: string[] = [];
   const ports: MessageDeliveryPorts = {
-    settings, waitForComposer: false, verify: async () => true,
+    settings, verify: async () => true,
     acquire: async () => ({ release: async () => { releases++; } }),
     capture: async () => screen,
     paste: async text => { pasted.push(text); screen = queued; },

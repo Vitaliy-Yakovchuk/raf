@@ -255,6 +255,18 @@ test('unacknowledged delivery and busy foreign input cannot claim success', asyn
   }
 });
 
+test('message transport rechecks the verified sender runner while delivery is in progress', async () => {
+  const f = fixture();
+  f.dependencies.transport.deliver = async (_target, _text, _observe, senderActive) => {
+    assert.ok(senderActive);
+    assert.equal(await senderActive(), true);
+    f.observations.set('cli-A', { state: 'exited', observedAt: time, exitCode: 0, evidence: 'runner gone' });
+    assert.equal(await senderActive(), false);
+    return { accepted: false, reason: 'Sender run is no longer active' };
+  };
+  await assert.rejects(() => f.service.message({ to: 'main', text: 'hello' }, f.trustedCaller), /Sender run is no longer active/);
+});
+
 test('concurrent messages retain intact payloads', async () => {
   const f = fixture();
   await Promise.all(['one\ncontinued', 'two\ncontinued'].map(text => f.service.message({ to: 'B', text }, f.trustedCaller)));

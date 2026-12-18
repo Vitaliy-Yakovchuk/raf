@@ -52,7 +52,6 @@ test('a result notice without any visible acceptance releases the main composer 
   await firstPoll.promise;
   const sender = deliverCheckedMessage({
     ...ports,
-    waitForComposer: true,
     capture: async () => senderPasted ? 'agent ready\n[worker] status accepted\n❯ \nfooter' : idle,
     paste: async text => {
       assert.ok(owned);

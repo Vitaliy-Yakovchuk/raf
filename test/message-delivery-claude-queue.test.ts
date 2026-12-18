@@ -16,7 +16,7 @@ function harness(frames: string[]) {
   let captures = 0, enters = 0, clock = 0;
   const pasted: string[] = [];
   const ports: MessageDeliveryPorts = {
-    settings, waitForComposer: true, verify: async () => true,
+    settings, verify: async () => true,
     capture: async () => { captures++; return frames.length > 1 ? frames.shift()! : frames[0]; },
     paste: async text => { pasted.push(text); }, enter: async () => { enters++; },
     now: () => clock, delay: async ms => { clock += ms; },
@@ -24,12 +24,10 @@ function harness(frames: string[]) {
   return { ports, pasted, captures: () => captures, enters: () => enters };
 }
 
-test('main waits for the recorded Claude queue to clear before inserting another message', async () => {
-  const h = harness([queued, queued, empty, empty + '\naccepted']);
-  h.ports.paste = async text => {
-    assert.equal(h.captures(), 3, 'The queue placeholder is occupied, even though it is a ready marker');
-    h.pasted.push(text);
-  };
+test('main refuses an occupied Claude queue before insertion and can retry when it clears', async () => {
+  const h = harness([queued, empty, empty + '\naccepted']);
+  assert.equal((await deliverCheckedMessage(h.ports, 'hello')).accepted, false);
+  assert.deepEqual(h.pasted, []);
   assert.deepEqual(await deliverCheckedMessage(h.ports, 'hello'), { accepted: true });
   assert.deepEqual(h.pasted, ['hello']);
   assert.equal(h.enters(), 0);

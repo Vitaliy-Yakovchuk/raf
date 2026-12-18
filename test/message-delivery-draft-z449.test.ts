@@ -17,14 +17,14 @@ const settings = {
   timeouts: { transitionMs: 20, pollMs: 5 },
 } as unknown as ProtocolSettings;
 
-function harness(frames: string[], waitForComposer = true) {
+function harness(frames: string[]) {
   let clock = 0;
   let checks = 0;
   let captures = 0;
   const pasted: string[] = [];
   let enters = 0;
-  const ports: MessageDeliveryPorts & { waitForComposer: boolean } = {
-    settings, waitForComposer,
+  const ports: MessageDeliveryPorts = {
+    settings,
     verify: async () => { checks++; return true; },
     capture: async () => { captures++; return frames.length > 1 ? frames.shift()! : frames[0]; },
     paste: async text => { pasted.push(text); },
@@ -37,17 +37,13 @@ function harness(frames: string[], waitForComposer = true) {
 
 const frame = (input: string, history = 'agent ready') => `${history}\n❯ ${input}\nfooter`;
 
-test('Z449 main waits for an existing draft without submitting or replacing it, beyond delivery verification budget', async () => {
+test('Z449 main refuses a delivery into an existing draft without submitting or replacing it', async () => {
   const draft = frame('owner unfinished draft');
-  const h = harness([...Array(7).fill(draft), frame(''), frame(''), frame('', 'agent ready\n[sender] hello accepted')]);
-  h.ports.paste = async text => {
-    assert.ok(h.captures() >= 8, 'Do not paste before the owner releases their draft');
-    assert.equal(h.enters(), 0, 'Do not submit the owner draft');
-    h.pasted.push(text);
-  };
-  assert.deepEqual(await deliverCheckedMessage(h.ports, '[sender] hello'), { accepted: true });
-  assert.deepEqual(h.pasted, ['[sender] hello']);
-  assert.ok(h.time() > settings.timeouts.transitionMs);
+  const h = harness([draft]);
+  assert.equal((await deliverCheckedMessage(h.ports, '[sender] hello')).accepted, false);
+  assert.deepEqual(h.pasted, []);
+  assert.equal(h.enters(), 0);
+  assert.equal(h.time(), 0);
 });
 
 test('Z449 native acceptance retries the complete wrapped pending message, including multiline input', async () => {
@@ -61,11 +57,11 @@ test('Z449 native acceptance retries the complete wrapped pending message, inclu
   }
 });
 
-test('Z449 queued main delivery aborts on identity loss without touching the draft', async () => {
+test('Z449 main delivery aborts on identity loss without touching the draft', async () => {
   const h = harness([frame('owner unfinished draft')]);
-  h.ports.verify = async () => h.captures() < 2;
+  h.ports.verify = async () => false;
   assert.equal((await deliverCheckedMessage(h.ports, 'hello')).accepted, false);
-  assert.ok(h.captures() >= 2, 'Wait while the verified recipient owns its draft');
+  assert.equal(h.captures(), 0);
   assert.deepEqual(h.pasted, []);
   assert.equal(h.enters(), 0);
 });
@@ -86,7 +82,7 @@ test('Z449 receipt does not accept or submit a wrapped foreign draft after inser
 });
 
 test('Z449 existing non-main callers retain refusal before inserting into a draft', async () => {
-  const h = harness([frame('owner draft')], false);
+  const h = harness([frame('owner draft')]);
   assert.equal((await deliverCheckedMessage(h.ports, 'hello')).accepted, false);
   assert.deepEqual(h.pasted, []);
   assert.equal(h.enters(), 0);
@@ -134,7 +130,7 @@ test('Z449 receipt failure and transport exceptions both release the owned deliv
 });
 
 test('timeout warning: non-main delivery queues behind another delivery lease', async () => {
-  const h = harness([frame(''), frame('', 'agent ready\naccepted hello')], false);
+  const h = harness([frame(''), frame('', 'agent ready\naccepted hello')]);
   let attempts = 0, releases = 0;
   h.ports.acquire = async () => ++attempts < 4 ? null : { release: async () => { releases++; } };
   assert.deepEqual(await deliverCheckedMessage(h.ports, 'hello'), { accepted: true });
@@ -143,9 +139,11 @@ test('timeout warning: non-main delivery queues behind another delivery lease', 
   assert.deepEqual(h.pasted, ['hello']);
 });
 
-test('timeout warning: slow native acceptance is observed beyond transitionMs', async () => {
-  const h = harness([frame(''), ...Array(12).fill(frame('hello')), frame('', 'agent ready\naccepted hello')], false);
-  assert.deepEqual(await deliverCheckedMessage(h.ports, 'hello'), { accepted: true });
-  assert.ok(h.time() > settings.timeouts.transitionMs);
+test('slow native acceptance cannot claim a receipt beyond the transition budget', async () => {
+  const h = harness([frame(''), ...Array(12).fill(frame('hello')), frame('', 'agent ready\naccepted hello')]);
+  assert.deepEqual(await deliverCheckedMessage(h.ports, 'hello'), {
+    accepted: false, reason: 'Agent acceptance is unconfirmed after bounded delivery verification',
+  });
+  assert.equal(h.time(), settings.timeouts.transitionMs);
   assert.deepEqual(h.pasted, ['hello']);
 });

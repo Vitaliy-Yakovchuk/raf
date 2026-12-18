@@ -17,7 +17,7 @@ import type { ExecutionResult, Handler } from './cli.ts';
 import type { CompiledCatalog } from './catalog.ts';
 import { runCli } from './bootstrap.ts';
 import { createAppRuntime, runnerLimitsHandler, type AppRuntime } from './app-runtime.ts';
-import { isReadOnlySqliteError, openStateStore } from './state-store.ts';
+import { isReadOnlySqliteError, openStateStore, warnReadOnlySqliteError } from './state-store.ts';
 import { type ModelCatalog } from './model-routing.ts';
 import { commandFailure, failureContext, redactDiagnostic } from './cli-contract.ts';
 import { loadEventCatalog } from './event-catalog.ts';
@@ -197,7 +197,8 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
             hostModulePath: options.serviceHostModulePath ?? fileURLToPath(new URL('./production-service-ports.ts', import.meta.url)),
           }) : undefined;
           const sqliteStartedAt = rafCostBoundary();
-          profileStore = openStateStore(profileContext.statePath, { context: profileContext });
+          const allowReadOnly = name === 'bug show' || name === 'bug list' || name === 'agent ps';
+          profileStore = openStateStore(profileContext.statePath, { context: profileContext, allowReadOnly });
           profile = new RafCostRuntime(profileStore, { scope: 'command', command: name }, orchestratorRoot, 'handler', costStartedAt, sqliteStartedAt);
           profile.install();
           if (name === 'test run') {
@@ -228,7 +229,15 @@ async function runScopedProductionCli(argv: readonly string[], options: Producti
             return result;
           }
           if (serviceHandlers) return await serviceHandlers.handlers[name as keyof typeof serviceHandlers.handlers](params);
-          runtime = openProductionRuntime(options, orchestratorRoot, commandStartedAtMs, async () => undefined, { 'runner limits': runnerLimits(options, orchestratorRoot, commandStartedAtMs) }, 'production', { store: profileStore, context: profileContext, catalog, configuration: loaded });
+          const store = profileStore;
+          const runtimeStore = name === 'agent ps' ? {
+            ...store,
+            initializeRunners(entries: Parameters<StateStore['initializeRunners']>[0]) {
+              try { store.initializeRunners(entries); }
+              catch (error) { warnReadOnlySqliteError(error, 'Agent list runner initialization unavailable'); }
+            },
+          } : store;
+          runtime = openProductionRuntime(options, orchestratorRoot, commandStartedAtMs, async () => undefined, { 'runner limits': runnerLimits(options, orchestratorRoot, commandStartedAtMs) }, 'production', { store: runtimeStore, context: profileContext, catalog, configuration: loaded });
           const result = await runtime.handlers[name](params);
           if (name === 'agent run' && result && typeof result === 'object' && 'runId' in result && typeof result.runId === 'string') {
             launchTimeline = { tmpRoot: profileContext.tmpRoot, runId: result.runId };

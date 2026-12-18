@@ -54,7 +54,7 @@ import { preserveFailedDeliveryEvidence } from './delivery-evidence.ts';
 import { privateDeliveryEvidencePorts } from './delivery-evidence-storage.ts';
 import { buildRunnerInvocation, observeRunnerScreen, nextRunnerAction, readNativeComposer, matchPendingBrief, readNativeSessionId, isNativeWorking, isNativeFinished, nativeDeliveryContext, matchesNativeDeliveryContext, nativeWriteScopeArgs, nativeSandboxArgs, type ProtocolSettings, type NativeDialect } from './runner-protocols.ts';
 import { claudeAddDirectoryConfirmation } from './runner-protocols.ts';
-import { openStateStore, retryStateOperation, type StateStore } from './state-store.ts';
+import { openStateStore, retryStateOperation, warnReadOnlySqliteError, type StateStore } from './state-store.ts';
 import { validateAssignment, composeAssignmentBrief, verifyAssignmentCompletion } from './assignment.ts';
 import { createAssignmentIdentityAdapter } from './assignment-identity.ts';
 import { createWorkspacePorts, executeCommand, observeKnownProcesses, processSnapshotObserver, createResourceSnapshotReader, readMachineBootIdentity } from './os-runtime.ts';
@@ -1690,15 +1690,19 @@ export async function createProductionServices(
     },
     control: {
       ps: () => withProcessObservations(async () => {
-        await reconcileHandoffs();
+        try { await reconcileHandoffs(); }
+        catch (error) { warnReadOnlySqliteError(error, 'Agent list handoff reconciliation unavailable'); }
         const sessions = await tools.control.ps();
         if (sessions.some(session => session.observation?.state === 'unknown')) fail('PROCESS_SCAN_UNKNOWN', 'Process scan returned unknown; reservations retained');
-        await reconcileTaskReservations(await reservationTools(store, context, execute, options.execute));
-        await reconcileFinishedAgentQueues({ store, current: readSession, observe: identity => observeIdentity(identity, execute), cleanReport: cleanQueuedReport });
-        await tools.deliverResults();
-        const handoffs = await settleModelHandoffs(store, context, configuration, options);
-        const started = handoffs.flatMap(result => result.status === 'started' ? [result.session] : []);
-        return resultNoticeViews(store, [...sessions, ...started.filter(row => !sessions.some(session => session.runId === row.runId))]);
+        try {
+          await reconcileTaskReservations(await reservationTools(store, context, execute, options.execute));
+          await reconcileFinishedAgentQueues({ store, current: readSession, observe: identity => observeIdentity(identity, execute), cleanReport: cleanQueuedReport });
+          await tools.deliverResults();
+          const handoffs = await settleModelHandoffs(store, context, configuration, options);
+          const started = handoffs.flatMap(result => result.status === 'started' ? [result.session] : []);
+          sessions.push(...started.filter(row => !sessions.some(session => session.runId === row.runId)));
+        } catch (error) { warnReadOnlySqliteError(error, 'Agent list settlement unavailable'); }
+        return resultNoticeViews(store, sessions);
       }, execute),
       update: async (id, patch, caller) => { await tools.authorize(id, caller); const session = tools.state.listReconciliationCandidates().find(session => session.addressId === id); if (!session?.activity) fail('SESSION_UNAVAILABLE', 'Session activity unavailable'); return tools.control.update(id, { ...session.activity, ...patch }); },
       message: (input, caller) => tools.control.message(input, caller),

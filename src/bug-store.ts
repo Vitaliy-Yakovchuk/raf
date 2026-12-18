@@ -511,7 +511,7 @@ function undeliveredComments(db: DatabaseSync): UndeliveredLocalComment[] {
   });
 }
 
-export function openBugStore(path: string): BugRepository {
+export function openBugStore(path: string, options?: { forRead?: boolean }): BugRepository {
   if (typeof path !== 'string' || !path.trim() || path.includes('\0') || (path !== ':memory:' && !isAbsolute(path))) {
     throw new BugStoreError('unsafe-path', 'An absolute bug database path is required', { path });
   }
@@ -542,7 +542,7 @@ export function openBugStore(path: string): BugRepository {
       const pending = undeliveredComments(db);
       if (pending.length) throw refuseUndelivered(pending);
     }
-    for (;;) {
+    while (!options?.forRead || version() < BUG_STORE_SCHEMA_VERSION) {
       try {
         const journal = db.prepare('PRAGMA journal_mode').get();
         if (journal?.journal_mode !== 'wal') db.exec('PRAGMA journal_mode = WAL');

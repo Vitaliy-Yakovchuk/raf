@@ -61,7 +61,7 @@ export function createProductionBugPorts(options: BugProductionOptions): BugComm
       catch { throw new BugSyncConfigError('raf.json', `Не вдалося прочитати валідний ${configPath}.`); }
       return loadBugSyncConfig(raw && typeof raw === 'object' ? (raw as Record<string, unknown>).bugs : undefined);
     },
-    openRepository: config => openBugStore(resolveBugStorePath(rafHome, config.fileName)),
+    openRepository: (config, forRead) => openBugStore(resolveBugStorePath(rafHome, config.fileName), { forRead }),
     claims: async config => createClaimsIssuer({
       secrets: { select: async names => (await openSecretsStore({ home: options.homeDirectory, configPath })).select(names) },
       config, clock: { now: () => new Date() },

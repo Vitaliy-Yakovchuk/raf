@@ -32,6 +32,7 @@ export interface StateTransferPermit {
 
 export interface StateStoreOpenOptions {
   context?: StateContext;
+  allowReadOnly?: boolean;
   transfer?: StateTransferPermit;
   afterMigrationStep?: (version: number) => void;
 }

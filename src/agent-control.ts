@@ -2,6 +2,7 @@ import { sameProcessOwnership } from './process-identity.ts';
 import type { MessageDeliveryObservation } from './reminder-delivery-diagnostics.ts';
 import { stripVTControlCharacters } from 'node:util';
 import { commandFailure, failureContext } from './cli-contract.ts';
+import { isReadOnlySqliteError, warnReadOnlySqliteError } from './state-store.ts';
 import type { ProcessIdentity, ProcessObservation, SessionActivity, SessionRecord, SessionRepository, WorkResult } from './session-state.ts';
 import type { SessionCloseCheck, SessionEnd } from './reminders.ts';
 
@@ -193,6 +194,19 @@ export class AgentControlService {
           sessions.push({ ...session, ...(reconciliation ? { reconciliation } : {}) });
         }
       } catch (error) {
+        if (isReadOnlySqliteError(error)) {
+          warnReadOnlySqliteError(error, `Agent list reconciliation unavailable for ${candidate.runId}`);
+          const current = this.session(candidate.runId) ?? candidate;
+          if (current.state !== 'running' || !current.process) continue;
+          const batchObservation = observations.get(candidate.runId);
+          const observation = batchObservation && candidate.process && this.sameProcess(current.process, candidate.process)
+            ? this.checkedObservation(current.process, batchObservation)
+            : await this.inspect(current.process);
+          if (observation.state === 'exited') continue;
+          const reconciliation = observation.state === 'alive' ? await this.exitedReportWatcher(current) : undefined;
+          sessions.push({ ...current, observation, ...(reconciliation ? { reconciliation } : {}) });
+          continue;
+        }
         const failure = failureContext(error);
         if (failure?.code !== 'WORKER_RESULT_PENDING') throw error;
         const current = this.session(candidate.runId) ?? candidate;

@@ -137,7 +137,7 @@ export async function retryStateOperation<T>(action: () => T, budget: { transiti
 export function isReadOnlySqliteError(error: unknown): boolean {
   const sqliteError = error as { code?: string; errcode?: number } | null;
   const primaryCode = (sqliteError?.errcode ?? 0) & 255;
-  return sqliteError?.code === 'ERR_SQLITE_ERROR' && primaryCode === 8; // SQLITE_READONLY
+  return sqliteError?.code === 'ERR_SQLITE_ERROR' && primaryCode === 8;
 }
 
 export function warnReadOnlySqliteError(error: unknown, operation: string): void {

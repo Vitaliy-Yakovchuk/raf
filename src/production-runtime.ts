@@ -52,7 +52,7 @@ import { TmuxAgentAdapter, type AdapterCommandExecutor, type AgentRunner, type R
 import { redactDeliveryText, type DeliveryFrame } from './delivery-diagnostic.ts';
 import { preserveFailedDeliveryEvidence } from './delivery-evidence.ts';
 import { privateDeliveryEvidencePorts } from './delivery-evidence-storage.ts';
-import { buildRunnerInvocation, observeRunnerScreen, nextRunnerAction, readNativeComposer, matchPendingBrief, readNativeSessionId, isNativeWorking, isNativeFinished, nativeDeliveryContext, matchesNativeDeliveryContext, nativeWriteScopeArgs, nativeSandboxArgs, type ProtocolSettings, type NativeDialect } from './runner-protocols.ts';
+import { buildRunnerInvocation, observeRunnerScreen, nextRunnerAction, readNativeComposer, matchPendingBrief, readNativeSessionId, isNativeBriefEcho, isNativeWorking, isNativeFinished, nativeDeliveryContext, matchesNativeDeliveryContext, nativeWriteScopeArgs, nativeSandboxArgs, type ProtocolSettings, type NativeDialect } from './runner-protocols.ts';
 import { claudeAddDirectoryConfirmation } from './runner-protocols.ts';
 import { openStateStore, retryStateOperation, warnReadOnlySqliteError, type StateStore } from './state-store.ts';
 import { validateAssignment, composeAssignmentBrief, verifyAssignmentCompletion } from './assignment.ts';
@@ -2256,14 +2256,17 @@ export async function runProductionWorker(
         if (observed.status === 'exited' || observed.status === 'failed' || observed.status === 'limited') fail('RUNNER_DELIVERY_UNAVAILABLE', `Initial brief delivery stopped on ${observed.status}`);
         const lines = screen.split('\n');
         const composer = readNativeComposer(settings, screen);
+        const state = observeRunnerScreen(settings, { text: screen, version: availability.version, requestedCommand: identityCommand }).state;
+        const briefEchoWithoutComposer = !composer && state === 'unknown_screen' && settings.runner === 'codex' && isNativeBriefEcho(brief, screen);
+        if (!briefEchoWithoutComposer && ((state !== 'ready' && state !== 'unknown_screen') || !composer)) {
+          fail('RUNNER_DELIVERY_UNAVAILABLE', `Native initial brief acceptance cannot be verified on ${state}`);
+        }
         const composerIndex = composer?.line ?? -1;
         const input = composer?.input;
         const matched = input === undefined ? 'none' : matchPendingBrief(settings, input, brief);
         const paste = input !== undefined && new RegExp(native.pendingPaste.pattern, 'u').test(input);
         const pending = matched === 'pending';
-        const state = observeRunnerScreen(settings, { text: screen, version: availability.version, requestedCommand: identityCommand }).state;
-        if (state !== 'ready' && state !== 'unknown_screen' || !composer) fail('RUNNER_DELIVERY_UNAVAILABLE', `Native initial brief acceptance cannot be verified on ${state}`);
-        const emptyInput = input === '' || settings.markers.ready?.includes(input ?? '');
+        const emptyInput = input !== undefined && (input === '' || settings.markers.ready?.includes(input));
         const working = isNativeWorking(settings, screen) && !isNativeWorking(settings, before);
         const finished = isNativeFinished(settings, screen) && !isNativeFinished(settings, before);
         if (!paste && emptyInput && (working || finished)) {

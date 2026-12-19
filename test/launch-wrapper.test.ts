@@ -11,6 +11,8 @@ import { runLaunchWrapper } from '../src/launch-wrapper.ts';
 import { TmuxAgentAdapter } from '../src/agent-adapters.ts';
 import { tmuxExitFixture } from './helpers/tmux-exit-fixture.ts';
 import type { LaunchWrapperRequest, LaunchWrapperPorts, LaunchReadiness, LaunchOwnership } from '../src/launch-wrapper.ts';
+import type { AgentReportResult } from '../src/agent-report.ts';
+import type { AssignmentIssue } from '../src/assignment.ts';
 
 const deferred = <T>() => {
   let resolve!: (value: T) => void;
@@ -32,9 +34,9 @@ async function fixture(t: test.TestContext) {
   const identity = { pid: process.pid, startedAt: new Date().toISOString(), runner: 'codex', runnerSessionId: 'native-session-one', tmuxSession: request.tmuxSession, evidence: { runId: request.runId, command: process.execPath } };
   let ready: LaunchReadiness = { state: 'ready', runnerSessionId: identity.runnerSessionId };
   let ownership: LaunchOwnership = { state: 'owned', identity, processKind: 'agent' };
-  let valid = true;
+  const checkboxIssues: AssignmentIssue[] = [];
   let reportPath = '';
-  const results: unknown[] = [];
+  const results: AgentReportResult[] = [];
   const ports: LaunchWrapperPorts = {
     transport: {
       startWithoutInput: async (_request, path) => { events.push('start'); reportPath = path; },
@@ -51,7 +53,13 @@ async function fixture(t: test.TestContext) {
         removeTree: async path => { events.push('cleanup'); await rm(path, { recursive: true, force: true }); },
       },
       watch: () => () => {}, now: () => new Date().toISOString(),
-      verifyAssignmentCompletion: async (snapshot, archives) => { assert.deepEqual(snapshot, request.assignment); assert.deepEqual(archives, {}); events.push('verify'); return { ok: valid, issues: [] }; },
+      verifyAssignmentCompletion: async () => assert.fail('The wrapper must not recheck OpenSpec after checkbox confirmation'),
+      confirmTaskCheckboxes: async (reportRequest, report) => {
+        assert.deepEqual(reportRequest.assignment, request.assignment);
+        assert.equal(report.status, 'succeeded');
+        events.push('confirm-checkboxes');
+        return { ok: checkboxIssues.length === 0, issues: checkboxIssues, commits: [] };
+      },
       diagnostic: async () => { events.push('diagnostic'); },
     },
     lifecycle: {
@@ -65,7 +73,7 @@ async function fixture(t: test.TestContext) {
   return { request, ports, events, exit, identity, results, handshaken,
     setReady: (value: LaunchReadiness) => { ready = value; },
     setOwnership: (value: LaunchOwnership) => { ownership = value; },
-    setValid: (value: boolean) => { valid = value; },
+    checkboxIssues,
     writeReport: (status = 'succeeded') => writeFile(reportPath, JSON.stringify({ status, answer: 'Done', changes: [{ id: 'change-one', items: [{ id: '1.1', status, ...(status === 'failed' ? { reason: 'assigned work failed' } : {}) }] }] })),
   };
 }
@@ -105,8 +113,7 @@ test('known readiness and verified native process precede literal brief, committ
   await running;
   assert.equal(f.results.length, 1);
   assert.equal((f.results[0] as { status: string }).status, 'succeeded');
-  assert.ok(f.events.indexOf('verify') < f.events.indexOf('result:succeeded'));
-  assert.ok(f.events.indexOf('result:succeeded') < f.events.indexOf('finish'));
+  assert.deepEqual(f.events.slice(7), ['confirm-checkboxes', 'result:succeeded', 'cleanup', 'finish']);
 });
 
 for (const state of ['auth_required', 'permission_required', 'unknown_screen', 'timeout', 'exited'] as const) {
@@ -150,17 +157,22 @@ test('native session identity mismatch is refused', async t => {
   assert.ok(!f.events.includes('deliver'));
 });
 
-test('unverified succeeded is never accepted and missing valid result fails before lifecycle finalization', async t => {
+test('a checkbox conflict is reported with the accepted succeeded result before lifecycle finalization', async t => {
   const f = await fixture(t);
-  f.setValid(false);
+  const issue: AssignmentIssue = {
+    change: 'change-one', requestedItems: ['1.1'], reason: 'Checkbox line has uncommitted changes',
+    foundItems: [], archives: [], remedy: 'Resolve the conflicting edit',
+  };
+  f.checkboxIssues.push(issue);
   const running = runLaunchWrapper(f.request, f.ports);
   await Promise.race([f.handshaken.promise, running]);
   await f.writeReport();
   f.exit.resolve({ code: 0, signal: null });
   await running;
   assert.equal(f.results.length, 1);
-  assert.equal((f.results[0] as { status: string }).status, 'failed');
-  assert.ok(f.events.indexOf('result:failed') < f.events.indexOf('finish'));
+  assert.equal(f.results[0].status, 'succeeded');
+  assert.deepEqual(f.results[0].assignmentWarnings, [issue]);
+  assert.deepEqual(f.events.slice(7), ['confirm-checkboxes', 'result:succeeded', 'cleanup', 'finish']);
 });
 
 test('sink failure cannot acknowledge accepted report or finalize the session', async t => {
@@ -225,7 +237,8 @@ server.listen(process.argv[2], () => process.send({ready:true,session:'native-lo
       removeTree: async path => { await rm(path,{recursive:true,force:true}); },
     },
     watch: () => () => {}, now: () => new Date().toISOString(),
-    verifyAssignmentCompletion: async () => {events.push('verified');return {ok:true,issues:[]};},
+    verifyAssignmentCompletion: async () => {throw Error('Unexpected OpenSpec recheck');},
+    confirmTaskCheckboxes: async () => {events.push('confirmed-checkboxes');return {ok:true,issues:[],commits:[]};},
     diagnostic: async () => {},
   },
   lifecycle: {
@@ -281,7 +294,7 @@ process.stdout.write(JSON.stringify(result));
   assert.ok(receipt, 'detached wrapper must process exit after launching CLI exits');
   assert.equal(receipt.result.status, 'succeeded');
   assert.equal(receipt.finalExit.code, 7);
-  assert.deepEqual(receipt.events, ['delivered', 'started', 'verified', 'accepted', 'finished']);
+  assert.deepEqual(receipt.events, ['delivered', 'started', 'confirmed-checkboxes', 'accepted', 'finished']);
 });
 
 test('same address in a later run gets a distinct report path and cannot consume old success', async t => {

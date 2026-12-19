@@ -1,0 +1,27 @@
+{
+  "command": "node /srv/dev/work/orchestrator/raf-main/bin/raf.ts agent message --to main --text 'Доручення fix-raf-agent-worker-readiness-exit-2026-12-19:1.1. Причину wrapper bfc7b2c4 підтверджено: перший кадр Codex після Enter показував лише кінець поданого брифа, а воркер відхилив кадр без поля вводу. Виправлення у raf-develop 98dfb83, RED на базі та локально 8/8 зелені. Блокер обов’язкового GREEN: профіль raf/node вже мав обидва unitFiles, реєстратор додав групу fix-raf-agent-worker-readiness-exit-2026-12-19/worker-readiness з files [test/z432-native-readiness.test.ts, test/launch-wrapper.test.ts], in-place і вже auto-commit main. Другий файл дав дві базові, незалежні від готовності, помилки підтвердження звітів. runId 09d9e0b2-5eb6-41d0-aef4-1b1fd93d6914, повний JSON raf-develop/evidence/fix-raf-agent-worker-readiness-exit-2026-12-19/implement-result.json. Реєстратор лише доповнює списки, а явний відбір підмножини залишить knownRed у групі. Прошу скоригувати лише groups[fix-raf-agent-worker-readiness-exit-2026-12-19/worker-readiness].files на [test/z432-native-readiness.test.ts], залишити profileId node й обидва unitFiles, і повідомити для повтору тієї самої команди з тією самою групою та QA HOME. Якщо є runId або stderr двох інших наведених невдалих запусків, передай їхні точні адреси.'",
+  "exit_code": 1,
+  "receipt": {
+    "code": "MESSAGE_NOT_ACCEPTED",
+    "message": "Message delivery failed: Recipient composer contains unsent text; submit or clear it in the recipient pane, then run agent ps to retry pending delivery",
+    "details": {
+      "command": "agent message",
+      "stage": "message",
+      "source": "agent-control.transport",
+      "sourceCode": "MESSAGE_NOT_ACCEPTED",
+      "reason": "Recipient composer contains unsent text; submit or clear it in the recipient pane, then run agent ps to retry pending delivery",
+      "received": "main",
+      "expected": "confirmed agent acceptance",
+      "found": null,
+      "completed": [],
+      "pending": [
+        "message-acceptance"
+      ],
+      "retrySafe": null
+    },
+    "remediation": [
+      "Перевірте фактичне прийняття повідомлення одержувачем перед повторним викликом.",
+      "raf help agent message"
+    ]
+  }
+}

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { observeRunnerScreen, readNativeComposer, readNativeSessionId, nativeDeliveryContext, isNativeBriefEcho, matchPendingBrief, isNativeWorking, isNativeFinished } from '../src/runner-protocols.ts';
+import { observeRunnerScreen, readNativeComposer, readNativeSessionId, nativeDeliveryContext, matchesNativeDeliveryContext, isNativeBriefEcho, matchPendingBrief, isNativeWorking, isNativeFinished } from '../src/runner-protocols.ts';
 import type { AdapterObservation } from '../src/agent-adapters.ts';
 import type { LaunchReadiness } from '../src/launch-wrapper.ts';
 
@@ -140,7 +140,8 @@ for (const refresh of [false, true]) test(`Z439 Codex ready prompt completes nat
     deliveryPhase: 'before_submission', deliveryRetried: false,
     fail: (_code: string, message: string) => { throw new Error(message); },
     adapterSession: {}, screen: '', screenCapturedAt: undefined, nativeId: null, assignedId: null, actual: undefined, deferred: false,
-    requestedStatus: false, submittedStatus: false, retriedStatus: false, statusDeadline: 0, dismissed: false,
+    screenReadyRecorded: false, nativeIdRecorded: false, recordLaunchStage: () => {},
+    requestedStatus: false, submittedStatus: false, statusSubmissionPending: false, retriedStatus: false, statusDeadline: 0, dismissed: false,
     statusScreen: '', identityCommand: '/status', workspaceTrustDenied: false,
     adapter: { inspect: async () => {
       assert.ok(++inspections <= 12, 'ready prompt must not remain stuck after completed /status refresh');
@@ -172,6 +173,49 @@ for (const refresh of [false, true]) test(`Z439 Codex ready prompt completes nat
   assert.deepEqual(delivered, ['Z439 brief\nsecond line']);
   assert.equal(submissions, refresh ? 2 : 1);
   assert.deepEqual(calls.map(keys => keys.join(' ')), Array.from({ length: submissions }, () => ['-l /status', 'Enter']).flat());
+});
+
+for (const showsOwnBrief of [true, false]) test(`Codex initial brief acceptance with a composerless frame: own brief=${showsOwnBrief}`, async () => {
+  const brief = 'First line of the brief\nSecond line of the brief\nFinal line';
+  const owner = { runnerSessionId: '43900000-0000-4000-8000-000000000001' };
+  const frames = [
+    'OpenAI Codex\n› Ask Codex to do anything',
+    showsOwnBrief ? '  Second line of the brief\n  Final line\n\n' : 'Unexpected dialog',
+    '• Working (0s • esc to interrupt)\n› ',
+  ];
+  const delivered: string[] = [];
+  let inspections = 0;
+  const context = vm.createContext({
+    settings: { ...codex, timeouts: { ...codex.timeouts, pollMs: 1 } },
+    native: codex.native, availability: { version: codex.version }, request: { runId: 'initial-brief-frame' },
+    nativeId: owner.runnerSessionId, deferred: false, identityCommand: '/status', screen: '',
+    observeRunnerScreen, readNativeComposer, nativeDeliveryContext, matchesNativeDeliveryContext,
+    isNativeBriefEcho, matchPendingBrief, isNativeWorking, isNativeFinished,
+    ownership: async () => ({ state: 'owned', identity: owner }),
+    sameIdentity: (left: unknown, right: unknown) => left === right,
+    gate: async () => {}, sessionStartWork: Promise.resolve(), applySessionStarts: async () => {},
+    deliveryPhase: 'before_submission', deliveryRetried: false, setTimeout, Date, process,
+    fail: (_code: string, message: string) => { throw new Error(message); },
+    adapterSession: {},
+    adapter: {
+      inspect: async () => {
+        assert.ok(inspections < frames.length, 'delivery must settle after the working frame');
+        context.screen = frames[inspections++];
+        return inspections === 2 ? { status: 'starting' } : { status: 'ready', cliSessionId: owner.runnerSessionId };
+      },
+      deliver: async (_session: unknown, message: string) => { delivered.push(message); },
+    },
+    sendKeys: async () => assert.fail('Composerless frames must not trigger more input'),
+  });
+  vm.runInContext(nativeProgram, context);
+  if (showsOwnBrief) {
+    await context.deliverInitialBrief(brief);
+    assert.equal(inspections, 3, 'acceptance requires the working frame and its empty composer');
+  } else {
+    await assert.rejects(context.deliverInitialBrief(brief), /Native initial brief acceptance cannot be verified on unknown_screen/);
+    assert.equal(inspections, 2);
+  }
+  assert.deepEqual(delivered, [brief]);
 });
 
 test('runner stderr is retained when the CLI exits before native readiness', async () => {

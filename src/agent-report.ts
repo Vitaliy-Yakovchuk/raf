@@ -1,11 +1,10 @@
 import { loadCompiledCatalog } from './compiled-catalog.ts';
 import type { CompiledCatalog } from './catalog.ts';
-import { confirmReportWithRetry, confirmationTransient, confirmationStateTransient, type ConfirmationBudget, type ConfirmationStepResult } from './report-confirmation-retry.ts';
+import { confirmReportWithRetry, ConfirmationTransientError, confirmationTransient, confirmationStateTransient, type ConfirmationBudget, type ConfirmationStepResult } from './report-confirmation-retry.ts';
 import type { ReportRejectionSnapshot } from './report-rejection.ts';
 import { validStartupContextAssessment, type StartupContextAssessment } from './startup-context.ts';
 import { isAbsolute, join } from 'node:path';
 import type { AssignmentIssue, AssignmentSnapshot, AssignmentVerification } from './assignment.ts';
-import { assignmentCompletionForPhase } from './assignment.ts';
 import type { TaskCheckboxCommit, TaskCheckboxReportPort } from './task-checkbox-report.ts';
 import type { ReportedCommit, ReportedCommitRequestContext, ReportedCommitAcceptancePorts } from './reported-commits-contract.ts';
 import { waitForConfirmationInput, type ConfirmationInputs } from './report-confirmation-inputs.ts';
@@ -201,6 +200,23 @@ function confirmationInputsWithQueue(root: string, inputs: ConfirmationInputs | 
     },
   };
 }
+async function confirmReportCheckboxes(request: AgentReportRequest, report: AgentReport, ports: PendingAgentReportPorts, budget?: ConfirmationBudget, beforeWrite?: () => Promise<void>) {
+  if (!ports.confirmTaskCheckboxes) return { commits: undefined, warnings: [] };
+  try {
+    const confirmation = await ports.confirmTaskCheckboxes(request, report, budget, beforeWrite);
+    if (confirmation.transient) throw new ConfirmationTransientError(confirmation.transient, confirmation.issues.map(issue => issue.reason).join('\n'));
+    return { commits: confirmation.commits, warnings: [...confirmation.warnings ?? [], ...confirmation.issues] };
+  } catch (caught) {
+    const error = confirmationStateTransient(caught) ?? caught;
+    if (confirmationTransient(error)) throw error;
+    const reason = error instanceof Error ? error.message : String(error);
+    const warnings: AssignmentIssue[] = request.assignment.changes.map(change => ({
+      change: change.id, requestedItems: change.items.map(item => item.id), reason,
+      foundItems: [], archives: [], remedy: 'Звіт прийнято; узгодьте галочки доручених пунктів окремо.',
+    }));
+    return { commits: undefined, warnings };
+  }
+}
 async function readRetryReport(request: AgentReportRequest, ports: PendingAgentReportPorts): Promise<AgentReportResult | null> {
   const path = join(request.tmpRoot, request.runId, `${request.address}.json`);
   if (!isAbsolute(request.tmpRoot) || ![request.runId, request.address].every(value => /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(value))) throw new Error('Invalid report directory, run ID or address');
@@ -216,8 +232,6 @@ async function readRetryReport(request: AgentReportRequest, ports: PendingAgentR
   let checkboxCommits: readonly TaskCheckboxCommit[] | undefined;
   let assignmentWarnings: readonly AssignmentIssue[] = [];
   let budget: ConfirmationBudget;
-  const archives = () => Object.fromEntries(report.changes.filter(change => change.archive !== undefined).map(change => [change.id, change.archive!]));
-  const details = (verification: AssignmentVerification) => verification.issues.map(issue => `${issue.change}:${issue.requestedItems.join(',')}: ${issue.reason}; Remedy: ${issue.remedy}`).join('\n');
   const rejectStep = (reason: string): ConfirmationStepResult => ({ kind: 'rejected', failure: { code: 'REPORT_UNVERIFIED', reason } });
   const runStep = async (operation: () => Promise<ConfirmationStepResult>): Promise<ConfirmationStepResult> => {
     try { return await operation(); }
@@ -264,22 +278,12 @@ async function readRetryReport(request: AgentReportRequest, ports: PendingAgentR
       }
     },
     confirmCheckboxes: async () => runStep(async () => {
-      if (!ports.confirmTaskCheckboxes) return { kind: 'ok' };
-      const confirmation = await ports.confirmTaskCheckboxes(request, report, budget, beforeWrite);
+      const confirmation = await confirmReportCheckboxes(request, report, ports, budget, beforeWrite);
       checkboxCommits = confirmation.commits;
-      assignmentWarnings = confirmation.warnings ?? [];
-      if (confirmation.transient) return { kind: 'transient', cause: confirmation.transient, reason: details(confirmation) };
-      if (!confirmation.ok) return rejectStep(`Task checkbox confirmation failed: ${details(confirmation)}`);
+      assignmentWarnings = confirmation.warnings;
       return { kind: 'ok' };
     }),
-    finalCheck: async () => runStep(async () => {
-      if (report.status === 'succeeded') {
-        const verification = await ports.verifyAssignmentCompletion(assignmentCompletionForPhase(request.assignment, request.phase), archives());
-        assignmentWarnings = [...assignmentWarnings, ...verification.warnings ?? []];
-        if (!verification.ok) return rejectStep(`Assignment completion is not confirmed: ${details(verification)}`);
-      }
-      return { kind: 'ok' };
-    }),
+    finalCheck: async () => ({ kind: 'ok' }),
     accept: async () => runStep(async () => {
       await beforeWrite();
       result = { runId: request.runId, id: request.address, event: reportEvent(validationContext, report.status), status: report.status, at: ports.now(), report, ...(checkboxCommits ? { checkboxCommits } : {}), ...(assignmentWarnings.length ? { assignmentWarnings } : {}) };
@@ -306,7 +310,6 @@ async function readReportSnapshot(request: AgentReportRequest, ports: PendingAge
     const message = reportDiagnosticText(request, reason);
     return ports.diagnostic(message, { reportPath: path, bytes, reason: message });
   };
-  const issueText = (issues: AssignmentVerification['issues']) => issues.map(issue => `${issue.requestedItems.map(id => `${issue.change}:${id}`).join(', ')}: ${issue.reason}\nActual items: ${JSON.stringify(issue.foundItems.filter(item => issue.requestedItems.includes(item.id)))}\nArchives: ${JSON.stringify(issue.archives)}\nRemedy: ${issue.remedy}`).join('\n');
   let content: string | null;
   try {
     if (ports.fs.readBytes) {
@@ -324,26 +327,12 @@ async function readReportSnapshot(request: AgentReportRequest, ports: PendingAge
   try { report = JSON.parse(content); }
   catch { await diagnostic('Incomplete or invalid report JSON'); return null; }
   if (!validAgentReport(report, request.assignment, request)) { await diagnostic(agentReportIssues(report, request.assignment, request).join('\n')); return null; }
-  const archives = Object.fromEntries(report.changes.filter(change => change.archive !== undefined).map(change => [change.id, change.archive!]));
   let checkboxCommits: readonly TaskCheckboxCommit[] | undefined;
   let assignmentWarnings: readonly AssignmentIssue[] = [];
   if (report.status === 'succeeded') {
-    let verification: AssignmentVerification;
-    try {
-      if (ports.confirmTaskCheckboxes) {
-        const confirmation = await ports.confirmTaskCheckboxes(request, report);
-        checkboxCommits = confirmation.commits;
-        assignmentWarnings = confirmation.warnings ?? [];
-        if (!confirmation.ok) {
-          await diagnostic(`Task checkbox confirmation failed: ${issueText(confirmation.issues)}`);
-          return null;
-        }
-      }
-      verification = await ports.verifyAssignmentCompletion(assignmentCompletionForPhase(request.assignment, request.phase), archives);
-    }
-    catch (error) { if (confirmationTransient(error)) throw error; await diagnostic(`Assignment verification failed: ${String(error)}`); return null; }
-    assignmentWarnings = [...assignmentWarnings, ...verification.warnings ?? []];
-    if (!verification.ok) { await diagnostic(`Assignment completion is not confirmed: ${issueText(verification.issues)}`); return null; }
+    const confirmation = await confirmReportCheckboxes(request, report, ports);
+    checkboxCommits = confirmation.commits;
+    assignmentWarnings = confirmation.warnings;
   }
   const result: AgentReportResult = { runId: request.runId, id: request.address, event: reportEvent(request, report.status), status: report.status, at: ports.now(), report, ...(checkboxCommits ? { checkboxCommits } : {}), ...(assignmentWarnings.length ? { assignmentWarnings } : {}) };
   verifiedSnapshots.set(result, { request, content, bytes: bytes!, result: JSON.stringify(result) });

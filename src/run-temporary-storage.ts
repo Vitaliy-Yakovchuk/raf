@@ -58,6 +58,8 @@ export async function prepareAgentTemporaryDirectory(orchestratorRoot: string, r
     await mkdir(directory, { mode: 0o700 });
     created = true;
     await writeFile(join(directory, '.raf-agent-run'), runDirectory, { flag: 'wx', mode: 0o600 });
+    // macOS Spotlight indexes agent build output and competes with measured runs.
+    if (process.platform === 'darwin') await writeFile(join(directory, '.metadata_never_index'), '', { mode: 0o600 });
   } catch (error) {
     if (created) await rm(directory, { recursive: true, force: true });
     if (created || (error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;

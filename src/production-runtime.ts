@@ -683,7 +683,7 @@ function reportIdentityPorts(store: StateStore, session: SessionRecord) {
     }, 'read'),
   };
 }
-function sessionTools(store: StateStore, execute: AdapterCommandExecutor, configuration: Pick<RuntimeConfiguration, 'catalog'>, context: RuntimeContext, settingsFor: (runner: string) => Promise<ProtocolSettings>, identityExecute?: AdapterCommandExecutor, protocolsFor?: () => Promise<readonly ProtocolSettings[]>) {
+function sessionTools(store: StateStore, execute: AdapterCommandExecutor, configuration: Pick<RuntimeConfiguration, 'catalog'>, context: RuntimeContext, settingsFor: (runner: string) => Promise<ProtocolSettings>, identityExecute?: AdapterCommandExecutor, protocolsFor?: () => Promise<readonly ProtocolSettings[]>, canDeliverResults = () => true) {
   const budgetFor = async (runner: string) => (await settingsFor(runner)).timeouts;
   const direct = identityExecute ?? executeCommand;
   const dismissCodexLimitModal = async (identity: ProcessIdentity) => {
@@ -1065,6 +1065,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
     return pass.readiness.get(key)!;
   };
   const deliverResults = async () => {
+    if (!canDeliverResults()) return;
     await deliverStartupContextEvents(store, now, async intent => {
       const payload = intent.payload as { to: string; id: string; runIds: string[] };
       const receipt = await control.message({ to: payload.to, text: JSON.stringify({ event: intent.event, contextReviewId: intent.id, runIds: payload.runIds }) }, rafSystemCaller);
@@ -1742,7 +1743,8 @@ export async function runProductionWorker(
   if (manifest.version !== 1 || manifest.context?.statePath !== request.statePath || manifest.context?.tmpRoot !== request.tmpRoot || manifest.context?.orchestratorRoot !== request.assignment.root || !isAbsolute(manifest.context?.confRoot ?? '')) fail('INVALID_CONTEXT', 'Worker runtime envelope mismatch');
   const context: RuntimeContext = { ...manifest.context, stateContext, resolveCaller: async () => undefined };
   const execute = runtimeExecution(context, options.execute, true);
-  const configured = protocolFor(options.protocolSettings ?? manifest.protocolSettings ?? await protocols(context.confRoot), request.selection.runner);
+  const runnerProtocols = options.protocolSettings ?? manifest.protocolSettings ?? await protocols(context.confRoot);
+  const configured = protocolFor(runnerProtocols, request.selection.runner);
   recordLaunchStage(request, 'worker-runner-probe-start');
   const resolution = await resolveRunnerExecutable(configured.runner, configured.executable, process.env);
   if (resolution.status !== 'resolved' || !text(manifest.runnerPath) || resolution.path !== manifest.runnerPath) fail('RUNNER_PROTOCOL_UNAVAILABLE', resolution.status === 'resolved' ? `Worker runner path ${resolution.path} differs from launch runner path ${manifest.runnerPath ?? 'missing'}` : resolution.reason);
@@ -1766,7 +1768,9 @@ export async function runProductionWorker(
     costProfile = new RafCostRuntime(store, { scope: 'worker', command: null }, context.orchestratorRoot, 'preparation', costStartedAt, sqliteStartedAt);
     costProfile.install();
     recordLaunchStage(request, 'worker-store-ready');
-    const tools = sessionTools(store, execute, manifest.configuration, context, async () => settings, options.execute);
+    let handedOff = false;
+    const settingsFor = async (runner: string) => runner === settings.runner ? settings : protocolFor(runnerProtocols, runner);
+    const tools = sessionTools(store, execute, manifest.configuration, context, settingsFor, options.execute, async () => runnerProtocols, () => handedOff);
     const session = tools.current(request.runId);
     if (session?.state !== 'reserved' || session.addressId !== request.address || session.activity?.cwd !== request.cwd || !session.launchContext || !isDeepStrictEqual(session.launchContext.assignment, request.assignment) || session.launchContext.reportPath !== join(request.tmpRoot, request.runId, `${request.address}.json`) || !isDeepStrictEqual({ runner: session.launchContext.selection.runner, model: session.launchContext.selection.model, effort: session.launchContext.selection.effort }, request.selection) || await fs.readFile(session.launchContext.briefPath, 'utf8') !== request.brief) fail('INVALID_CONTEXT', 'Worker launch does not match durable reserved context');
     const settleWorkerHealth = () => withProcessObservations(() => settleCommandState({ store, orchestratorRoot: context.orchestratorRoot, homeDirectory: stateContext.homeDirectory, now: Date.now, nextReminderId: randomUUID,
@@ -2303,7 +2307,6 @@ export async function runProductionWorker(
       }
     };
     const assignments = assignmentPorts(execute);
-    let handedOff = false;
     const discardFailedLaunch = async () => {
       if (!await discardOwnedTmuxSession(execute, request.tmuxSession, settings.timeouts)) { process.stderr.write(`${request.runId}: own tmux session termination is not confirmed\n`); return; }
       const current = tools.current(request.runId);
@@ -2340,10 +2343,6 @@ export async function runProductionWorker(
           recordLaunchStage(request, 'lifecycle-publish-start');
           await withProcessObservations(() => tools.control.started(request.runId), execute);
           recordLaunchStage(request, 'lifecycle-publish-end');
-          if (queued?.eventHandle) await settleCommandState({ store, now: Date.now, nextReminderId: randomUUID,
-            catalog: loadEventCatalog(context.orchestratorRoot, manifest.configuration.catalog),
-            deliver: message => tools.control.message(message, rafSystemCaller),
-          });
         },
         acceptReport: async result => {
           const response = await runnerResultAnswer(result, async () => {
@@ -2396,10 +2395,6 @@ export async function runProductionWorker(
           if (queued && tools.current(request.runId)?.state === 'finished') {
             const queueState = createAgentQueueState(store);
             await retryStateOperation(() => queueState.transaction(() => queueState.remove(queued, 'launch-failed')), settings.timeouts);
-            await settleCommandState({ store, now: Date.now, nextReminderId: randomUUID,
-              catalog: loadEventCatalog(context.orchestratorRoot, manifest.configuration.catalog),
-              deliver: message => tools.control.message(message, rafSystemCaller),
-            });
           }
         },
       },

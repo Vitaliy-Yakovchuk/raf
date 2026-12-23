@@ -266,7 +266,7 @@ export async function settleCommandState(ports: CommandStatePorts): Promise<Comm
     if (!readiness.has(key)) readiness.set(key, ports.deliveryReady?.(request) ?? Promise.resolve(true));
     return readiness.get(key)!;
   };
-  await settleResultNotices({ ...ports, deliveryReady: ready });
+  await settleResultNotices({ ...ports, deliveryReady: ready }, 'sweep');
   const reminders = reminderService(ports);
   report.activated.push(...reminders.activateDue().map(reminder => reminder.id));
   applyPendingFacts(ports, clock());
@@ -336,18 +336,11 @@ function finishedNotice(store: StateStore, notice: ResultNotice): boolean {
   return (session?.state ?? notice.source.state) === 'finished';
 }
 
-export async function settleResultNotices(ports: Pick<CommandStatePorts, 'store' | 'now' | 'deliver' | 'deliveryReady'>): Promise<void> {
+export async function settleResultNotices(ports: Pick<CommandStatePorts, 'store' | 'now' | 'deliver' | 'deliveryReady'>, mode: 'notify' | 'sweep' = 'notify'): Promise<void> {
   let owner: DeliveryClaimOwner | undefined;
   const readiness = new Map<string, Promise<boolean>>();
   const claimOwner = () => owner ??= { token: randomUUID(), pid: process.pid, processStart: processStart(process.pid) };
   for (const notice of ports.store.resultNotices.list().filter(row => row.state === 'pending')) {
-    const composerBlocked = notice.lastError?.endsWith('Recipient has no recognized empty agent composer')
-      || notice.lastError?.endsWith(unsentComposerReason);
-    if (ports.deliveryReady && composerBlocked) {
-      const key = JSON.stringify([notice.recipient, notice.recipientRunId]);
-      if (!readiness.has(key)) readiness.set(key, ports.deliveryReady({ to: notice.recipient, ...(notice.recipientRunId ? { runId: notice.recipientRunId } : {}), text: notice.text }));
-      if (!await readiness.get(key)) continue;
-    }
     const inactive = `Recipient session is not active: ${notice.recipient} (${notice.recipientRunId ?? 'unresolved run'})`;
     if (notice.lastError === inactive) {
       const eligible = ports.store.sessionRepository.transaction(tx => {
@@ -364,6 +357,15 @@ export async function settleResultNotices(ports: Pick<CommandStatePorts, 'store'
     if (resultNoticeAlreadyPasted(notice) && finishedNotice(ports.store, notice)) {
       const recipient = ports.store.sessionRepository.transaction(tx => tx.getSession(notice.recipientRunId ?? ''), 'read');
       if (notice.recipientRunId === null || recipient?.addressId === notice.recipient && (recipient.state === 'running' || recipient.state === 'reserved')) continue;
+    }
+    // A background sweep must not wait for a busy composer. Direct notification
+    // still records the first actionable refusal for agent ps.
+    const composerBlocked = notice.lastError?.endsWith('Recipient has no recognized empty agent composer')
+      || notice.lastError?.endsWith(unsentComposerReason);
+    if (ports.deliveryReady && (mode === 'sweep' || composerBlocked)) {
+      const key = JSON.stringify([notice.recipient, notice.recipientRunId]);
+      if (!readiness.has(key)) readiness.set(key, ports.deliveryReady({ to: notice.recipient, ...(notice.recipientRunId ? { runId: notice.recipientRunId } : {}), text: notice.text }));
+      if (!await readiness.get(key)) continue;
     }
     const pending = ports.store.sessionRepository.transaction(() => {
       const claimed = ports.store.resultNotices.claim(notice.id, claimOwner(), new Date(ports.now()).toISOString(), ownerAlive);

@@ -62,8 +62,6 @@ async function busyMain(f: ProductionFixture) {
   } };
 }
 
-// Reproduce a resource wait before the fake runners are ready, without changing
-// the host's available resources or starting a resource service.
 function markQueuedLaunches(f: ProductionFixture) {
   const queue = createAgentQueueState(f.store);
   const queued = new Set<string>();
@@ -123,7 +121,6 @@ test('two workers reach readiness while main holds a draft and queued reports dr
   };
   await Promise.all([settle(), settle()]);
   await settle();
-  // agent ps may have pruned a finished session and its delivered notice.
   for (const row of notices()) {
     assert.equal(row.state, 'delivered', row.lastError ?? row.id);
     assert.equal(row.attempts, 1);

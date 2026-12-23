@@ -358,8 +358,6 @@ export async function settleResultNotices(ports: Pick<CommandStatePorts, 'store'
       const recipient = ports.store.sessionRepository.transaction(tx => tx.getSession(notice.recipientRunId ?? ''), 'read');
       if (notice.recipientRunId === null || recipient?.addressId === notice.recipient && (recipient.state === 'running' || recipient.state === 'reserved')) continue;
     }
-    // A background sweep must not wait for a busy composer. Direct notification
-    // still records the first actionable refusal for agent ps.
     const composerBlocked = notice.lastError?.endsWith('Recipient has no recognized empty agent composer')
       || notice.lastError?.endsWith(unsentComposerReason);
     if (ports.deliveryReady && (mode === 'sweep' || composerBlocked)) {

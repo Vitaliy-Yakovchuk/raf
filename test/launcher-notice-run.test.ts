@@ -94,7 +94,6 @@ test('[Z.354] worker watcher and later CLI commands deliver one short refusal on
   await fs.writeFile(tasksPath, (await fs.readFile(tasksPath, 'utf8')).replace('- [ ] 1.3 ', '- [x] 1.3 '));
   const head = await f.git('rev-parse', 'HEAD');
   const conflictingTasks = await fs.readFile(tasksPath, 'utf8');
-  // A foreign checkbox only causes a warning. A schema error must reject the report.
   const report = { status: 'succeeded', answer: 'Done', changes: [{ id: change, items: [{ id: '1.3', status: 'invalid' }] }] };
   const staging = join(dirname(reportPath), '.diagnostic.tmp');
   await fs.writeFile(staging, JSON.stringify(report));

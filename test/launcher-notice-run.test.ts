@@ -94,13 +94,15 @@ test('[Z.354] worker watcher and later CLI commands deliver one short refusal on
   await fs.writeFile(tasksPath, (await fs.readFile(tasksPath, 'utf8')).replace('- [ ] 1.3 ', '- [x] 1.3 '));
   const head = await f.git('rev-parse', 'HEAD');
   const conflictingTasks = await fs.readFile(tasksPath, 'utf8');
-  const report = { status: 'succeeded', answer: 'Done', changes: [{ id: change, items: [{ id: '1.3', status: 'succeeded' }] }] };
+  // A foreign checkbox only causes a warning. A schema error must reject the report.
+  const report = { status: 'succeeded', answer: 'Done', changes: [{ id: change, items: [{ id: '1.3', status: 'invalid' }] }] };
   const staging = join(dirname(reportPath), '.diagnostic.tmp');
   await fs.writeFile(staging, JSON.stringify(report));
   await fs.rename(staging, reportPath);
   const received = await until(() => f.input(observerPid), text => text.includes(reportPath), 'watcher delivered the refusal without polling');
   for (const part of [`${change}:1.3`, '1.3', reportPath]) assert.ok(received.includes(part), `diagnostic contains ${part}`);
-  assert.match(received, /checkbox|marker|conflict|uncommitted|галоч|маркер|конфлікт|незакоміч/i, 'the notice explains the checkbox conflict');
+  assert.match(received, /agent\.report-rejected/);
+  assert.match(received, /items\[0\]\.status/, 'the notice identifies the invalid item status');
   assert.doesNotMatch(received, /foundItems|raf event: agent\.succeeded/);
   assert.equal(live(f, 'worker').result, undefined);
   await fs.writeFile(staging, JSON.stringify(report));

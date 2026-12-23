@@ -74,13 +74,10 @@ const statusDelayMs = 2816;
   return codexHome;
 }
 
-export async function verifyLiveStateBudget(t: TestContext, prepare: ((fixture: ProductionFixture) => Promise<unknown>) | undefined = undefined, activeAgents = 5): Promise<void> {
-  const f = await fixture(t, { productionQa: true, tasks: activeAgents + 1 });
-  const planningVolume = await prepare?.(f);
+export async function prepareWorkerLaunches(f: ProductionFixture) {
   const projects = JSON.parse(await readFile(join(f.confRoot, 'projects.json'), 'utf8'));
   await writeFile(join(f.confRoot, 'briefs/tasks/hotfix.md'), 'FIXTURE_HOTFIX_STAGE');
   const codexHome = await configureRunners(f);
-  seedHistory(f);
   const main = join(f.root, projects.projects.raf.branchPaths.main);
   for (const path of ['src', 'bin', 'scripts', 'dist', 'package.json']) await cp(join(f.cwd, path), join(main, path), { recursive: true });
   const environment = { HOME: f.home, RAF_QA_HOME: f.home, RAF_ORCHESTRATOR_ROOT: f.root, CODEX_HOME: codexHome,
@@ -97,6 +94,14 @@ export async function verifyLiveStateBudget(t: TestContext, prepare: ((fixture: 
     f.trackProcess(response.process.pid);
     return { result, response, timeline };
   };
+  return { main, environment, launch };
+}
+
+export async function verifyLiveStateBudget(t: TestContext, prepare: ((fixture: ProductionFixture) => Promise<unknown>) | undefined = undefined, activeAgents = 5): Promise<void> {
+  const f = await fixture(t, { productionQa: true, tasks: activeAgents + 1 });
+  const planningVolume = await prepare?.(f);
+  seedHistory(f);
+  const { main, environment, launch } = await prepareWorkerLaunches(f);
   const active = [];
   for (let i = 0; i < activeAgents; i++) active.push(await launch('occupancy-' + i, '2.' + (i + 2)));
   assert.equal(f.store.sessionRepository.transaction(tx => tx.listActiveSessions!(), 'read').length, activeAgents);

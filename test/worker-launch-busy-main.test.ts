@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { createAgentQueueState } from '../src/agent-queue-state.ts';
 import { executeCommand } from '../src/os-runtime.ts';
-import { tryWaitLease } from '../src/resource-wait-identity.ts';
+import { observeWaitIdentity, tryWaitLease } from '../src/resource-wait-identity.ts';
 import { prepareWorkerLaunches } from './launch-live-state-fixture.ts';
 import { eventually, fixture, type ProductionFixture } from './production-fixture.ts';
 
@@ -105,6 +105,11 @@ test('two workers reach readiness while main holds a draft and queued reports dr
     await recipient.lease.release();
   }
   const workers = await launches;
+  const service = JSON.parse(await readFile(join(f.home, '.raf', 'service.json'), 'utf8'));
+  assert.equal((await observeWaitIdentity(service.identity)).state, 'alive', 'workers started the fixture service');
+  t.after(async () => {
+    assert.equal((await observeWaitIdentity(service.identity)).state, 'dead', 'fixture service exited');
+  });
   for (const worker of workers) assert.ok(worker.timeline.some(row => row.stage === 'handshake-received'));
   if (claimed) {
     const worker = workers.find(w => w.timeline.some(row => row.stage === 'worker-start' && row.pid === claimed.pid));

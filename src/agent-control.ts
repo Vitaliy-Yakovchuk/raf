@@ -19,7 +19,7 @@ export interface AgentControlCoordinator {
   prepareClose(session: SessionRecord, options: { force?: boolean; reason?: string }): Promise<SessionRecord>;
   observe(session: SessionRecord, observation: ProcessObservation): Promise<SessionRecord>;
   updateActivity(session: SessionRecord, update: ActivityUpdate, events: readonly ActivityEvent[]): Promise<SessionRecord>;
-  finalize(session: SessionRecord, events: readonly ActivityEvent[]): Promise<SessionRecord>;
+  finalize(session: SessionRecord, events: readonly ActivityEvent[], closedBy?: string): Promise<SessionRecord>;
   publish(events: readonly ActivityEvent[]): Promise<void>;
   acceptPendingReport(session: SessionRecord): Promise<SessionRecord>;
 }
@@ -32,7 +32,7 @@ export interface AgentControlDependencies {
   };
   authority: { resolve(caller: unknown): Promise<VerifiedSender> };
   transport: {
-    deliver(target: ProcessIdentity, text: string, observeDelivery?: (value: MessageDeliveryObservation) => void, senderActive?: () => Promise<boolean>): Promise<DeliveryReceipt>;
+    deliver(target: ProcessIdentity, text: string, observeDelivery?: (value: MessageDeliveryObservation) => void, senderActive?: () => Promise<boolean>, skipBusyComposer?: boolean): Promise<DeliveryReceipt>;
     close(target: ProcessIdentity): Promise<void>;
     closeWorker?(session: SessionRecord): Promise<void>;
     interrupt(target: ProcessIdentity): Promise<void>;
@@ -43,10 +43,10 @@ export interface AgentControlDependencies {
   agentPhases?: readonly string[];
   resultNotices?: {
     retainedFinishedSession(id: string): SessionRecord | undefined;
-    dismissInactive(runId: string): void;
+    dismissInactive(runId: string, closedBy?: string): void;
   };
 }
-export type MessageRequest = { to: string; text: string; runId?: string; observeDelivery?: (value: MessageDeliveryObservation) => void };
+export type MessageRequest = { to: string; text: string; runId?: string; skipBusyComposer?: boolean; observeDelivery?: (value: MessageDeliveryObservation) => void };
 export type MainAttachment = {
   id: 'main';
   runId: string;
@@ -135,7 +135,7 @@ export class AgentControlService {
     return { code: 'REPORT_WATCHER_EXITED', reason: `Runner is alive, but report watcher ${worker.pid} has exited for run ${session.runId}; no report has been accepted` };
   }
 
-  private async reconcile(session: SessionRecord, observed?: ProcessObservation): Promise<SessionRecord> {
+  private async reconcile(session: SessionRecord, observed?: ProcessObservation, closedBy?: string): Promise<SessionRecord> {
     const process = session.process;
     if (!session.result && session.launchContext?.reportPath && (session.state === 'running' || session.state === 'exited')) {
       session = await this.dependencies.coordinator.acceptPendingReport(session);
@@ -153,7 +153,7 @@ export class AgentControlService {
       session = await this.dependencies.coordinator.observe(session, observation);
     }
     if (session.state === 'exited') {
-      session = await this.dependencies.coordinator.finalize(session, this.events(session, 'ended'));
+      session = await this.dependencies.coordinator.finalize(session, this.events(session, 'ended'), closedBy);
     }
     return session;
   }
@@ -236,7 +236,7 @@ export class AgentControlService {
     const text = stripVTControlCharacters(input.text).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '');
     if (!text.trim()) throw new Error('Message text is required');
     await this.confirmMessageRecipient(target);
-    const receipt = await this.dependencies.transport.deliver(target.process!, `[${address}] ${text}`, input.observeDelivery, senderActive);
+    const receipt = await this.dependencies.transport.deliver(target.process!, `[${address}] ${text}`, input.observeDelivery, senderActive, input.skipBusyComposer);
     if (!receipt.accepted) throw commandFailure({
       code: 'MESSAGE_NOT_ACCEPTED', message: `Message delivery failed: ${receipt.reason}`,
       stage: 'message', source: 'agent-control.transport', sourceCode: 'MESSAGE_NOT_ACCEPTED', reason: receipt.reason,
@@ -306,22 +306,22 @@ export class AgentControlService {
     throw new Error(`Unknown or ambiguous session: ${id}`);
   }
 
-  async close(id: string, options: CloseOptions = {}): Promise<CloseResult> {
+  async close(id: string, options: CloseOptions = {}, closedBy?: string): Promise<CloseResult> {
     options = { ...(options.force === true ? { force: true } : {}), ...(typeof options.reason === 'string' && options.reason.trim() ? { reason: options.reason.trim() } : {}) };
     const session = this.sessionForClose(id);
     const pending = this.closing.get(session.runId);
     if (pending) return pending;
-    const closing = this.closeSelected(session, options);
+    const closing = this.closeSelected(session, options, closedBy);
     this.closing.set(session.runId, closing);
     try { return await closing; }
     finally { if (this.closing.get(session.runId) === closing) this.closing.delete(session.runId); }
   }
 
-  private async closeSelected(session: SessionRecord, options: CloseOptions): Promise<CloseResult> {
+  private async closeSelected(session: SessionRecord, options: CloseOptions, closedBy?: string): Promise<CloseResult> {
     const id = session.addressId;
     const finishedResult = async (finished: SessionRecord): Promise<CloseResult> => {
       if (this.session(finished.runId)) await this.dependencies.transport.closeWorker?.(finished);
-      this.dependencies.resultNotices?.dismissInactive(finished.runId);
+      this.dependencies.resultNotices?.dismissInactive(finished.runId, closedBy);
       return { closed: true, unfinished: [], ...(finished.result ? { result: finished.result.status, ...(finished.result.forcedClose ? { forcedClose: finished.result.forcedClose } : {}) } : {}) };
     };
     if (session.state === 'finished') return finishedResult(session);
@@ -335,7 +335,7 @@ export class AgentControlService {
       if (options.force && session.process) session = await this.dependencies.coordinator.prepareClose(session, options);
       await this.dependencies.transport.closeWorker?.(session);
       session = this.session(session.runId) ?? session;
-      const final = await this.reconcile(session, observation);
+      const final = await this.reconcile(session, observation, closedBy);
       return { closed: final.state === 'finished', unfinished: [], ...(final.result ? { result: final.result.status, ...(final.result.forcedClose ? { forcedClose: final.result.forcedClose } : {}) } : {}) };
     };
     if (session.state === 'exited') {

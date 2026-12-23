@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { RecurringReminderRecords } from './recurring-reminder-service.ts';
 import { processStart, ownerAlive, send } from './reminder-delivery.ts';
 import { runtimeHealthSummary } from './health-summary-runtime.ts';
-import { unsentComposerReason } from './message-delivery.ts';
+import { busyComposerReason, unrecognizedComposerReason, unsentComposerReason } from './message-delivery.ts';
 import { settleArchiveEvents } from './archive-events-runtime.ts';
 import { gitAllowed } from './git.ts';
 import { pruneArchivedTestGroups } from './prune-archived-test-groups.ts';
@@ -336,11 +336,17 @@ function finishedNotice(store: StateStore, notice: ResultNotice): boolean {
   return (session?.state ?? notice.source.state) === 'finished';
 }
 
+function composerBlocked(error: string | null): boolean {
+  return !!error && (error.endsWith(unrecognizedComposerReason) || error.endsWith(unsentComposerReason));
+}
+
 export async function settleResultNotices(ports: Pick<CommandStatePorts, 'store' | 'now' | 'deliver' | 'deliveryReady'>, mode: 'notify' | 'sweep' = 'notify'): Promise<void> {
   let owner: DeliveryClaimOwner | undefined;
   const readiness = new Map<string, Promise<boolean>>();
+  const blockedRecipients = new Set<string>();
   const claimOwner = () => owner ??= { token: randomUUID(), pid: process.pid, processStart: processStart(process.pid) };
   for (const notice of ports.store.resultNotices.list().filter(row => row.state === 'pending')) {
+    if (blockedRecipients.has(notice.recipient)) continue;
     const inactive = `Recipient session is not active: ${notice.recipient} (${notice.recipientRunId ?? 'unresolved run'})`;
     if (notice.lastError === inactive) {
       const eligible = ports.store.sessionRepository.transaction(tx => {
@@ -358,9 +364,7 @@ export async function settleResultNotices(ports: Pick<CommandStatePorts, 'store'
       const recipient = ports.store.sessionRepository.transaction(tx => tx.getSession(notice.recipientRunId ?? ''), 'read');
       if (notice.recipientRunId === null || recipient?.addressId === notice.recipient && (recipient.state === 'running' || recipient.state === 'reserved')) continue;
     }
-    const composerBlocked = notice.lastError?.endsWith('Recipient has no recognized empty agent composer')
-      || notice.lastError?.endsWith(unsentComposerReason);
-    if (ports.deliveryReady && (mode === 'sweep' || composerBlocked)) {
+    if (ports.deliveryReady && (mode === 'sweep' || composerBlocked(notice.lastError))) {
       const key = JSON.stringify([notice.recipient, notice.recipientRunId]);
       if (!readiness.has(key)) readiness.set(key, ports.deliveryReady({ to: notice.recipient, ...(notice.recipientRunId ? { runId: notice.recipientRunId } : {}), text: notice.text }));
       if (!await readiness.get(key)) continue;
@@ -381,12 +385,15 @@ export async function settleResultNotices(ports: Pick<CommandStatePorts, 'store'
       }
     });
     if (!pending) continue;
-    let error: string | null = null;
-    try {
-      const receipt = await send(ports, { to: pending.claimed.recipient, runId: pending.target.runId, text: pending.claimed.text });
-      if (!receipt.accepted) error = receipt.reason;
-    } catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
+    const receipt = await send(ports, {
+      to: pending.claimed.recipient, runId: pending.target.runId, text: pending.claimed.text,
+      ...(mode === 'sweep' ? { skipBusyComposer: true } : {}),
+    });
+    const error = receipt.accepted ? null : receipt.reason;
     ports.store.resultNotices.complete(notice.id, owner!.token, error);
+    if (mode === 'sweep' && (composerBlocked(error) || error?.endsWith(busyComposerReason))) {
+      blockedRecipients.add(notice.recipient);
+    }
   }
 }
 
@@ -412,9 +419,15 @@ export function retainedFinishedSession(store: StateStore, id: string): SessionR
   return { ...newest.source, state: 'finished' };
 }
 
-export function dismissInactiveRecipientNotices(store: StateStore, runId: string): void {
+export function dismissInactiveRecipientNotices(store: StateStore, runId: string, closedBy?: string): void {
   const ids = store.resultNotices.list()
-    .filter(notice => notice.runId === runId && inactiveRecipientNotice(notice))
+    .filter(notice => {
+      if (notice.runId !== runId) return false;
+      if (inactiveRecipientNotice(notice)) return true;
+      if (closedBy !== 'main' || notice.recipient !== closedBy) return false;
+      if (notice.state !== 'pending' || resultNoticeAlreadyPasted(notice)) return false;
+      return notice.id === `${runId}:result-notice`;
+    })
     .map(notice => notice.id);
   if (ids.length === 0) return;
   store.resultNotices.delete(ids);

@@ -3,6 +3,8 @@ import { runnerLimitDismissKeys } from './quota-screens.ts';
 import { createHash } from 'node:crypto';
 import type { MessageDeliveryObservation } from './reminder-delivery-diagnostics.ts';
 
+export const busyComposerReason = 'Another delivery owns the recipient composer';
+export const unrecognizedComposerReason = 'Recipient has no recognized empty agent composer';
 export const unsentComposerReason = 'Recipient composer contains unsent text; submit or clear it in the recipient pane, then run agent ps to retry pending delivery';
 
 export type MessageDeliveryPorts = {
@@ -12,6 +14,7 @@ export type MessageDeliveryPorts = {
   pasteInProgress?(): Promise<boolean>;
   clearUnacceptedDraft?(): Promise<void>;
   recordedDraft?(): Promise<string | null>;
+  skipBusyComposer?: boolean;
   acquire?(): Promise<{ release(): Promise<void> } | null>;
   verify(): Promise<boolean>;
   capture(): Promise<string>;
@@ -89,6 +92,7 @@ async function deliverWithLease(ports: MessageDeliveryPorts, message: string): P
       try { return await deliverInComposer(ports, message); }
       finally { await lease.release(); }
     }
+    if (ports.skipBusyComposer) return { accepted: false, reason: busyComposerReason };
     if (!leaseWarned) {
       leaseWarned = true;
       process.stderr.write('Warning: another delivery owns the recipient composer; waiting\n');
@@ -132,7 +136,7 @@ async function deliverInComposer(
     before = await ports.capture();
   }
   let composer = readNativeComposer(settings, before);
-  if (!recognized(before) || !composer) return refuse('Recipient has no recognized empty agent composer');
+  if (!recognized(before) || !composer) return refuse(unrecognizedComposerReason);
   if (!empty(composer.input) && ports.recordedDraft && matchesRecordedDraft(settings, await ports.recordedDraft(), before)) {
     const reason = await verifyDelivery(ports, 'Recipient identity changed before draft cleanup');
     if (reason) return refuse(reason);
@@ -141,7 +145,7 @@ async function deliverInComposer(
       composer = readNativeComposer(settings, before);
     }
   }
-  if (!recognized(before) || !composer || queued(composer.input)) return refuse('Recipient has no recognized empty agent composer');
+  if (!recognized(before) || !composer || queued(composer.input)) return refuse(unrecognizedComposerReason);
   if (!empty(composer.input)) return refuse(unsentComposerReason);
   const changedBeforePaste = await verifyDelivery(ports, 'Recipient identity changed before insertion');
   if (changedBeforePaste) return refuse(changedBeforePaste);

@@ -1,0 +1,13 @@
+{
+  "command": "/home/dev/.raf/tmp/16a0e916-5148-4744-b211-205405dc4c44/test-run-991b803a-bc38-4158-833d-fb2e092b4159.json",
+  "chunks": [
+    {
+      "chunk_id": "bb93e6",
+      "wall_time_seconds": 0,
+      "exit_code": 126,
+      "original_token_count": 37,
+      "output": "/bin/bash: line 1: /home/dev/.raf/tmp/16a0e916-5148-4744-b211-205405dc4c44/test-run-991b803a-bc38-4158-833d-fb2e092b4159.json: Permission denied\n"
+    }
+  ],
+  "exit_code": 126
+}

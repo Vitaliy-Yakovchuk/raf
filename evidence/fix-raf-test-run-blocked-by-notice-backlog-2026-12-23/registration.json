@@ -1,0 +1,24 @@
+{
+  "profiles": {
+    "node": {
+      "unitFiles": [
+        "test/result-notice-backlog.test.ts"
+      ]
+    }
+  },
+  "groups": {
+    "fix-raf-test-run-blocked-by-notice-backlog-2026-12-23/notice-backlog": {
+      "profileId": "node",
+      "files": [
+        "test/result-notice-backlog.test.ts",
+        "test/agent-close-z474.test.ts",
+        "test/worker-launch-busy-main.test.ts",
+        "test/production-fixture-cleanup.test.ts",
+        "test/agent-control.test.ts",
+        "test/launcher-notice-inactive-recipient.test.ts",
+        "test/message-delivery-busy-main.test.ts",
+        "test/test-run-queue.test.ts"
+      ]
+    }
+  }
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "tag": "red",
+    "runId": "1b316937-c4a2-4fc6-aab7-8c6cf5fcb5c6",
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "toolOutputTruncated": true,
+    "stderrLinesAvailable": [
+      "RAF test run: for a long run, use wait/write_stdin with yield_time_ms >=600000; avoid repeated short polls.",
+      "Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-review-read-cardinality/unitFiles: invalid profile; entry skipped",
+      "Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-statistics-command-native/unitFiles: invalid profile; entry skipped",
+      "Warning: conf/test-runs.json#/projects/vitaliy-page/profiles/node-vp-live-driver: invalid profile; entry skipped",
+      "RAF test run result: /home/dev/.raf/tmp/16a0e916-5148-4744-b211-205405dc4c44/test-run-991b803a-bc38-4158-833d-fb2e092b4159.json"
+    ]
+  },
+  {
+    "tag": "red-confirmed",
+    "runId": "0157ef3e-6945-4553-914b-b90a807dd995",
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "toolOutputTruncated": true,
+    "stderrLinesAvailable": [
+      "RAF test run: for a long run, use wait/write_stdin with yield_time_ms >=600000; avoid repeated short polls.",
+      "Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-review-read-cardinality/unitFiles: invalid profile; entry skipped",
+      "Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-statistics-command-native/unitFiles: invalid profile; entry skipped",
+      "Warning: conf/test-runs.json#/projects/vitaliy-page/profiles/node-vp-live-driver: invalid profile; entry skipped",
+      "Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-review-read-cardinality/unitFiles: invalid profile; entry skipped",
+      "Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-statistics-command-native/unitFiles: invalid profile; entry skipped",
+      "Warning: conf/test-runs.json#/projects/vitaliy-page/profiles/node-vp-live-driver: invalid profile; entry skipped",
+      "Warning: conf/test-runs.json changed while test run was pending; using current configuration for fix-raf-test-run-blocked-by-notice-backlog-2026-12-23/notice-backlog",
+      "RAF test run result: /home/dev/.raf/tmp/16a0e916-5148-4744-b211-205405dc4c44/test-run-3205132f-b0b7-43e7-9def-6c9e07905a1f.json"
+    ]
+  },
+  {
+    "tag": "implement",
+    "runId": "ab1ab789-9c2f-4d0c-8e34-8c57a1e2ada0",
+    "cliExitCode": 1,
+    "childExitCode": 1,
+    "toolOutputTruncated": true,
+    "stderrLinesAvailable": [
+      "RAF test run: for a long run, use wait/write_stdin with yield_time_ms >=600000; avoid repeated short polls.",
+      "Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-review-read-cardinality/unitFiles: invalid profile; entry skipped",
+      "Warning: conf/test-runs.json#/projects/etchly/profiles/vitest-statistics-command-native/unitFiles: invalid profile; entry skipped",
+      "Warning: conf/test-runs.json#/projects/vitaliy-page/profiles/node-vp-live-driver: invalid profile; entry skipped",
+      "RAF test run result: /home/dev/.raf/tmp/16a0e916-5148-4744-b211-205405dc4c44/test-run-90922a88-b14b-4e57-a11a-c2aa4edc239d.json"
+    ]
+  },
+  {
+    "tag": "implement-final",
+    "runId": "998749d3-b185-4fcc-888b-c7751e03561b",
+    "cliExitCode": 0,
+    "childExitCode": 0,
+    "toolOutputTruncated": true,
+    "stderrLinesAvailable": []
+  }
+]

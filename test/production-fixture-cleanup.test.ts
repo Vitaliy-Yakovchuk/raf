@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 
 const timeoutMs = JSON.parse(readFileSync(new URL('../../conf/flow.json', import.meta.url), 'utf8')).unitTests.timeoutMs as number;
@@ -76,7 +76,8 @@ test('production fixture consumer', async t => {
   if (mode === 'setup-failed') assert.match(child.stdout + child.stderr, /L6 intentional setup failure/);
   if (mode === 'body-failed') assert.match(child.stdout + child.stderr, /L6 intentional body failure/);
   const allocated = roots();
-  assert.equal(allocated.length, 1, 'the nested group must allocate one production fixture root');
+  const fixtureRoots = allocated.filter(path => basename(path).startsWith('raf-prod-'));
+  assert.equal(fixtureRoots.length, 1, 'the nested group must allocate one production fixture root');
   assert.deepEqual(allocated.filter(path => existsSync(path)), [], 'completed production fixture group must remove its temp root even when the test fails');
   assert.deepEqual(readdirSync(scratch).filter(name => name.startsWith('raf-prod-')), [], 'the nested group must leave no raf-prod directories');
   const record = recorded();

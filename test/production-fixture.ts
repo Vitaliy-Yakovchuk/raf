@@ -10,6 +10,7 @@ import { createProductionServices } from '../src/production-runtime.ts';
 import { compileCatalog } from '../src/catalog.ts';
 import { executeCommand } from '../src/os-runtime.ts';
 import { observeWaitIdentity, readWaitIdentity } from '../src/resource-wait-identity.ts';
+import { createBackgroundRuntime } from '../src/background-runtime.ts';
 import type { ResourceWaitIdentity } from '../src/resource-wait-protocol.ts';
 import { openStateStore } from '../src/state-store.ts';
 import { bindWorkspaceBoundaries } from '../src/task-context.ts';
@@ -119,10 +120,21 @@ export async function fixture(t: TestContext, options: { productionQa?: boolean;
     }
     await Promise.all(identities.map(identity => eventually(async () => (await observeWaitIdentity(identity)).state === 'dead', dead => dead, `owned process ${identity.pid} exited before fixture removal`)));
   };
+  const stopFixtureService = async () => {
+    const stateDirectory = dirname(statePath);
+    const service = createBackgroundRuntime({
+      ...rafSettings.service, stateDirectory, socketPath: join(stateDirectory, 'service.sock'),
+    }, { resolveMainPath: async () => join(root, projects.projects.raf.branchPaths.main) });
+    const result = await service.stop();
+    assert.equal(result.exitCode, 0, JSON.stringify(result));
+  };
   t.after(async () => {
     try {
       try { await stopOwnedResources(); }
-      finally { openedStore?.close(); }
+      finally {
+        openedStore?.close();
+        await stopFixtureService();
+      }
     } finally { await rm(base, { recursive: true, force: true }); }
   });
   if (options.externalHome) await mkdir(root);

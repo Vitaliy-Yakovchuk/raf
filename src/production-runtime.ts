@@ -774,7 +774,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
     approvedEventKinds: loadEventCatalog(context.orchestratorRoot, configuration.catalog).events.map(event => event.id) })).sessionEnded(input) };
   const intents = (rows: readonly ActivityEvent[]) => rows.map(row => { const event = row.kind === 'started' ? 'agent.started' : row.kind === 'updated' ? 'agent.activity-changed' : 'agent.closed'; return { id: `${row.session.runId}:activity:${row.session.revision}:${row.kind}:${row.project}`, runId: row.session.runId, event, payload: { kind: event, id: row.session.addressId, activity: row } }; });
   const publish = async (rows: readonly ActivityEvent[]) => { store.sessionRepository.transaction(tx => { for (const intent of intents(rows)) tx.putPending(intent); }); };
-  const finalize = async (session: SessionRecord, rows: readonly ActivityEvent[]) => {
+  const finalize = async (session: SessionRecord, rows: readonly ActivityEvent[], closedBy?: string) => {
     const wrapper = session.launchContext?.wrapper ?? listTaskReservations(store).find(set => set.lease.owner.runId === session.runId)?.wrapper;
     if (wrapper && wrapper.pid !== process.pid) { const observed = (await observeKnownProcesses([wrapper], { execute }))[0]; if (observed.state !== 'exited') fail('WORKER_RESULT_PENDING', `Worker result processing is ${observed.state}; preserve ${session.runId}. Inspect ${join(context.tmpRoot, session.runId, 'worker.log')}; use agent close --id ${session.addressId} --force --reason TEXT to stop its verified live runner, then agent ps after worker result processing exits`); }
     session = await acceptPendingReport(session);
@@ -810,6 +810,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
         },
       },
     });
+    if (closedBy === 'main') dismissInactiveRecipientNotices(store, finished.runId, closedBy);
     await deliverResults();
     return finished;
   };
@@ -829,10 +830,10 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
   const authorize = async (id: string, caller: unknown, delegated = false) => {
     const sender = await resolve(caller);
     const session = current(sender.kind === 'agent' ? sender.runId : '');
-    if (session && (session.addressId === id || session.addressId === 'main')) return;
+    if (session && (session.addressId === id || session.addressId === 'main')) return session.addressId;
     const owns = (link: { addressId: string; runId: string } | undefined) => link?.runId === session?.runId && link?.addressId === session?.addressId;
     const child = (target: SessionRecord) => target.addressId === id && (owns(target.delegatedBy) || owns(target.launchedBy));
-    if (session && delegated && id !== 'main' && state.listReconciliationCandidates().some(child)) return;
+    if (session && delegated && id !== 'main' && state.listReconciliationCandidates().some(child)) return session.addressId;
     fail('CALLER_UNAUTHORIZED', `Caller is not authorized for ${id}`);
   };
   const types = configuration.catalog.commands.find(row => row.handlerName === 'agent run')?.parameters.find(row => row.name === 'type')?.values?.map(row => row.id) ?? [];
@@ -940,7 +941,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
       acceptPendingReport,
     },
     transport: {
-      deliver: async (identity, message, observeDelivery, senderActive) => {
+      deliver: async (identity, message, observeDelivery, senderActive, skipBusyComposer) => {
         if (!identity.evidence.tmuxSocket || !isAbsolute(identity.evidence.tmuxSocket)) return { accepted: false, reason: 'Session has no recorded tmux socket' };
         const pane = identity.evidence.tmuxPane;
         if (!pane || !/^%\d+$/.test(pane)) return { accepted: false, reason: 'Session has no recorded tmux pane' };
@@ -964,7 +965,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
           if (result.exitCode !== 0) throw new Error('Recipient draft cancellation failed');
         } : undefined;
         const result = await deliverCheckedMessage({
-          settings, observeDelivery, verify,
+          settings, observeDelivery, verify, skipBusyComposer,
           senderActive: senderActive && (() => processObservationPass.exit(senderActive)),
           pasteInProgress: staging?.isPasting,
           clearUnacceptedDraft,
@@ -1038,7 +1039,7 @@ function sessionTools(store: StateStore, execute: AdapterCommandExecutor, config
     },
     resultNotices: {
       retainedFinishedSession: id => retainedFinishedSession(store, id),
-      dismissInactive: runId => dismissInactiveRecipientNotices(store, runId),
+      dismissInactive: (runId, closedBy) => dismissInactiveRecipientNotices(store, runId, closedBy),
     },
   });
   const readDeliveryReady = async (request: import('./agent-control.ts').MessageRequest): Promise<boolean> => {
@@ -1696,9 +1697,9 @@ export async function createProductionServices(
       update: async (id, patch, caller) => { await tools.authorize(id, caller); const session = tools.state.listReconciliationCandidates().find(session => session.addressId === id); if (!session?.activity) fail('SESSION_UNAVAILABLE', 'Session activity unavailable'); return tools.control.update(id, { ...session.activity, ...patch }); },
       message: (input, caller) => tools.control.message(input, caller),
       close: async (id, caller, options) => {
-        await tools.authorize(id, caller, true);
+        const closedBy = await tools.authorize(id, caller, true);
         markOwnerAction(id, 'stopped');
-        return tools.control.close(id, options);
+        return tools.control.close(id, options, closedBy);
       },
       interrupt: async (id, caller) => {
         await tools.authorize(id, caller, true);

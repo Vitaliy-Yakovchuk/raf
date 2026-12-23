@@ -179,3 +179,15 @@ test('[Z.474] the first close of an exited agent with an already-pasted result r
   await settleResultNotices({ store: f.store, now: () => Date.parse('2026-10-26T19:43:18.000Z'), deliver: async request => { sent.push(request.text); return { accepted: true, receiptId: 'should-not-send' }; } });
   assert.deepEqual(sent.filter(text => text.includes('agent.succeeded')), []);
 });
+
+for (const state of ['finished', 'exited'] as const) {
+  test(`main closing a worker in state ${state} retires its unsent report before further delivery`, async t => {
+    const f = await closeFixture(t, state);
+    assert.equal(f.store.resultNotices.list()[0]?.state, 'pending');
+    const result = await f.services.control.close('worker');
+    assert.equal(result.closed, true);
+    assert.equal(result.result, 'succeeded');
+    assert.equal(f.store.resultNotices.list().some(row => row.runId === f.session.runId && row.state === 'pending'), false);
+    assert.equal(resultNoticeViews(f.store, []).some(row => row.runId === f.session.runId), false);
+  });
+}

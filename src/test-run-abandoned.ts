@@ -26,7 +26,6 @@ async function ensureCommandStopped(store: StateStore, test: ReservedTest, ports
   const { agentRunId, claim } = test;
   if (owner !== 'alive' || !agentRunId) return false;
   const abandoned = store.sessionRepository.transaction(tx => {
-    // Only finished sessions can be pruned. The run ID was captured from a persisted session.
     const session = tx.getSession(agentRunId);
     if (session && session.state !== 'finished' && session.state !== 'exited') return false;
     const current = tx.listReservations().find(row => row.runId === claim.testRunId)?.testRun;

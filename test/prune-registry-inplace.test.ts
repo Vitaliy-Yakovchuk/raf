@@ -18,7 +18,6 @@ test('pruning preserves a concurrent registration and the agent’s mounted regi
   const mounted = await open(path, 'r');
   t.after(() => mounted.close());
 
-  // Hold the registrar's flock while pruning starts, then publish the new group.
   const lock = await open(path + '.lock', 'a');
   const added = { 'active/unit': { profileId: 'node', files: ['test/active.test.ts'] } };
   let pruning: Promise<void>;

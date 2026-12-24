@@ -18,7 +18,7 @@ import type { AdmissionReservation } from './session-state.ts';
 import type { TestRunResourceClaim, TestRunResourcePort } from './test-run-reservations.ts';
 
 export function createTestRunResourcePort(store: StateStore, options: {
-  root: string; workspace: string; home: string; machineId: string; config: unknown; resultStatePath?: string; items?: UsageContext['items'];
+  root: string; workspace: string; home: string; machineId: string; config: unknown; agentRunId?: string; resultStatePath?: string; items?: UsageContext['items'];
 }): TestRunResourcePort & { bindSpawn(identity: string): void; spawnFailed(): void } {
   const ownerIdentity = testWrapperIdentity();
   const queueIdentity = storedLaunchQueueIdentity(store, options.machineId);
@@ -145,7 +145,7 @@ export function createTestRunResourcePort(store: StateStore, options: {
         if (tx.listReservations().some(row => row.runId === request.testRunId)) throw new Error('Test run identity already reserved');
         const claim: TestRunResourceClaim = { machineId: options.machineId, testRunId: request.testRunId, fence: randomUUID(), groupKey: request.groupKey, deadlineMs: request.deadlineMs, processIdentity: null };
         tx.putReservation({ runId: request.testRunId, resource: 'test-run', amount: request.estimate.reservation!.ramBytes,
-          resourceBundle: { machineId: options.machineId, resources: request.estimate.reservation! }, testRun: { claim, committed: false, ownerIdentity } });
+          resourceBundle: { machineId: options.machineId, resources: request.estimate.reservation! }, testRun: { claim, committed: false, ownerIdentity, agentRunId: options.agentRunId } });
         usage.tracker.prepare({ identity: { kind: 'test', id: claim.testRunId, machineId: options.machineId, bootId: JSON.parse(ownerIdentity).boot, fence: claim.fence, root: null },
           project: request.groupKey.project, agentType: null, testProfile: request.profileId ?? null, items: options.items ?? [],
           requestedEstimate: { ...request.estimate.reservation!, sources: request.estimate.sources, confHash: createHash('sha256').update(JSON.stringify(options.config)).digest('hex') },

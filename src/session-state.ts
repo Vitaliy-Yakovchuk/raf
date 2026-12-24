@@ -27,7 +27,7 @@ export type AdmissionReservation = {
   resource: string;
   amount: number;
   resourceBundle?: { machineId: string; resources: ResourceReservation };
-  testRun?: { claim: import('./test-run-reservations.ts').TestRunResourceClaim; committed: boolean; spawning?: boolean; ownerIdentity: string };
+  testRun?: { claim: import('./test-run-reservations.ts').TestRunResourceClaim; committed: boolean; spawning?: boolean; ownerIdentity: string; agentRunId?: string };
 };
 
 export type ProcessObservation =

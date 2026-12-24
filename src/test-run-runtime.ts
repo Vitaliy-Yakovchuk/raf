@@ -1,3 +1,4 @@
+import { reclaimAbandonedTests } from './test-run-abandoned.ts';
 import { runTemporaryEnvironment } from './run-temporary-storage.ts';
 import { hostBrowserCache } from './host-browser-cache.ts';
 import { createQualityRuntime } from './test-run-quality-runtime.ts';
@@ -38,7 +39,7 @@ import { runSandboxTestCommand } from './sandbox-test-run.ts';
 import { sandboxTestControlSnapshot } from './production-runtime.ts';
 import { productionStateContext, stateContextEnvironment, canonicalStatePath, type StateContext } from './state-migration-guard.ts';
 import { openStateStore } from './state-store.ts';
-import { prepareUnitTestState, cleanupUnitTestArtifacts } from './test-run-unit-state.ts';
+import { prepareUnitTestState, cleanupUnitTestArtifacts, unitTestHome } from './test-run-unit-state.ts';
 import { loadFlowPolicy } from './flow-policy.ts';
 import { planTestRun, parseTestRunArgs, validateTestRunConfig, cleanupClosedTestRunGroups, testRunFailureResult } from './test-runs.ts';
 import { cleanupTestProcessGroup, reconcileTestRunProcess } from './test-run-processes.ts';
@@ -161,13 +162,7 @@ export async function verifyEtchlyD1Dependencies(context: TestRunContext, profil
   });
 }
 
-export function createTestRunPorts(config: TestRunConfig, stateContext: StateContext, getStore: () => StateStore, inherited: Readonly<Record<string, string | undefined>> = process.env, configurationBytes?: DiagnosticEnvironmentInput['configurationBytes'], request?: import('./test-runs.ts').ParsedTestRunArgs, bindSpawn?: (identity: string) => void, spawnFailed?: () => void): TestRunPorts {
-  const browserCache = hostBrowserCache(inherited);
-  let state: TestRunStatePort | undefined;
-  const environment = stateContextEnvironment(stateContext, { ...inherited, PLAYWRIGHT_BROWSERS_PATH: browserCache });
-  if (request?.phase !== 'integration' && environment.PATH !== undefined) environment.PATH = environment.PATH.split(delimiter).filter(path => !path.split(sep).some(part => part.startsWith('codex-sandbox-'))).join(delimiter);
-  const readConfiguration = (name: string) => readFileSync(join(stateContext.orchestratorRoot, 'conf', name));
-  const snapshot = configurationBytes ?? { flow: readConfiguration('flow.json'), testRuns: readConfiguration('test-runs.json'), projects: readConfiguration('projects.json') };
+function runTemporaryPorts(): RunTemporaryPorts {
   const temporaryPorts: RunTemporaryPorts = {
     socketPathCapacityBytes: () => process.platform === 'linux' ? 108 : 104,
     inspect: async path => {
@@ -193,6 +188,27 @@ export function createTestRunPorts(config: TestRunConfig, stateContext: StateCon
     saveReservation: async () => { throw new Error('Reservation writer unavailable'); },
     removeOwnedDirectory: async identity => { const actual = await temporaryPorts.inspect(identity.path); if (!actual || ['device', 'inode', 'uid', 'realpath', 'runId'].some(key => (actual as any)[key] !== (identity as any)[key]) || actual.symlink) throw new Error('Temporary identity changed'); rmSync(identity.path, { recursive: true }); },
   };
+  return temporaryPorts;
+}
+
+export async function reconcileAbandonedTestRuns(store: StateStore, root: string, machineId?: string): Promise<void> {
+  const temporary = runTemporaryPorts();
+  await reclaimAbandonedTests(store, root, {
+    state: sqliteTestRunState,
+    stop: cleanGroup,
+    settle: settleKilledProcesses,
+    cleanupTemporary: (reservation, terminated) => cleanupRunTemporaryDirectory(reservation, terminated, temporary),
+  }, machineId);
+}
+
+export function createTestRunPorts(config: TestRunConfig, stateContext: StateContext, getStore: () => StateStore, inherited: Readonly<Record<string, string | undefined>> = process.env, configurationBytes?: DiagnosticEnvironmentInput['configurationBytes'], request?: import('./test-runs.ts').ParsedTestRunArgs, bindSpawn?: (identity: string) => void, spawnFailed?: () => void): TestRunPorts {
+  const browserCache = hostBrowserCache(inherited);
+  let state: TestRunStatePort | undefined;
+  const environment = stateContextEnvironment(stateContext, { ...inherited, PLAYWRIGHT_BROWSERS_PATH: browserCache });
+  if (request?.phase !== 'integration' && environment.PATH !== undefined) environment.PATH = environment.PATH.split(delimiter).filter(path => !path.split(sep).some(part => part.startsWith('codex-sandbox-'))).join(delimiter);
+  const readConfiguration = (name: string) => readFileSync(join(stateContext.orchestratorRoot, 'conf', name));
+  const snapshot = configurationBytes ?? { flow: readConfiguration('flow.json'), testRuns: readConfiguration('test-runs.json'), projects: readConfiguration('projects.json') };
+  const temporaryPorts = runTemporaryPorts();
   const ports: TestRunPorts = {
     prepareQuality: createQualityRuntime(config),
     diagnosticEnvironment: command => {
@@ -407,11 +423,11 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
         callerRunDirectory = join(controlContext.tmpRoot, assignment.runId);
         const workspace = key.workspace;
         const cwd = workspace;
-        const owner = join(realpathSync('/tmp'), `raf-unit-${process.getuid?.() ?? 'user'}`);
+        const home = unitTestHome(root, key);
+        const owner = dirname(home);
         mkdirSync(owner, { recursive: true, mode: 0o700 });
         const identity = lstatSync(owner);
         if (realpathSync(owner) !== owner || !identity.isDirectory() || identity.uid !== process.getuid?.() || (identity.mode & 0o077) !== 0) throw Object.assign(new Error('Unit HOME root is not private or has aliases'), { code: 'STATE_CONTEXT_REFUSED' });
-        const home = join(owner, createHash('sha256').update(JSON.stringify([root, key.project, key.workspace])).digest('hex'));
         const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => ['PATH', 'LANG', 'TZ', 'SYSTEMROOT', 'PLAYWRIGHT_BROWSERS_PATH'].includes(name) || name.startsWith('LC_')));
         const unitEnvironment = { ...inherited, HOME: home, RAF_QA_HOME: home };
         const stateContext = productionStateContext(root, fileURLToPath(import.meta.url), home, 'cli', unitEnvironment);
@@ -426,7 +442,7 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
         const boot = await readMachineBootIdentity();
         const session = controlStore!.sessionRepository.transaction(tx => tx.getSession(assignment.runId), 'read');
         const items = session?.launchContext?.assignment.changes.flatMap(change => change.items.map(item => ({ project: session.activity?.project ?? args.project, change: change.id, item: item.id }))) ?? [];
-        const resources = createTestRunResourcePort(controlStore!, { root, workspace, home: context.operationalHome, machineId: boot.machineId, config, resultStatePath: stateContext.statePath, items });
+        const resources = createTestRunResourcePort(controlStore!, { root, workspace, home: context.operationalHome, machineId: boot.machineId, config, agentRunId: session?.runId, resultStatePath: stateContext.statePath, items });
         resultContext = stateContext;
         const runtimeConfigurationBytes = { flow: flowBytes, testRuns: configuration.get('test-runs.json')!, projects: configuration.get('projects.json')! };
         runtime = createTestRunPorts(config!, stateContext, () => store ??= openStore('unit', stateContext), { ...unitEnvironment, TMPDIR: stateContext.tmpRoot }, runtimeConfigurationBytes, args, resources.bindSpawn, resources.spawnFailed);
@@ -504,6 +520,7 @@ export async function runConfiguredTestRun(argv: readonly string[], options: { o
           });
           return recovery.result;
         };
+        await reconcileAbandonedTestRuns(controlStore!, root, boot.machineId);
         await reconcileTestRunResources(context, policy, reserved);
         const currentTestRuns = readFileSync(join(root, 'conf/test-runs.json'), 'utf8');
         refreshTestRuns(JSON.parse(currentTestRuns), currentTestRuns);

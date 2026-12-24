@@ -432,7 +432,7 @@ export async function reconcileTestRunResources(
   return { released, retained };
 }
 
-async function cleanupAbandonedTestRunDisk(claim: TestRunResourceClaim, cleanup: TestRunPorts['cleanupTemporary']): Promise<boolean> {
+export async function cleanupAbandonedTestRunDisk(claim: TestRunResourceClaim, cleanup: TestRunPorts['cleanupTemporary']): Promise<boolean> {
   for (const root of claim.diskScope?.roots ?? []) {
     if (!cleanup || !process.getuid) return false;
     const temporary = {

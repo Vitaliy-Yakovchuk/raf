@@ -8,9 +8,10 @@ import { createStoredLaunchQueueEvents, storedLaunchQueueIdentity } from './stor
 import { observeReservedTestTree, observeTestRunOwner, testWrapperIdentity } from './test-run-resource-process.ts';
 import { waitForResources } from './resource-wait-command.ts';
 
-export function reconcilePendingTestQueues(store: StateStore): void {
+export function reconcilePendingTestQueues(store: StateStore, machineId?: string): void {
   const queues = store.startupContextDatabase.prepare('SELECT state_domain, machine_id FROM agent_launch_queues').all();
   for (const row of queues) {
+    if (machineId && row.machine_id !== machineId) continue;
     const identity = { stateDomain: row.state_domain as string, machineId: row.machine_id as string };
     const events = createStoredLaunchQueueEvents(store, identity);
     store.eventRepository.transaction(tx => {

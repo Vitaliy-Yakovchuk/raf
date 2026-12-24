@@ -7,10 +7,15 @@ import { inspectStateSchema } from './state-schema.ts';
 import { STATE_SCHEMA_VERSION } from './state-store.ts';
 import type { TestRunGroupKey, TestRunStatePort } from './test-runs.ts';
 
+export function unitTestHome(root: string, key: TestRunGroupKey): string {
+  const owner = join(realpathSync('/tmp'), `raf-unit-${process.getuid?.() ?? 'user'}`);
+  return join(owner, createHash('sha256').update(JSON.stringify([root, key.project, key.workspace])).digest('hex'));
+}
+
 export async function prepareUnitTestState(context: StateContext, key: TestRunGroupKey): Promise<void> {
   verifyStateContext(context);
-  const owner = join(realpathSync('/tmp'), `raf-unit-${process.getuid?.() ?? 'user'}`);
-  const expectedHome = join(owner, createHash('sha256').update(JSON.stringify([context.orchestratorRoot, key.project, key.workspace])).digest('hex'));
+  const expectedHome = unitTestHome(context.orchestratorRoot, key);
+  const owner = dirname(expectedHome);
   if (context.mode !== 'qa' || context.homeDirectory !== expectedHome) {
     throw stateFailure('STATE_CONTEXT_REFUSED', 'Only the owned test-run QA HOME may be prepared automatically');
   }
@@ -36,8 +41,8 @@ export async function prepareUnitTestState(context: StateContext, key: TestRunGr
 }
 
 export async function cleanupUnitTestArtifacts(context: StateContext, key: TestRunGroupKey, state: TestRunStatePort): Promise<void> {
-  const owner = join(realpathSync('/tmp'), `raf-unit-${process.getuid?.() ?? 'user'}`);
-  const home = join(owner, createHash('sha256').update(JSON.stringify([context.orchestratorRoot, key.project, key.workspace])).digest('hex'));
+  const home = unitTestHome(context.orchestratorRoot, key);
+  const owner = dirname(home);
   if (context.mode !== 'qa' || context.homeDirectory !== home || context.tmpRoot !== join(home, '.raf', 'tmp')) return;
   await state.transaction(tx => {
     if (tx.list(key.project, key.workspace).some(group => group.inFlight)) return;

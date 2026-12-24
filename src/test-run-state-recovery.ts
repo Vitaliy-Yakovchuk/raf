@@ -197,15 +197,7 @@ export async function recoverTestRun(
         saved.finishedAtMs ??= observed.finishedAtMs;
         saved.deadlineObservedAtMs ??= observed.deadlineObservedAtMs;
         if (saved.testKind !== 'integration' && observed.tree === 'alive' && input.nowMs >= saved.deadlineMs) saved.deadlineObservedAtMs ??= input.nowMs;
-        const recorded = current.lastResult?.runId === saved.runId;
-        if (!recorded) {
-          const integration = (saved.testKind ?? current.testKind) === 'integration';
-          const timeout = !integration && saved.deadlineObservedAtMs != null && saved.deadlineObservedAtMs >= saved.deadlineMs && !(saved.finishedAtMs != null && saved.finishedAtMs < saved.deadlineMs);
-          if (timeout && saved.qualityMode !== 'mutant') current.timeoutCount++;
-          current.lastResult = lostResult(current, saved, timeout, observed.interrupted || integration, cleanup, input.nowMs);
-        }
-        current.delivery ??= delivery(saved.runId);
-        if (current.delivery.runId !== saved.runId) current.delivery = delivery(saved.runId);
+        recordRecovery(current, saved, observed.interrupted, cleanup, input.nowMs);
         if (!cleanup.complete || cleanup.remainingPids.length) current.state = 'reconcile';
         tx.put(current); return current;
       });
@@ -221,13 +213,7 @@ export async function recoverTestRun(
       group = await ports.state.transaction(tx => {
         const current = tx.get(input.key);
         if (current?.inFlight?.runId !== flight!.runId || current.inFlight.processIdentity !== flight!.processIdentity) return null;
-        const saved = current.lastResult!;
-        if (!saved.cleanup.complete) {
-          saved.cleanup = cleanup;
-          saved.groupState = saved.outcome === 'passed' ? 'complete' : saved.testKind === 'integration' ? 'incomplete' : 'idle';
-          saved.nextAction = saved.outcome === 'passed' ? 'complete' : saved.testKind === 'integration' ? 'complete-integration' : 'retry';
-        }
-        current.inFlight = null; current.state = saved.groupState!;
+        finishRecovery(current, cleanup);
         tx.put(current); return current;
       });
       if (!group) return reply;
@@ -335,6 +321,35 @@ async function forward(reply: RecoveryReply, ports: StateRecoveryPorts): Promise
   } catch { }
   return reply;
 }
+function recordRecovery(group: RecoveryGroup, flight: RecoveryInFlight, interrupted: boolean, cleanup: TestRunResult['cleanup'], now: number): void {
+  if (group.lastResult?.runId !== flight.runId) {
+    const integration = (flight.testKind ?? group.testKind) === 'integration';
+    const timeout = !integration && flight.deadlineObservedAtMs != null && flight.deadlineObservedAtMs >= flight.deadlineMs
+      && !(flight.finishedAtMs != null && flight.finishedAtMs < flight.deadlineMs);
+    if (timeout && flight.qualityMode !== 'mutant') group.timeoutCount++;
+    group.lastResult = lostResult(group, flight, timeout, interrupted || integration, cleanup, now);
+  }
+  if (group.delivery?.runId !== flight.runId) group.delivery = delivery(flight.runId);
+}
+
+function finishRecovery(current: RecoveryGroup, cleanup: TestRunResult['cleanup']): void {
+  const saved = current.lastResult!;
+  if (!saved.cleanup.complete) {
+    saved.cleanup = cleanup;
+    saved.groupState = saved.outcome === 'passed' ? 'complete' : saved.testKind === 'integration' ? 'incomplete' : 'idle';
+    saved.nextAction = saved.outcome === 'passed' ? 'complete' : saved.testKind === 'integration' ? 'complete-integration' : 'retry';
+  }
+  current.inFlight = null; current.state = saved.groupState!;
+}
+
+export function recordAbandonedTestRun(group: RecoveryGroup, runId: string): void {
+  const flight = group.inFlight;
+  if (!flight || flight.runId !== runId) return;
+  const cleanup = { complete: true, remainingPids: [] };
+  recordRecovery(group, flight, true, cleanup, Date.now());
+  finishRecovery(group, cleanup);
+}
+
 function lostResult(group: RecoveryGroup, flight: RecoveryInFlight, timeout: boolean, interrupted: boolean, cleanup: TestRunResult['cleanup'], now: number): StateRecoveryResult {
   const testKind = flight.testKind ?? group.testKind ?? 'unit';
   const integration = testKind === 'integration';

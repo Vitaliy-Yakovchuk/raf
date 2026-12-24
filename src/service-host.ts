@@ -1,3 +1,4 @@
+import { reconcileAbandonedTestRuns } from './test-run-runtime.ts';
 import { settleRecurringReminders, nextRecurringWake } from './recurring-reminder-service.ts';
 import { cleanupStaleStashIndexes } from './git-stash-index-cleanup.ts';
 import type { DeliveryReceipt, MessageRequest, VerifiedSender } from './agent-control.ts';
@@ -104,6 +105,7 @@ export async function createServicePorts(
     };
     const cycle = async () => {
       try {
+        await reconcileAbandonedTestRuns(store, context.orchestratorRoot).catch(error => process.emitWarning(error));
         await cleanupStaleStashIndexes(context.orchestratorRoot, clock()).catch(error => process.emitWarning(error));
         if (dependencies.deliverRecurring) await settleRecurringReminders({ store, now: clock, deliver: dependencies.deliverRecurring });
         await measureRafCost('resource-queue', async () => resourceQueue?.pump());

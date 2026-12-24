@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { userInfo } from 'node:os';
+import { tmpdir, userInfo } from 'node:os';
 import { productionStateContext } from '../../src/state-migration-guard.ts';
 import { openStateStore } from '../../src/state-store.ts';
 import { createTestRunPorts } from '../../src/test-run-runtime.ts';
@@ -17,7 +17,7 @@ profile.integrationFiles = [file];
 profile.checks = [file];
 profile.argv = [join(process.cwd(), 'scripts/test-run-node.ts')];
 config.projects = { raf: { profiles: { integration: profile }, groups: { [group]: { profileId: 'integration', files: [file] } } } };
-config.temporaryArtifacts = { root: process.env.TMPDIR, minimumNestedSocketPathBytes: 1 };
+config.temporaryArtifacts = { root: tmpdir(), minimumNestedSocketPathBytes: 1 };
 const environment = { PATH: process.env.PATH, HOME: home, RAF_QA_HOME: home };
 const context = productionStateContext(root, import.meta.filename, home, 'cli', environment);
 const store = openStateStore(context.statePath, { context });

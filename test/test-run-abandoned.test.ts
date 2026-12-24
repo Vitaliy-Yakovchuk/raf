@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fork } from 'node:child_process';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -11,6 +11,7 @@ import { readMachineBootIdentity } from '../src/os-runtime.ts';
 import { openStateStore, type StateStore } from '../src/state-store.ts';
 import { sqliteTestRunState } from '../src/test-run-runtime.ts';
 import { captureTestRunDiskScope } from '../src/test-run-disk.ts';
+import { unitTestHome } from '../src/test-run-unit-state.ts';
 import { observeReservedTestTree, observeTestRunOwner } from '../src/test-run-resource-process.ts';
 import { darwinTestStart } from '../src/test-run-darwin-process.ts';
 import { createStoredLaunchQueueEvents, storedLaunchQueueIdentity } from '../src/stored-launch-queue-events.ts';
@@ -23,7 +24,8 @@ for (const reason of ['SIGKILL', 'finished', 'exited'] as const) {
   test(`service reclaims integration tree after ${reason} and permits immediate retry`, async t => {
     const workspace = mkdtempSync(join(tmpdir(), 'abandoned-'));
     const key = { project: 'raf', workspace, group };
-    const home = join(dirname(process.env.HOME!), createHash('sha256').update(JSON.stringify([root, key.project, workspace])).digest('hex'));
+    const home = unitTestHome(root, key);
+    mkdirSync(dirname(home), { recursive: true, mode: 0o700 });
     mkdirSync(home, { mode: 0o700 });
     t.after(() => { rmSync(home, { recursive: true, force: true }); rmSync(workspace, { recursive: true, force: true }); });
     const stateDirectory = join(workspace, '.raf');

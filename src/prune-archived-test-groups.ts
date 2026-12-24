@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { lstatSync, readdirSync } from 'node:fs';
 import { copyFile, lstat, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
@@ -210,16 +209,6 @@ async function hasSuccessfulArchive(root: string, changeId: string, names: reado
   return false;
 }
 
-async function writeAtomic(path: string, contents: string): Promise<void> {
-  const temporary = `${path}.${randomUUID()}.tmp`;
-  try {
-    await writeFile(temporary, contents);
-    await rename(temporary, path);
-  } finally {
-    await rm(temporary, { force: true });
-  }
-}
-
 async function waitForLock(lockPath: string): Promise<void> {
   const deadline = Date.now() + 60_000;
   for (;;) {
@@ -349,7 +338,8 @@ async function pruneIds(root: string, changeIds: readonly string[]): Promise<voi
   if (!deletable.size) return;
   if (deleteKeys(doc, deletable)) {
     const next = `${JSON.stringify(doc, null, 2)}\n`;
-    if (next !== original) await writeAtomic(path, next);
+    // Agents bind-mount this file, so keep its inode under the shared writer lock.
+    await writeFile(path, next);
   }
   if (headDoc && deleteKeys(headDoc, deletable)) await commitDeletion(root, deletable);
 }

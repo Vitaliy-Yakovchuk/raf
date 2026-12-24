@@ -338,7 +338,6 @@ async function pruneIds(root: string, changeIds: readonly string[]): Promise<voi
   if (!deletable.size) return;
   if (deleteKeys(doc, deletable)) {
     const next = `${JSON.stringify(doc, null, 2)}\n`;
-    // Agents bind-mount this file, so keep its inode under the shared writer lock.
     await writeFile(path, next);
   }
   if (headDoc && deleteKeys(headDoc, deletable)) await commitDeletion(root, deletable);

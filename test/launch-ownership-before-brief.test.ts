@@ -36,7 +36,7 @@ const doubles: Record<string, string> = {
     export const executeCommand = command => f().execute(command);
     export const observeProcesses = async identities => identities.map(identity => ({ state: 'alive', identity, observedAt: new Date().toISOString() }));
     export const observeKnownProcesses = async identities => identities.map(identity => f().observe(identity));
-    export const observeProcessSnapshot = async () => identities => identities.map(identity => ({ state: 'alive', identity, observedAt: new Date().toISOString() }));
+    export const processSnapshotObserver = () => identities => identities.map(identity => f().observe(identity));
     export const readMachineBootIdentity = async () => ({ machineId: 'unit-machine', bootId: 'unit-boot' });`,
   './runner-availability.ts': `${bridge} export * from ${real('runner-availability.ts')};
     export const resolveRunnerExecutable = async runner => ({ status: 'resolved', path: '/unit/bin/' + runner });
@@ -163,6 +163,7 @@ async function fixture(t: TestContext, observations: ('unknown' | 'alive' | 'exi
       assert.equal(args.shift(), '-S', 'every tmux command must select its socket');
       assert.equal(args.shift(), f.expectedSocket, 'every tmux command must use the launch socket');
       const action = args[0];
+      if (action === 'list-panes') return ok(`${request.tmuxSession}|0|0|4001|${f.pane}\n`);
       if (action === 'new-session') {
         for (let index = 0; index < args.length; index += 1) {
           if (args[index] !== '--add-dir') continue;

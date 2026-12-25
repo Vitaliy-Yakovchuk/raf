@@ -178,6 +178,14 @@ export function forceCloseInTransaction(tx: SessionTransaction, session: Session
   return next;
 }
 
+export function commitStartedInTransaction(tx: SessionTransaction, runId: string, processIdentity: ProcessIdentity): boolean {
+  const session = tx.getSession(runId);
+  if (session?.state === 'running') return !!session.process && sameProcessOwnership(session.process, processIdentity);
+  if (session?.state !== 'reserved') return false;
+  tx.putSession({ ...session, revision: session.revision + 1, state: 'running', process: structuredClone(processIdentity) });
+  return true;
+}
+
 export function createSessionState(dependencies: SessionStateDependencies): SessionState {
   const { repository, verifyMainAuthority, verifyWorkResult } = dependencies;
   const copy = <T>(value: T): T => structuredClone(value);
@@ -209,12 +217,7 @@ export function createSessionState(dependencies: SessionStateDependencies): Sess
       });
     },
     commitStarted(runId, processIdentity) {
-      return repository.transaction(tx => {
-        const session = tx.getSession(runId);
-        if (!session || session.state !== 'reserved') return false;
-        tx.putSession({ ...session, revision: session.revision + 1, state: 'running', process: copy(processIdentity) });
-        return true;
-      });
+      return repository.transaction(tx => commitStartedInTransaction(tx, runId, processIdentity));
     },
     abortLaunch(runId, reason, finishedAt) {
       validTime(finishedAt);

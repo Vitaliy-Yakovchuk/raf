@@ -10,7 +10,7 @@ import type { AdapterCommand, AdapterCommandResult } from '../src/agent-adapters
 import { failureContext } from '../src/cli-contract.ts';
 import type { LaunchWrapperPorts, LaunchWrapperRequest } from '../src/launch-wrapper.ts';
 import type { ProtocolSettings } from '../src/runner-protocols.ts';
-import type { SessionRecord, SessionTransaction } from '../src/session-state.ts';
+import type { ProcessIdentity, SessionRecord, SessionTransaction } from '../src/session-state.ts';
 import type { StateStore } from '../src/state-store.ts';
 import { nativeId } from './fixtures/agy-session-start.ts';
 
@@ -49,7 +49,10 @@ const doubles: Record<string, string> = {
   './task-reservations.ts': `${bridge} export * from ${real('task-reservations.ts')};
     export const listTaskReservations = () => [{ lease: f().lease }];
     export const handoffTaskReservations = async (_ports, input) => input.lease;
-    export const startTaskReservations = async (_ports, input) => input.lease;`,
+    export const startTaskReservations = async (_ports, input) => {
+      f().reservation.agent ??= structuredClone(input.agent);
+      return input.lease;
+    };`,
   './task-context.ts': `export * from ${real('task-context.ts')};
     export const rafSubcommandsFor = () => null;`,
   './runner-protocols.ts': `export * from ${real('runner-protocols.ts')};
@@ -82,6 +85,25 @@ const { runProductionWorker } = await import(runtimeUrl) as typeof import('../sr
 const configured = JSON.parse(await readFile(new URL('../../conf/raf.json', import.meta.url), 'utf8')) as { runnerProtocols: ProtocolSettings[] };
 test.after(() => hooks.deregister());
 
+function workerState(reserved: SessionRecord) {
+  const { runId, addressId } = reserved;
+  const sessions = new Map([[runId, reserved]]);
+  const pending = new Map();
+  const lease = { owner: { runId, addressId, fence: 'unit-fence' }, revision: 1 };
+  const reservation = { lease, agent: undefined as ProcessIdentity | undefined };
+  const tx = {
+    getSession: (id: string) => structuredClone(sessions.get(id)),
+    listSessions: () => structuredClone([...sessions.values()]),
+    putSession: (session: SessionRecord) => sessions.set(session.runId, structuredClone(session)),
+    putPending: (intent: { id: string }) => pending.set(intent.id, intent),
+    applyEffects: () => {},
+    listTaskReservations: () => [{ ...reservation, stage: reservation.agent ? 'running' : 'handoff' }],
+  } as unknown as SessionTransaction;
+  const repository = { transaction: (operation: (value: SessionTransaction) => unknown) => operation(tx) };
+  const store = { sessionRepository: repository, taskReservationRepository: repository, close: () => {} } as unknown as StateStore;
+  return { sessions, store, lease, reservation };
+}
+
 test('agy production worker uses the owned SessionStart channel when the caller omits it', async (t: TestContext) => {
   const root = await mkdtemp(join(tmpdir(), 'raf-agy-session-start-'));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -112,15 +134,7 @@ test('agy production worker uses the owned SessionStart channel when the caller 
     activity: { type: 'spec', phase: 'spec', project: 'raf', features: ['fix-raf-agy-launch'], cwd: request.cwd },
     launchContext: { assignment, selection: { ...request.selection, reason: 'unit only' }, briefPath: join(context.tmpRoot, runId, 'brief.txt'), reportPath: join(context.tmpRoot, runId, `${request.address}.json`) },
   };
-  const sessions = new Map<string, SessionRecord>([[runId, reserved]]);
-  const pending = new Map();
-  const tx = {
-    getSession: (id: string) => structuredClone(sessions.get(id)),
-    listSessions: () => structuredClone([...sessions.values()]),
-    putSession: (session: SessionRecord) => sessions.set(session.runId, structuredClone(session)),
-    putPending: (intent: { id: string }) => pending.set(intent.id, intent),
-    applyEffects: () => {},
-  } as unknown as SessionTransaction;
+  const { sessions, store, lease, reservation } = workerState(reserved);
   const configuration = { catalog: { commands: [], reportStatuses: [] } } as unknown as RuntimeConfiguration;
   const manifest = { version: 1, context, configuration, runnerPath: '/unit/bin/agy' };
   const boundary = new Error('unit cutoff after durable worker start');
@@ -128,8 +142,7 @@ test('agy production worker uses the owned SessionStart channel when the caller 
   const f = {
     request, context, settings, sessions,
     stateContext: { ...context, homeDirectory: home, mode: 'test' },
-    store: { sessionRepository: { transaction: (operation: (value: SessionTransaction) => unknown) => operation(tx) }, close: () => {} } as unknown as StateStore,
-    lease: { owner: { runId, fence: 'unit-fence' } },
+    store, lease, reservation,
     calls: [] as AdapterCommand[], handshake: undefined as unknown,
     expectedSocket: join(context.tmpRoot, 'tmux/server.sock'), pane: '%27',
     metadata(path: string) {
@@ -169,12 +182,15 @@ test('agy production worker uses the owned SessionStart channel when the caller 
         }
         return ok();
       }
-      if (action === 'display-message') {
+      if (action === 'list-panes') return ok(`${request.tmuxSession}|0|0|4001|${f.pane}\n`);
+      const batch = action === 'display-message' && args.includes(';') && args[4] === '#{pane_dead}|#{pane_dead_status}';
+      if (action === 'display-message' && !batch) {
+        if (args.at(-1) === '#{pane_pid}|#{pane_id}') return ok(`4001|${f.pane}\n`);
         if (args.at(-1) === '#{pane_pid}') return ok('4001\n');
         if (args.at(-1) === '#{pane_id}') return ok(`${f.pane}\n`);
         if (args.at(-1) === '#{pane_dead}|#{pane_dead_status}') return ok('0|\n');
       }
-      if (action === 'capture-pane') return ok(f.screen());
+      if (action === 'capture-pane' || batch) return ok(batch ? `0|\n${f.screen()}` : f.screen());
       if (action === 'load-buffer' || action === 'paste-buffer' || action === 'send-keys') return ok();
       throw new Error(`Unexpected unit tmux command: ${JSON.stringify(args)}`);
     },
@@ -239,15 +255,7 @@ test('agy production worker started() -> live() after brief delivery confirms th
     activity: { type: 'hotfix', phase: 'hotfix', project: 'raf', features: ['fix-raf-agy-launch-not-alive'], cwd: request.cwd },
     launchContext: { assignment, selection: { ...request.selection, reason: 'unit only' }, briefPath: join(context.tmpRoot, runId, 'brief.txt'), reportPath: join(context.tmpRoot, runId, `${request.address}.json`) },
   };
-  const sessions = new Map<string, SessionRecord>([[runId, reserved]]);
-  const pending = new Map();
-  const tx = {
-    getSession: (id: string) => structuredClone(sessions.get(id)),
-    listSessions: () => structuredClone([...sessions.values()]),
-    putSession: (session: SessionRecord) => sessions.set(session.runId, structuredClone(session)),
-    putPending: (intent: { id: string }) => pending.set(intent.id, intent),
-    applyEffects: () => {},
-  } as unknown as SessionTransaction;
+  const { sessions, store, lease, reservation } = workerState(reserved);
   const configuration = { catalog: { commands: [], reportStatuses: [] } } as unknown as RuntimeConfiguration;
   const manifest = { version: 1, context, configuration, runnerPath: '/unit/bin/agy' };
   const boundary = new Error('unit cutoff after durable worker start');
@@ -257,8 +265,7 @@ test('agy production worker started() -> live() after brief delivery confirms th
   const f = {
     request, context, settings, sessions,
     stateContext: { ...context, homeDirectory: home, mode: 'test' },
-    store: { sessionRepository: { transaction: (operation: (value: SessionTransaction) => unknown) => operation(tx) }, close: () => {} } as unknown as StateStore,
-    lease: { owner: { runId, fence: 'unit-fence' } },
+    store, lease, reservation,
     calls: [] as AdapterCommand[], handshake: undefined as unknown,
     expectedSocket: join(context.tmpRoot, 'tmux/server.sock'), pane: '%27',
     metadata(path: string) {
@@ -286,12 +293,15 @@ test('agy production worker started() -> live() after brief delivery confirms th
       assert.equal(args.shift(), f.expectedSocket);
       const action = args[0];
       if (action === 'new-session') return ok();
-      if (action === 'display-message') {
+      if (action === 'list-panes') return ok(`${request.tmuxSession}|0|0|4001|${f.pane}\n`);
+      const batch = action === 'display-message' && args.includes(';') && args[4] === '#{pane_dead}|#{pane_dead_status}';
+      if (action === 'display-message' && !batch) {
+        if (args.at(-1) === '#{pane_pid}|#{pane_id}') return ok(`4001|${f.pane}\n`);
         if (args.at(-1) === '#{pane_pid}') return ok('4001\n');
         if (args.at(-1) === '#{pane_id}') return ok(`${f.pane}\n`);
         if (args.at(-1) === '#{pane_dead}|#{pane_dead_status}') return ok('0|\n');
       }
-      if (action === 'capture-pane') {
+      if (action === 'capture-pane' || batch) {
         if (checkingStarted && !confirmedDuringCheck) {
           confirmedDuringCheck = true;
           const current = sessions.get(runId)!;
@@ -309,7 +319,7 @@ test('agy production worker started() -> live() after brief delivery confirms th
           });
           assert.equal(confirmation.status, 'confirmed');
         }
-        return ok(f.screen());
+        return ok(batch ? `0|\n${f.screen()}` : f.screen());
       }
       if (action === 'load-buffer' || action === 'paste-buffer') return ok();
       if (action === 'send-keys') {

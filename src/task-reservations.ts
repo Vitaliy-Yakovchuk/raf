@@ -114,9 +114,10 @@ const text = (value: unknown): value is string => typeof value === 'string' && v
 const taskKey = (task: ReservedTaskSnapshot): string => JSON.stringify([task.key.project, task.key.changeId, task.changeInstance, task.key.taskId]);
 const sameTask = (left: ReservedTaskSnapshot, right: ReservedTaskSnapshot): boolean =>
   taskKey(left) === taskKey(right) && left.key.changeId === right.key.changeId && left.fingerprint === right.fingerprint;
+const sameOwner = (left: TaskReservationOwner, right: TaskReservationOwner): boolean =>
+  left.addressId === right.addressId && left.runId === right.runId && left.fence === right.fence;
 const sameLease = (left: TaskReservationLease, right: TaskReservationLease): boolean =>
-  left.owner.addressId === right.owner.addressId && left.owner.runId === right.owner.runId &&
-  left.owner.fence === right.owner.fence && left.revision === right.revision;
+  sameOwner(left.owner, right.owner) && left.revision === right.revision;
 
 function failure(code: TaskReservationError['code'], message: string, context?: unknown, cause?: unknown): TaskReservationError {
   return Object.assign(new Error(`${message}${context === undefined ? '' : `: ${JSON.stringify(context)}`}${cause === undefined ? '' : `; cause: ${cause instanceof Error ? cause.message : String(cause)}`}`, cause === undefined ? undefined : { cause }), { code });
@@ -343,11 +344,20 @@ export async function claimTaskReservations(dependencies: TaskReservationDepende
   }
 }
 
+export function runningLease(set: TaskReservationSet | undefined, lease: TaskReservationLease, agent: ProcessIdentity): TaskReservationLease | null {
+  if (set?.stage !== 'running' || !set.agent || !sameOwner(set.lease.owner, lease.owner)) return null;
+  if (set.lease.revision < lease.revision || !sameProcess(set.agent, agent)) return null;
+  return copy(set.lease);
+}
+
 async function advanceReservation(dependencies: TaskReservationDependencies, lease: TaskReservationLease,
   identity: ReservationProcessIdentity, stage: 'handoff' | 'running'): Promise<TaskReservationLease | null> {
-  const set = listTaskReservations(dependencies.store).find(candidate => sameLease(candidate.lease, lease));
-  const replacing = stage === 'handoff' && set?.stage === 'handoff';
-  if (!set || (!replacing && set.stage !== (stage === 'handoff' ? 'starting' : 'handoff'))) return null;
+  const owned = (candidate: TaskReservationSet) => sameOwner(candidate.lease.owner, lease.owner);
+  const set = listTaskReservations(dependencies.store).find(owned);
+  if (stage === 'running' && set?.stage === 'running') return runningLease(set, lease, identity);
+  if (!set || set.lease.revision !== lease.revision) return null;
+  const replacing = stage === 'handoff' && set.stage === 'handoff';
+  if (!replacing && set.stage !== (stage === 'handoff' ? 'starting' : 'handoff')) return null;
   const boot = await currentBoot(dependencies);
   validateProcess(identity, lease.owner.runId, boot);
   if (replacing) {
@@ -362,8 +372,10 @@ async function advanceReservation(dependencies: TaskReservationDependencies, lea
     if (!previous.alive || !next.alive) return null;
   }
   return dependencies.store.taskReservationRepository.transaction(tx => {
-    const current = findLease(tx, lease);
-    if (!current || current.stage !== set.stage || replacing && !sameProcess(current.wrapper, set.wrapper!)) return null;
+    const current = tx.listTaskReservations().find(owned);
+    if (stage === 'running' && current?.stage === 'running') return runningLease(current, lease, identity);
+    if (!current || current.lease.revision !== lease.revision || current.stage !== set.stage) return null;
+    if (replacing && !sameProcess(current.wrapper, set.wrapper!)) return null;
     const updated: TaskReservationSet = { ...current, stage, lease: { owner: current.lease.owner, revision: current.lease.revision + 1 },
       ...(stage === 'handoff' ? { wrapper: identity } : { agent: identity }) };
     tx.putTaskReservation(updated);

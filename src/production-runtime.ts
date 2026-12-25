@@ -61,14 +61,14 @@ import { createWorkspacePorts, executeCommand, observeKnownProcesses, processSna
 import { resolveWorkspaceRoute } from './workspace-routing.ts';
 import { selectModel, listModelAvailability, type RoutingSnapshot } from './model-routing.ts';
 import { createLaunchState, reserveLaunchInTransaction, evaluateLaunchAdmissionInTransaction } from './launch-state.ts';
-import { createSessionState, closeSessionInTransaction, type ProcessIdentity, type SessionRecord, type WorkResult } from './session-state.ts';
+import { createSessionState, closeSessionInTransaction, commitStartedInTransaction, type ProcessIdentity, type SessionRecord, type WorkResult } from './session-state.ts';
 import { AgentControlService, MainAttachedElsewhereError, type VerifiedSender, type ActivityEvent, type MainAttachment } from './agent-control.ts';
 import { ReminderService, type SessionEnd } from './reminders.ts';
 import { evaluateResourceAdmission, type ResourceAdmission, type ResourceAdmissionInput } from './resource-admission.ts';
 import { buildAdmissionSnapshot, type AdmissionSnapshot } from './admission-snapshot.ts';
 import { loadFlowPolicy, type FlowPolicy } from './flow-policy.ts';
 import { deriveResourceAdmissionVolumes } from './home-disk-admission.ts';
-import { claimTaskReservations, handoffTaskReservations, startTaskReservations, completeTaskReservations, releaseTaskReservations, reconcileTaskReservations, listTaskReservations, type TaskReservationDependencies, type TaskReservationLease } from './task-reservations.ts';
+import { claimTaskReservations, handoffTaskReservations, startTaskReservations, runningLease, completeTaskReservations, releaseTaskReservations, reconcileTaskReservations, listTaskReservations, type TaskReservationDependencies, type TaskReservationLease, type ReservationProcessIdentity } from './task-reservations.ts';
 import { withUsageMeasurementSnapshots } from './resource-usage-runtime.ts';
 import { launchPersistentWrapper, runLaunchWrapper, consumeWrapperRequest, type LaunchHandshake, type LaunchOwnership, type PersistentWrapperFailure } from './launch-wrapper.ts';
 import { commandFailure, failureContext } from './cli-contract.ts';
@@ -487,12 +487,19 @@ async function observeIdentities(identities: readonly ProcessIdentity[], execute
   };
   const batch = shared
     ? missing.length ? (async () => {
+      const reused = !!shared.processes;
       const observe = await (shared.snapshot ??= snapshot());
       const observations = observe(missing);
-      if (!observations.some(observation => observation.state === 'unknown' && observation.error.startsWith('Process snapshot predates process start'))) return observations;
-      shared.processes = undefined;
-      shared.snapshot = snapshot();
-      return (await shared.snapshot)(missing);
+      const stale = observations.flatMap((observation, index) => {
+        if (reused && observation.state === 'exited') return [index];
+        if (observation.state === 'unknown' && observation.error.startsWith('Process snapshot predates process start')) return [index];
+        return [];
+      });
+      if (stale.length) {
+        const fresh = await observeKnownProcesses(stale.map(index => missing[index]), { execute });
+        stale.forEach((index, offset) => { observations[index] = fresh[offset]; });
+      }
+      return observations;
     })() : Promise.resolve([])
     : observeKnownProcesses(missing, { execute });
   let boot: ReturnType<typeof bootIdentity> | undefined;
@@ -1216,6 +1223,31 @@ function assignmentPorts(execute: AdapterCommandExecutor) {
 async function measureResources(paths: readonly string[], machineId: string, execute: AdapterCommandExecutor, loadAverage1m: () => number) {
   return createResourceSnapshotReader({ machineId, paths }, { platform, loadAverage1m, availableCores: availableParallelism, totalRamBytes: totalmem, readFile: path => fs.readFile(path, 'utf8'), execute }).read();
 }
+export async function startReservedRunner(dependencies: TaskReservationDependencies, lease: TaskReservationLease,
+  agent: ReservationProcessIdentity, budget: TransitionBudget): Promise<TaskReservationLease> {
+  const next = await startTaskReservations(dependencies, { lease, agent });
+  const { runId } = lease.owner;
+  return retryStateOperation(() => dependencies.store.taskReservationRepository.transaction(tx => {
+    const set = tx.listTaskReservations().find(row => row.lease.owner.runId === runId);
+    const reject = (step: string): never => {
+      const session = tx.getSession(runId);
+      const details = [`reservation=${set?.stage ?? 'missing'}`, `expected revision=${next?.revision ?? lease.revision}`];
+      if (set) {
+        details.push(`revision=${set.lease.revision}`, `fence=${set.lease.owner.fence === lease.owner.fence ? 'same' : 'changed'}`);
+        if (set.agent) details.push(`agent=${sameIdentity(set.agent, agent) ? 'same' : 'changed'}`);
+      }
+      details.push(`session=${session?.state ?? 'missing'}`);
+      if (session?.process) details.push(`process=${sameIdentity(session.process, agent) ? 'same' : 'changed'}`);
+      return fail('TASK_CLAIM_LOST', `${step} rejected runner before brief: ${details.join(', ')}`);
+    };
+    if (!next) return reject('startTaskReservations');
+    const running = runningLease(set, next, agent);
+    if (!running) return reject('commitStarted reservation check');
+    if (!commitStartedInTransaction(tx, runId, agent)) return reject('commitStarted');
+    return running;
+  }), budget);
+}
+
 async function reservationTools(store: StateStore, context: RuntimeContext, execute: AdapterCommandExecutor, identityExecute?: AdapterCommandExecutor): Promise<TaskReservationDependencies> {
   const projects = await json(join(context.confRoot, 'projects.json'));
   const roots = Object.fromEntries(Object.keys(projects.projects).map(project => [project, context.orchestratorRoot]));
@@ -1642,7 +1674,7 @@ export async function createProductionServices(
       if (observation.state !== 'alive' || !await belongsToPane(handshake.identity, execute)) fail('RUNNER_IDENTITY_INVALID', `Runner observation is ${observation.state} or its owned pane changed`);
       return handshake.identity;
     },
-    commitStarted: async (runId, identity) => { const session = readSession(runId); return !!session && ((session.state === 'running' && !!session.process && sameIdentity(session.process, identity)) || tools.state.commitStarted(runId, identity)); },
+    commitStarted: async (runId, identity) => tools.state.commitStarted(runId, identity),
     compensate: async launch => {
       const preparedLaunch = prepared.get(launch.tmuxSession);
       if (preparedLaunch && !preparedLaunch.spawnAttempted) return { stopped: true };
@@ -2170,11 +2202,8 @@ export async function runProductionWorker(
         const queueState = createAgentQueueState(store);
         if (!queueState.transaction(() => queueState.get(current.launchContext!.agentQueue!))) fail('LAUNCH_FENCE_LOST', 'Queue claim lost before initial brief');
       }
-      if (current?.state === 'running' && current.process && sameIdentity(current.process, identity)) return;
-      if (!lease) fail('TASK_CLAIM_LOST', 'Task reservation lost before brief');
-      const next = await startTaskReservations(dependencies, { lease, agent: identity as Awaited<ReturnType<typeof ownIdentity>> });
-      if (!next || !await retryStateOperation(() => tools.state.commitStarted(request.runId, identity), settings.timeouts)) fail('TASK_CLAIM_LOST', 'Durable start gate rejected runner before brief');
-      lease = next;
+      if (!lease) fail('TASK_CLAIM_LOST', 'startTaskReservations before brief: local lease missing');
+      lease = await startReservedRunner(dependencies, lease, identity as ReservationProcessIdentity, settings.timeouts);
     };
     const pendingSessionStarts: unknown[] = [];
     const applySessionStarts = async () => {

@@ -21,6 +21,7 @@ export interface TaskContextConfiguration {
   readonly reportStatuses: readonly { readonly id: string }[];
   readonly resources: unknown;
   readonly resourceEstimates?: unknown;
+  readonly pausedProjects?: readonly string[];
 }
 
 export interface TaskContextRequest {
@@ -170,11 +171,13 @@ export function rafSubcommandsFor(type: string): readonly string[] | null {
 }
 
 export async function loadTaskContextConfiguration(confRoot: string, catalog: CompiledCatalog = loadCompiledCatalog()): Promise<TaskContextConfiguration> {
-  const [projects, flow] = await Promise.all([readJson(join(confRoot, 'projects.json')), readJson(join(confRoot, 'flow.json'), true)]);
+  const [projects, flow, priorities] = await Promise.all([readJson(join(confRoot, 'projects.json')), readJson(join(confRoot, 'flow.json'), true), readJson(join(confRoot, 'project-priorities.json'), true)]);
+  const pausedProjects = record(priorities) ? priorities.pausedProjects ?? [] : [];
+  if (!Array.isArray(pausedProjects) || !pausedProjects.every(id => typeof id === 'string')) return contextFailure('CONFIGURATION_INVALID', 'conf/project-priorities.json#/pausedProjects має бути масивом ID проєктів');
   const constants = catalog.constants;
   if (!record(projects) || !record(projects.projects)) return contextFailure('CONFIGURATION_INVALID', 'conf/projects.json#/projects має бути об’єктом');
   if (!record(constants) || !Array.isArray(constants.reportStatuses) || !constants.reportStatuses.length || !constants.reportStatuses.every(row => record(row) && typeof row.id === 'string' && row.id)) return contextFailure('CONFIGURATION_INVALID', 'conf/raf-constants.json#/reportStatuses має містити статуси з id');
-  return { projects: projects as unknown as WorkspaceProjectsConfig, reportStatuses: constants.reportStatuses as { id: string }[], resources: record(flow) ? flow.resources : undefined, resourceEstimates: record(flow) ? flow.resourceEstimates : undefined };
+  return { projects: projects as unknown as WorkspaceProjectsConfig, reportStatuses: constants.reportStatuses as { id: string }[], resources: record(flow) ? flow.resources : undefined, resourceEstimates: record(flow) ? flow.resourceEstimates : undefined, pausedProjects };
 }
 
 function branchFor(parameters: RuntimeRunParameters, projects: WorkspaceProjectsConfig, selected: ReturnType<typeof selectedItems>): string {
@@ -389,6 +392,7 @@ function assignedConfWriteBoundaries(root: string, selected: readonly { item: { 
 
 export async function deriveTaskContext(request: TaskContextRequest, dependencies: Partial<TaskContextDependencies> = {}): Promise<DerivedTaskContext> {
   const { root, parameters, assignment, configuration } = request;
+  if (configuration.pausedProjects?.includes(parameters.project)) return contextFailure('PROJECT_PAUSED', `Проєкт ${parameters.project} призупинено в conf/project-priorities.json#/pausedProjects; запуск можливий після вилучення проєкту з переліку за словом власника`, parameters.project);
   const selected = selectedItems(parameters, assignment);
   const branch = branchFor(parameters, configuration.projects, selected);
   const route = configuredWorkspaceRoute({ root, project: parameters.project, branch }, configuration.projects);

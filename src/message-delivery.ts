@@ -40,17 +40,26 @@ export function messageComposerReady(settings: ProtocolSettings, screen: string)
     && (composer.input === '' || (settings.markers.ready ?? []).includes(composer.input));
 }
 
+function pasteMarker(settings: ProtocolSettings, input: string | undefined): string | undefined {
+  if (input && settings.native && new RegExp(settings.native.pendingPaste.pattern, 'u').test(input)) return input;
+}
+
 export function matchesRecordedDraft(settings: ProtocolSettings, recorded: string | null, screen: string): boolean {
   if (!recorded || !settings.native || settings.runner !== 'claude') return false;
   const draft = readNativeComposer(settings, recorded);
   const composer = readNativeComposer(settings, screen);
   if (!draft?.input || draft.input !== composer?.input || draft.input === 'Press up to edit queued messages'
     || settings.markers.ready?.includes(draft.input)) return false;
-  if (new RegExp(settings.native.pendingPaste.pattern, 'u').test(draft.input)) {
+  if (pasteMarker(settings, draft.input)) {
     return pendingWrappedMessage(settings, recorded, screen, draft.input);
   }
   return nativeDeliveryContext(settings, recorded.split('\n'), draft.line).footer
     === nativeDeliveryContext(settings, screen.split('\n'), composer.line).footer;
+}
+
+function matchesPasteMarker(settings: ProtocolSettings, before: string, screen: string, marker: string): boolean {
+  return readNativeComposer(settings, screen)?.input === marker
+    && pendingWrappedMessage(settings, before, screen, marker);
 }
 
 export async function deliverCheckedMessage(ports: MessageDeliveryPorts, message: string): Promise<{ accepted: boolean; reason?: string }> {
@@ -140,7 +149,7 @@ async function deliverInComposer(
   if (!empty(composer.input) && ports.recordedDraft && matchesRecordedDraft(settings, await ports.recordedDraft(), before)) {
     const reason = await verifyDelivery(ports, 'Recipient identity changed before draft cleanup');
     if (reason) return refuse(reason);
-    if (await clearVerifiedDraft(ports, before)) {
+    if (await clearVerifiedDraft(ports, before, pasteMarker(settings, composer.input))) {
       before = await ports.capture();
       composer = readNativeComposer(settings, before);
     }
@@ -156,10 +165,13 @@ async function deliverInComposer(
       if (ports.clearUnacceptedDraft && settings.runner === 'claude') {
         if (!ports.recordedDraft) await ports.delay(settings.timeouts.pollMs);
         const screen = await ports.recordedDraft?.() ?? await ports.capture();
-        const input = readNativeComposer(settings, screen)?.input;
-        if (input && new RegExp(native.pendingPaste.pattern, 'u').test(input)) pastedMarker = input;
+        pastedMarker = pasteMarker(settings, readNativeComposer(settings, screen)?.input);
       }
       stoppedBeforeEnter = await verifyDelivery(ports, 'Recipient identity changed before submission');
+      if (!stoppedBeforeEnter && pastedMarker && ports.recordedDraft
+        && !matchesPasteMarker(settings, before, await ports.capture(), pastedMarker)) {
+        stoppedBeforeEnter = 'Recipient composer changed before submission';
+      }
       if (stoppedBeforeEnter) throw new Error(stoppedBeforeEnter);
     });
   } catch (error) {
@@ -187,18 +199,18 @@ async function deliverInComposer(
     const composer = readNativeComposer(settings, screen);
     if (!composer) return refuse('Recipient screen cannot confirm agent acceptance');
     const inQueue = queued(composer.input);
-    const ownPasteMarker = pastedMarker !== undefined && composer.input === pastedMarker
-      && pendingWrappedMessage(settings, before, screen, pastedMarker);
-    const pending = inQueue || ownPasteMarker || matchPendingBrief(settings, composer.input, message) === 'pending'
-      || pendingWrappedMessage(settings, before, screen, message);
+    const ownPasteMarker = pastedMarker !== undefined && matchesPasteMarker(settings, before, screen, pastedMarker);
+    const pendingText = pastedMarker === undefined && (matchPendingBrief(settings, composer.input, message) === 'pending'
+      || pendingWrappedMessage(settings, before, screen, message));
+    const pending = inQueue || ownPasteMarker || pendingText;
     const observation = observeRunnerScreen(settings, { text: screen, version: settings.version, requestedCommand: null });
     const pendingHint = observation.state === 'unknown_screen' && pending && settings.native.modeHints?.some(hint => screen.split('\n').some(line => line.trim() === hint));
     if (!recognized(screen) && !pendingHint) return refuse('Recipient screen cannot confirm agent acceptance');
     if ((empty(composer.input) || inQueue) && screen !== before) return await ports.verify() ? { accepted: true } : refuse('Recipient identity changed before receipt');
     if (ports.now() >= deadline) {
-      const knownDraft = ownPasteMarker || screen === previousFrame && composer.input === message
+      const knownDraft = ownPasteMarker || pendingText && screen === previousFrame && composer.input === message
         && pendingWrappedMessage(settings, before, screen, message);
-      const cleared = knownDraft && await clearVerifiedDraft(ports, screen);
+      const cleared = knownDraft && await clearVerifiedDraft(ports, screen, pastedMarker);
       return refuse(cleared ? 'Unaccepted agent message cleared from composer' : 'Agent acceptance is unconfirmed after bounded delivery verification');
     }
     if (!pending && previousFrame === screen) {
@@ -219,10 +231,18 @@ async function deliverInComposer(
 export async function clearVerifiedDraft(
   ports: Pick<MessageDeliveryPorts, 'settings' | 'clearUnacceptedDraft' | 'verify' | 'capture' | 'delay'>,
   screen: string,
+  verifiedMarker?: string,
 ): Promise<boolean> {
   if (!ports.clearUnacceptedDraft || ports.settings.runner !== 'claude') return false;
-  if (!recognizedMessageScreen(ports.settings, screen) || isNativeWorking(ports.settings, screen)) return false;
-  if (!await ports.verify() || await ports.capture() !== screen) return false;
+  const settings = ports.settings;
+  if (!recognizedMessageScreen(settings, screen)) return false;
+  if (!verifiedMarker && isNativeWorking(settings, screen)) return false;
+  if (!await ports.verify()) return false;
+  const current = await ports.capture();
+  if (current !== screen) {
+    if (!verifiedMarker || !recognizedMessageScreen(settings, current)) return false;
+    if (!matchesPasteMarker(settings, screen, current, verifiedMarker)) return false;
+  }
   await ports.clearUnacceptedDraft();
   await ports.delay(ports.settings.timeouts.pollMs);
   return await ports.verify() && readNativeComposer(ports.settings, await ports.capture())?.input === '';
@@ -235,6 +255,11 @@ function pendingWrappedMessage(settings: ProtocolSettings, before: string, scree
   const mode = (line: string) => hints.includes(line) || (settings.markers.ready ?? []).some(marker => line.includes(marker)) ? '\u0000mode' : line;
   const footer = before.split('\n').slice(baseline.line + 1).map(line => line.trim()).filter(Boolean);
   const following = screen.split('\n').slice(composer.line + 1).map(line => line.trim()).filter(Boolean);
+  if (settings.runner === 'claude' && composer.input === message && pasteMarker(settings, message)) {
+    const onlyHint = (lines: string[]) => lines.length === 1 && hints.includes(lines[0]);
+    if (footer.length === 0 && onlyHint(following)) return true;
+    if (following.length === 0 && onlyHint(footer)) return true;
+  }
   const divider = (line: string) => /^─+$/u.test(line);
   let bodyEnd = following.length - footer.length;
   if (footer.length > 0 && divider(footer[0])) {

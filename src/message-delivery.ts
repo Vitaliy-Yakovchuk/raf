@@ -256,7 +256,7 @@ function pendingWrappedMessage(settings: ProtocolSettings, before: string, scree
   const footer = before.split('\n').slice(baseline.line + 1).map(line => line.trim()).filter(Boolean);
   const following = screen.split('\n').slice(composer.line + 1).map(line => line.trim()).filter(Boolean);
   if (settings.runner === 'claude' && composer.input === message && pasteMarker(settings, message)) {
-    const onlyHint = (lines: string[]) => lines.length === 1 && hints.includes(lines[0]);
+    const onlyHint = (lines: string[]) => lines.length === 1 && mode(lines[0]) === '\u0000mode';
     if (footer.length === 0 && onlyHint(following)) return true;
     if (following.length === 0 && onlyHint(footer)) return true;
   }

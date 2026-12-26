@@ -118,3 +118,21 @@ test('cleanup rechecks the composer even when the working transcript changes', a
     assert.deepEqual(actions, input === marker ? ['clear', message, 'Enter', 'retry'] : []);
   }
 });
+
+test('a paste is submitted when the mode line moves below the prompt', async () => {
+  const mode = settings.markers.ready![0];
+  const { ports, actions } = recipient('', null);
+  let screen = `Message receipts: 0\n${mode}\n❯ `;
+  ports.capture = async () => screen;
+  ports.recordedDraft = async () => screen;
+  ports.paste = async (text, beforeEnter) => {
+    actions.push(text);
+    screen = `❯ ${marker}\n${mode}`;
+    await beforeEnter?.();
+    actions.push('Enter');
+    screen = `Message receipts: 1\n${mode}\n❯ `;
+  };
+  const result = await deliverCheckedMessage(ports, message);
+  assert.equal(result.accepted, true, result.reason);
+  assert.deepEqual(actions, [message, 'Enter']);
+});

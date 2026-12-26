@@ -72,8 +72,11 @@ export async function cleanupAgentTemporaryDirectory(orchestratorRoot: string, r
     const identity = await inspectAgentTemporary(directory, runDirectory);
     const current = await lstat(directory);
     if (current.dev !== identity.dev || current.ino !== identity.ino) throw new Error('Agent temporary directory identity changed');
-    await rm(directory, { recursive: true });
+    await rm(directory, { recursive: true, maxRetries: 1 });
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') return;
+    if (code !== 'ENOTEMPTY') throw error;
+    process.emitWarning(`Agent temporary directory remains after cleanup (ENOTEMPTY): ${directory}`);
   }
 }

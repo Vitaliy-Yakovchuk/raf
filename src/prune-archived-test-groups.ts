@@ -325,12 +325,11 @@ async function pruneIds(root: string, changeIds: readonly string[]): Promise<voi
   let doc: Record<string, unknown>;
   try { doc = JSON.parse(original) as Record<string, unknown>; }
   catch { return; }
-  const allowGit = gitAllowed();
-  if (allowGit && !await insideWorkTree(root)) return;
+  if (!await insideWorkTree(root)) return;
   const active = await activeChangeIds(root);
   const ids = new Set(selected.filter(changeId => !active.has(changeId)));
   if (!ids.size) return;
-  const headDoc = allowGit ? await headDocument(root) : undefined;
+  const headDoc = await headDocument(root);
   const candidates = [...new Set([...prefixed(doc, ids), ...(headDoc ? prefixed(headDoc, ids) : [])])];
   if (!candidates.length) return;
   const referenced = await referencedKeys(root, candidates);
@@ -344,6 +343,7 @@ async function pruneIds(root: string, changeIds: readonly string[]): Promise<voi
 }
 
 export async function pruneArchivedChangeTestGroups(root: string, changeId: string): Promise<void> {
+  if (!gitAllowed()) return;
   await withTestRunsWriter(root, () => pruneIds(root, [changeId]));
 }
 

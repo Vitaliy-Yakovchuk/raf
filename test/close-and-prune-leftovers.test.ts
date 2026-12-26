@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -10,6 +9,7 @@ import { pruneArchivedChangeTestGroups, pruneArchivedTestGroups } from '../src/p
 import { prepareAgentTemporaryDirectory } from '../src/run-temporary-storage.ts';
 import type { SessionRecord } from '../src/session-state.ts';
 import { startupContextRuntimeFiles } from '../src/startup-context-runtime.ts';
+import { commitInitialRegistry } from './registry-git-fixture.ts';
 
 async function temporaryRoot(t: TestContext) {
   const root = await fs.realpath(await fs.mkdtemp(join(tmpdir(), 'raf-leftovers-')));
@@ -48,7 +48,6 @@ test('agent close retries removal and warns about a persistent ENOTEMPTY without
 
 test('Git-free archive leaves the registry intact until the worker commits only archived groups', async t => {
   const root = await temporaryRoot(t);
-  const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
   const archive = join(root, 'openspec', 'changes', 'archive', '2026-12-26-fix-old');
   await fs.mkdir(archive, { recursive: true });
   await fs.writeFile(join(archive, 'tasks.md'), '- [x] 1.1 Done\n');
@@ -59,9 +58,7 @@ test('Git-free archive leaves the registry intact until the worker commits only 
   const registry = (groups: Record<string, typeof group>) => ({ projects: { raf: { profiles, groups } } });
   const groups = { 'fix-old/unit': group, 'fix-other/unit': group };
   await fs.writeFile(path, JSON.stringify(registry(groups)));
-  git('init', '-q');
-  git('add', '--', 'conf/test-runs.json');
-  git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qm', 'registry', '--only', '--', 'conf/test-runs.json');
+  const git = commitInitialRegistry(root);
   const original = JSON.stringify(registry({ ...groups, 'fix-local/unit': group }));
   await fs.writeFile(path, original);
 
